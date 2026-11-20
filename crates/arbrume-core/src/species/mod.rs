@@ -76,7 +76,7 @@ pub use leaf_texture::{
     Venation, VenationKind,
 };
 pub use roots::{MAX_PRIMARY_ROOTS, MAX_ROOT_ORDER, RootHabit, RootSelfOrganization, Roots};
-pub use variation::{JITTERABLE, Variation};
+pub use variation::{JITTERABLE, JitterDraws, Variation};
 
 use crate::curve::OrderCurve;
 use serde::{Deserialize, Serialize};
