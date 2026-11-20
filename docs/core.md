@@ -355,6 +355,13 @@ table does not change the others. The names accepted are those of
 `twig.length`, `twig.bend_deg`; `bark.color`; `growth.self_organization.axis_bias`,
 `resource_coefficient`, `shedding_threshold`. Any other name is an error.
 
+The draws can be made explicit, for code that treats an individual as a vector (inverse
+modelling, optimization): `species.jitter_slots()` counts the factors of each parameter
+(the orders of its curve, 3 for a colour, 4 for `bark.color`: the shade, then the
+channels), `species.jitter_draws(seed, index)` returns the signed draws `u` in `[-1, 1)`
+that `varied` makes, and `species.with_jitter(&draws)` applies given draws, each factor
+being `1 + a u`. `with_jitter(&jitter_draws(seed, index))` equals `varied(seed, index)`.
+
 To add a parameter: add the field with its doc comment to the struct of its layer, give
 it a value in `Default`, and check its domain in that layer's `validate`. Because of
 `#[serde(default)]`, existing species files keep loading.

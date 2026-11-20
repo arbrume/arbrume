@@ -212,6 +212,11 @@ fn every_preset_has_distinct_name_and_jitter() {
     for (name, species) in &species {
         assert!(!species.variation.jitter.is_empty(), "{name}");
         assert_ne!(&species.varied(1, 0), species, "{name}");
+        for index in 0..4 {
+            let draws = species.jitter_draws(1, index);
+            let individual = species.with_jitter(&draws).unwrap();
+            assert_eq!(individual, species.varied(1, index), "{name}");
+        }
     }
 }
 
