@@ -27,10 +27,11 @@ phyllotaxis = { leaves_per_node = 2, divergence_deg = 180.0 }
 axis_length = { by_order = [14.0, 3.0] }
 shoot_length = { by_order = [[[0.0, 0.3], [1.0, 0.2]], 3.5] }
 length_variation = { by_order = [0.0, 0.12] }
-internode_length = { by_order = [0.075, 0.075] }
+# Fronds 4 cm apart on the trunk: six to eight new fronds a cycle.
+internode_length = { by_order = [0.04, 0.075] }
 branch_probability = 1.0
-# A frond lives six cycles and sinks as it ages.
-branch_lifespan = 6.0
+# A frond lives ten cycles and sinks as it ages: a crown of 30 to 40 fronds.
+branch_lifespan = 10.0
 aging_angle = [[0.0, 0.0], [0.5, 45.0], [1.0, 100.0]]
 branching_angle = { by_order = [0.0, 22.0] }
 branching_angle_variation = 8.0
@@ -50,7 +51,7 @@ collar_flare = 0.6
 
 [foliage]
 length = 0.5
-width_ratio = 0.085
+width_ratio = 0.12
 shape = "lanceolate"
 segments = 3
 fold_deg = 25.0
@@ -60,6 +61,9 @@ inclination_deg = 55.0
 size_along_axis = [[0.0, 0.0], [0.15, 0.3], [0.35, 1.0], [0.8, 0.85], [1.0, 0.35]]
 retention_cycles = 8
 min_order = 1
+# Four leaflets on each node of a frond, two on each side in two ranks: the dense
+# feather fronds of a date palm.
+per_node = 4
 color = [0.08, 0.2, 0.045]
 hue_variation = 0.08
 brightness_variation = 0.3

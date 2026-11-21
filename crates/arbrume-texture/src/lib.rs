@@ -388,7 +388,7 @@ type CacheEntry = Result<Arc<SpeciesTextures>, TextureError>;
 /// Species are told apart by their name, their bark and foliage parameters and their
 /// asset directory, so a species changed by overrides gets its own textures. A species
 /// whose image files cannot be read keeps its error, which every later call returns. When several threads ask for
-/// the same species at once, one synthesizes and the others wait for it.
+/// the same species at once, each may synthesize it and the first result is kept.
 #[derive(Debug, Default)]
 pub struct TextureCache {
     options: TextureOptions,
@@ -425,8 +425,17 @@ impl TextureCache {
             let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
             Arc::clone(entries.entry(key).or_default())
         };
-        let entry = slot.get_or_init(|| load_textures(species, &self.options).map(Arc::new));
-        entry.clone()
+        // Not `get_or_init`: `load_textures` runs on the rayon pool, and a worker waiting
+        // for it may steal a job that asks for the same species, which would then block on
+        // the initialization it is itself running. Two threads may synthesize the same
+        // species at once; the first result is kept.
+        if let Some(entry) = slot.get() {
+            return entry.clone();
+        }
+        let made = load_textures(species, &self.options).map(Arc::new);
+        let _ = slot.set(made);
+        slot.get()
+            .map_or_else(|| unreachable!("set above"), Clone::clone)
     }
 
     /// Number of species asked for so far.
