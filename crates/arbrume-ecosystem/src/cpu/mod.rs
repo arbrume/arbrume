@@ -110,9 +110,7 @@ impl Backend for CpuBackend {
 
     fn step_individuals(&mut self, settings: &Settings) {
         self.timed(Pass::Individuals, |b| {
-            for month_index in 0..9 {
-                compute_individuals::compute_individuals(b, settings, month_index);
-            }
+            compute_individuals::compute_individuals_season(b, settings);
         });
     }
 

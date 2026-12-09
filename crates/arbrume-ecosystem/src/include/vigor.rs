@@ -81,11 +81,15 @@ pub fn layer_response(ab: &Abiotics, p: [i32; 2], h: f32) -> f32 {
 
 /// Bell-shaped response to `val` around `c` with range `r` and floor `-a`
 /// (`responseFunction`).
+///
+/// `pow(x, 4.5)` of the shader is computed as `x^4 * sqrt(x)`: the same value within a
+/// rounding or two, several times faster than a general power.
 #[must_use]
 pub fn response_function(val: f32, c: f32, r: f32, a: f32) -> f32 {
     let ln = 0.2_f32.ln();
-    let d = (val - c).abs();
-    (1.0 + a) * ((d / r).powf(4.5) * ln).exp() - a
+    let ratio = (val - c).abs() / r;
+    let squared = ratio * ratio;
+    (1.0 + a) * (squared * squared * ratio.sqrt() * ln).exp() - a
 }
 
 /// Response to the temperature of month layer `i` (`tempResponse`).
@@ -138,6 +142,55 @@ pub fn wind_response(ab: &Abiotics, p: [i32; 2], sp: &SpeciesParams) -> f32 {
     response_function(w, 0.0, 0.7, sp.a)
 }
 
+/// The part of the vigor of a species in a cell that is the same every month of a year:
+/// the smallest of the slope, moisture and wind responses, and the boost.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SiteVigor {
+    /// `min(f_sl, min(f_m, f_w))`.
+    pub limit: f32,
+    /// The boost term `B`.
+    pub boost: f32,
+}
+
+/// The monthly terms of `ComputeVigor` a caller can reuse within a year.
+#[must_use]
+pub fn site_vigor(ab: &Abiotics, p: [i32; 2], s: usize) -> SiteVigor {
+    let sp = &ab.s_params[s];
+    let f_m = moist_response(ab, p, sp);
+    let f_sl = slope_response(ab, p, sp);
+    let f_w = wind_response(ab, p, sp);
+    let layer = s * ab.dims.cells10();
+    let raw = ab.boost[layer + flatten(p[0] / 5, p[1] / 5, ab.dims.nx10)];
+    SiteVigor {
+        limit: f_sl.min(f_m.min(f_w)),
+        boost: sign(raw) * (raw * raw).min(1.0),
+    }
+}
+
+/// The shade a plant of nominal size `size` gets under the light `light` (`shadow` of
+/// `ComputeVigor`).
+#[must_use]
+pub fn shadow(ab: &Abiotics, p: [i32; 2], size: f32, light: f32) -> f32 {
+    1.0 - (1.0 - light) * layer_response(ab, p, size)
+}
+
+/// `ComputeVigor` from its yearly terms: the vigor of species `s` at cell `p` in month
+/// layer `month` under the shade `shadow`.
+#[must_use]
+pub fn monthly_vigor(
+    ab: &Abiotics,
+    p: [i32; 2],
+    s: usize,
+    month: i32,
+    shadow: f32,
+    site: &SiteVigor,
+) -> f32 {
+    let sp = &ab.s_params[s];
+    let f_t = temp_response(ab, p, sp, month);
+    let f_s = sun_response(ab, p, sp, month, shadow);
+    (f_s.min(f_t.min(site.limit)) + site.boost).min(1.0)
+}
+
 /// Vigor of species `s` at cell `p` in month layer `month`, for a plant of nominal size
 /// `size` under the light `light` (`ComputeVigor`).
 #[must_use]
@@ -149,19 +202,8 @@ pub fn compute_vigor(
     size: f32,
     light: f32,
 ) -> f32 {
-    let sp = &ab.s_params[s];
-    let f_t = temp_response(ab, p, sp, month);
-    let f_m = moist_response(ab, p, sp);
-    let f_sl = slope_response(ab, p, sp);
-    let f_w = wind_response(ab, p, sp);
-
-    let shadow = 1.0 - (1.0 - light) * layer_response(ab, p, size);
-    let f_s = sun_response(ab, p, sp, month, shadow);
-
-    let layer = s * ab.dims.cells10();
-    let raw = ab.boost[layer + flatten(p[0] / 5, p[1] / 5, ab.dims.nx10)];
-    let boost = sign(raw) * (raw * raw).min(1.0);
-    (f_s.min(f_t.min(f_sl.min(f_m.min(f_w)))) + boost).min(1.0)
+    let site = site_vigor(ab, p, s);
+    monthly_vigor(ab, p, s, month, shadow(ab, p, size, light), &site)
 }
 
 #[cfg(test)]

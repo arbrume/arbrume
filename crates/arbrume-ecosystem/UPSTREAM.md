@@ -43,7 +43,7 @@ after one added first line naming the licence and the upstream path.
 | `compute_stamp.glsl` | `shaders/compute_stamp.glsl` | `src/cpu/compute_stamp.rs` | `GpuBackend::compute_stamp` |
 | `compute_lif.glsl` | `shaders/compute_lif.glsl` | `src/cpu/compute_lif.rs` | `GpuBackend::compute_lif` |
 | `compute_regenLayers.glsl` | `shaders/compute_regenLayers.glsl` | `src/cpu/compute_regen_layers.rs` | `GpuBackend::step_regen_layers` |
-| `compute_individuals.glsl` | `shaders/compute_individuals.glsl` | `src/cpu/compute_individuals.rs` | `GpuBackend::step_individuals` |
+| `compute_individuals.glsl` | `shaders/compute_individuals.glsl` | `src/cpu/compute_individuals.rs` (`compute_individuals`, `compute_individuals_season`) | `GpuBackend::step_individuals` |
 | `compute_seeding.glsl` | `shaders/compute_seeding.glsl` | `src/cpu/compute_seeding.rs` | `GpuBackend::seeding` |
 | `compute_seedsource.glsl` | `shaders/compute_seedsource.glsl` | `src/cpu/compute_seedsource.rs` | `GpuBackend::compute_seed_source` |
 | `compute_sprob.glsl` | `shaders/compute_sprob.glsl` | `src/cpu/compute_sprob.rs` | `GpuBackend::compute_seed_prob` |
@@ -156,3 +156,17 @@ maps (`SunlightSimulator`, `Moisture::ProxySMI`): `src/environment.rs` has simpl
 generators of our own for a terrain without maps. No upstream terrain, map, pattern or
 allometry file is in this repository; `ResourceData::load_env` and
 `EcosystemData::load_lips` read them from a user's copy.
+
+## How the processor modules differ from their shader
+
+Each processor module computes what its shader computes, with the same names, but four of
+them are organised for a processor rather than transcribed. `tests/gpu.rs` holds them to
+the shaders texel by texel.
+
+| Module | Difference | Effect on the values |
+|---|---|---|
+| `compute_lif.rs` | scatters each tree's pattern row by row into the cells it reaches, from per-row lists of the shading trees, instead of gathering 41 x 41 cells per cell | the factors of a cell are multiplied by rows then columns: last-digit rounding |
+| `compute_individuals.rs` | `compute_individuals_season` runs the nine months of a cell in a row (the dispatches commute: a tree reads only its own cell and grids the pass does not write); the crown light is reused while the tree has not grown, and summed along rows | none, but the rounding of the crown sum |
+| `compute_regen_layers.rs`, `compute_seeding.rs` | the terms of `ComputeVigor` that do not depend on the month or the species are computed once (`site_vigor`, `shadow`, `monthly_vigor` in `include/vigor.rs`) | none |
+| `compute_sprob.rs` | sums the kernel along the rows of the count grid, per species | last-digit rounding |
+| `include/vigor.rs` | `pow(x, 4.5)` is `x^4 * sqrt(x)` | last-digit rounding |

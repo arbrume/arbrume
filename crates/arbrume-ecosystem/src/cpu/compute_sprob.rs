@@ -6,7 +6,6 @@ use rayon::prelude::*;
 
 use crate::buffers::{Buffers, DIM_SEED};
 use crate::data::SpeciesParams;
-use crate::include::common::coord;
 
 /// Smallest seed probability (`pSeedMin`).
 const P_SEED_MIN: f32 = 0.0015;
@@ -31,32 +30,46 @@ fn kernels(s_params: &[SpeciesParams]) -> Vec<Vec<f32>> {
     s_params.iter().map(kernel).collect()
 }
 
-/// Writes `sProbs` from `seedCount`.
-pub fn compute_sprob(b: &mut Buffers) {
-    let d = b.dims;
-    let (nx, ny) = (d.nx20 as usize, d.ny20 as usize);
-    let center = DIM_SEED / 2;
-    let kernels = kernels(&b.s_params);
-    let seed_count = &b.seed_count;
-    let rows = super::layer_rows(&mut b.s_probs, b.nb_species, nx, ny);
-    rows.into_par_iter().enumerate().for_each(|(v, mut probs)| {
-        for u in 0..nx {
-            let here = [coord(u), coord(v)];
-            let mut results = vec![0.0_f32; kernels.len()];
-            let offsets = (-center..=center).flat_map(|i| (-center..=center).map(move |j| (i, j)));
-            for (k, (i, j)) in offsets.enumerate() {
-                let p = [here[0] + i, here[1] + j];
-                if p[0].min(p[1]) < 0 || p[0] >= d.nx20 || p[1] >= d.ny20 {
-                    continue;
-                }
-                let cell = (p[0] + d.nx20 * p[1]) as usize;
-                for (s, result) in results.iter_mut().enumerate() {
-                    *result += seed_count[s * nx * ny + cell] * kernels[s][k];
-                }
-            }
-            for (layer, result) in probs.iter_mut().zip(&results) {
-                layer[u] = result.clamp(BOUNDS[0], BOUNDS[1]).max(P_SEED_MIN);
-            }
+/// The trees of one species around the 20 m cell `(u, v)`, weighted by `kernel`: the
+/// kernel loop of the shader for one species, row of the kernel by row.
+fn dispersal(count: &[f32], kernel: &[f32], nx: usize, u: usize, v: usize) -> f32 {
+    let (width, center) = (DIM_SEED as usize, DIM_SEED as usize / 2);
+    let first = u.saturating_sub(center);
+    let last = (u + center).min(nx - 1);
+    let mut result = 0.0;
+    for (j, weights) in kernel.chunks_exact(width).enumerate() {
+        let Some(row) = (v + j)
+            .checked_sub(center)
+            .filter(|row| (row + 1) * nx <= count.len())
+        else {
+            continue;
+        };
+        let counts = &count[row * nx + first..=row * nx + last];
+        let weights = &weights[first + center - u..];
+        for (n, weight) in counts.iter().zip(weights) {
+            result += n * weight;
         }
+    }
+    result
+}
+
+/// Writes `sProbs` from `seedCount`.
+///
+/// The shader sums the kernel by columns, then rows; here the sum runs along the rows of
+/// the count grid, which the kernel, symmetric in its two offsets, weights the same way.
+pub fn compute_sprob(b: &mut Buffers) {
+    let (nx, ny) = (b.dims.nx20 as usize, b.dims.ny20 as usize);
+    let kernels = kernels(&b.s_params);
+    let layers = b
+        .s_probs
+        .par_chunks_mut(nx * ny)
+        .zip(b.seed_count.par_chunks(nx * ny));
+    layers.zip(&kernels).for_each(|((probs, count), kernel)| {
+        probs.par_chunks_mut(nx).enumerate().for_each(|(v, row)| {
+            for (u, prob) in row.iter_mut().enumerate() {
+                let result = dispersal(count, kernel, nx, u, v);
+                *prob = result.clamp(BOUNDS[0], BOUNDS[1]).max(P_SEED_MIN);
+            }
+        });
     });
 }

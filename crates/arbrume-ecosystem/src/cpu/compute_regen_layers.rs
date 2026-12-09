@@ -11,7 +11,7 @@ use crate::include::common::coord;
 use crate::include::encoding::{decode_species, encode_species};
 use crate::include::random::{hash01_cell, hash01_uvec3, normal_dist};
 use crate::include::species::get_height;
-use crate::include::vigor::{Abiotics, compute_vigor};
+use crate::include::vigor::{Abiotics, monthly_vigor, shadow, site_vigor};
 
 /// What the pass reads besides the cell it writes.
 struct Inputs<'a> {
@@ -45,9 +45,13 @@ impl Cell<'_, '_> {
     }
 }
 
-/// Mean vigor of species `s` over its growth season.
+/// Mean vigor of species `s` over its growth season: the month loop of the shader, with
+/// the terms of `ComputeVigor` that do not change over the year computed once.
 fn season_vigor(inputs: &Inputs, uv: [i32; 2], s: usize, sp: &SpeciesParams, rl: f32) -> f32 {
-    let lif = inputs.lif[(uv[0] + inputs.abiotics.dims.nx2 * uv[1]) as usize];
+    let ab = &inputs.abiotics;
+    let lif = inputs.lif[(uv[0] + ab.dims.nx2 * uv[1]) as usize];
+    let site = site_vigor(ab, uv, s);
+    let shadow = shadow(ab, uv, rl, lif);
     let (start, end, s_length) = if sp.long_growth_season == 1 {
         (0, 9, 9)
     } else {
@@ -55,7 +59,7 @@ fn season_vigor(inputs: &Inputs, uv: [i32; 2], s: usize, sp: &SpeciesParams, rl:
     };
     let mut vigor = 0.0;
     for m in start..end {
-        vigor += compute_vigor(&inputs.abiotics, uv, s, m, rl, lif);
+        vigor += monthly_vigor(ab, uv, s, m, shadow, &site);
     }
     vigor / s_length as f32
 }
@@ -77,6 +81,9 @@ fn step_species(inputs: &Inputs, cell: &mut Cell, s: usize) {
         return;
     }
     let mut rl = cell.regen[s][x];
+    if rl <= 0.0 && st.limit <= 100.0 {
+        return;
+    }
     let h = get_height(rl, sp);
     if st.limit > 100.0 {
         let p_death_age = 1.0 - sp.pa_max.powf(1.0 / sp.a_max);
