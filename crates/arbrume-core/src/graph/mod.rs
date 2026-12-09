@@ -729,7 +729,7 @@ impl PlantGraph {
     }
 
     /// Nodes of `chain` from tip to base. Works in any layout.
-    #[must_use]
+    #[must_use = "the iterator does nothing unless consumed"]
     pub fn chain_nodes_rev(&self, chain: ChainId) -> impl ExactSizeIterator<Item = NodeId> + '_ {
         let Chain { last, len, .. } = self.chains[chain.index()];
         let mut node = last;
