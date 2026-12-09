@@ -269,6 +269,7 @@ fn write(
     let placed = instances(trees, ecosystem, terrain, options);
     table::write_table(&placed, &args.out.join("instances.bin"))?;
     table::write_table(&placed, &args.out.join("instances.csv"))?;
+    write_terrain(terrain, &args.out)?;
     let count = |s: usize| {
         placed
             .iter()
@@ -291,7 +292,7 @@ fn write(
         "origin": terrain.origin(),
         "variants": options.variants,
         "species": species,
-        "files": ["trees.csv", "instances.bin", "instances.csv"],
+        "files": ["trees.csv", "instances.bin", "instances.csv", "terrain.json", "terrain.f32"],
     });
     write_manifest(&args.out.join("ecosystem.json"), &manifest)
 }
@@ -409,4 +410,24 @@ fn grouped_library(args: &EcosystemArgs) -> LibrarySettings {
     library.quality = args.quality;
     library.lod.lod.levels = args.lods.max(1);
     library
+}
+
+/// Writes the heights of `terrain` for viewers: `terrain.f32`, the heights as little-endian
+/// `f32` row by row, and `terrain.json`, its origin, size and samples.
+fn write_terrain(terrain: &Terrain, out: &Path) -> std::io::Result<()> {
+    let bytes: Vec<u8> = terrain
+        .heights()
+        .iter()
+        .flat_map(|h| h.to_le_bytes())
+        .collect();
+    fs::write(out.join("terrain.f32"), bytes)?;
+    let [columns, rows] = terrain.samples();
+    let info = json!({
+        "origin": terrain.origin(),
+        "size": terrain.size(),
+        "columns": columns,
+        "rows": rows,
+        "heights": "terrain.f32",
+    });
+    write_manifest(&out.join("terrain.json"), &info)
 }

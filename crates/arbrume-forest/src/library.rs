@@ -108,6 +108,13 @@ pub fn build_library(
         .textures
         .then(|| Arc::new(TextureCache::new(TextureOptions::default())));
     let bases: Vec<Arc<Species>> = specs.iter().map(|s| Arc::new(s.species.clone())).collect();
+    if let Some(cache) = &cache {
+        // Synthesize the textures before the parallel jobs: a job that waits on the cache
+        // while its own thread runs the synthesis of the same species would never return.
+        for base in &bases {
+            drop(cache.get(base));
+        }
+    }
     let jobs: Vec<(usize, u16)> = specs
         .iter()
         .enumerate()

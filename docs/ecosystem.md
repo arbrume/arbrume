@@ -129,9 +129,24 @@ East is to the right of the heightmap and north to its top.
 | `trees.csv` | one line per mature tree: `species,name,x,y,z,height,dbh,age,carbon`; meters, `y` up on the terrain; `age` is the nominal age of the growth function, `carbon` the carbon pool (1 is healthy, under 0 is stress) |
 | `instances.bin`, `instances.csv` | the same trees as [instance tables](forest.md) of the forest tools: position, yaw, scale `height / hModel`, species index, variant |
 | `ecosystem.json` | years, terrain size, and per species its `model`, model height and tree count |
+| `terrain.json`, `terrain.f32` | the terrain heightmap: origin, size in meters, sample columns and rows, and the heights as little-endian 32-bit floats, row by row |
 
 A tree stands at the center of its cell, moved by up to one meter and turned by a fixed
 hash of the cell, so that the grid does not show.
+
+## Viewing the output
+
+`tools/ecosystem_viewer` shows one tile of a `--grow` output in a browser with three.js:
+the terrain with a 10 m grid, every tree and young plant as an instance of its variant with
+three levels of detail, a red 1.8 m figure and a 10 m pole banded every meter, and a scale
+bar. A small local server cuts the tile out of the instance table and the heightmap:
+
+    uv run --no-project --with numpy python tools/ecosystem_viewer/serve.py OUT --open
+
+then `http://127.0.0.1:8765/?x=1260&z=100&size=100` shows the 100 m tile whose corner is
+1260 m east and 100 m south of the terrain origin; `&view=overview|edge|ground` picks the
+camera, and keys 1, 2, 3 switch it. `screenshots.py URL DIR` saves the three views with
+headless Chrome (Playwright).
 
 ## Arbrume trees for the simulated trees
 
@@ -152,8 +167,9 @@ arbrume ecosystem --species fixSun_v18.json --lips Lips --env Pyrennees_2km --ye
    bands hold as many trees each. A group is a species, a height band and a vigor band.
 2. **Age.** The `model` of an ecosystem species (or `--model KEY=SPECIES`) names its
    Arbrume preset or species file. It is grown once, and a group's variants are grown to
-   the cycle at which the Arbrume tree reaches the share of its final height that the
-   group's median tree reaches of `hmax`.
+   the cycle at which the Arbrume tree is closest to the group's median height, so that
+   leaves, needles and branching keep the size of a tree that tall. A preset that stops
+   growing below that height is scaled up from its tallest form, and looks thinner.
 3. **Stand.** Each variant is a real tree of the group, the one closest to the median
    height, grown with [`grow_coupled`](forest.md) together with the mature trees that
    surround it in the simulation within `--stand-radius` meters, at their positions and

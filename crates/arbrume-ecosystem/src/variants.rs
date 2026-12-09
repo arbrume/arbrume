@@ -10,8 +10,8 @@
 //!    band holds as many trees. A group is a species, a height band and a vigor band.
 //! 2. **Age.** The Arbrume species of an ecosystem species is its `model`: a preset name
 //!    or a species file. It is grown once up to `max_age` cycles; a group's variants are
-//!    grown to the cycle at which the Arbrume tree reaches the same share of its final
-//!    height as the group's median tree reaches of `hmax`.
+//!    grown to the cycle at which the Arbrume tree is closest to the median height of the
+//!    group, so that it keeps the leaf size and the branching of a tree of that height.
 //! 3. **Stand.** Each variant is the tree of the group closest to its median height (ties
 //!    broken by a hash of the cell), grown with `arbrume_forest::grow_coupled` among the
 //!    mature trees of the simulation within `stand_radius` meters, at their positions and
@@ -24,6 +24,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use arbrume_core::graph::{NodeId, PlantGraph};
@@ -32,7 +33,7 @@ use arbrume_forest::{
     CoupledSettings, Exclusions, Forest, Instance, LibrarySettings, PlaceReport, SpeciesCounts,
     SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, build_library, grow_coupled,
 };
-use arbrume_gen::{GenParams, Generator, plant_seed, preset};
+use arbrume_gen::{GenParams, Generator, TextureCache, TextureOptions, plant_seed, preset};
 use rayon::prelude::*;
 
 use crate::ecosystem_data::EcosystemData;
@@ -62,13 +63,14 @@ pub struct GroupSettings {
 
 impl Default for GroupSettings {
     /// Four height bands, two vigor bands, two variants per group, neighbours within
-    /// 6 m, a calibration over 120 cycles, three levels of detail without textures.
+    /// 6 m, a calibration over 120 cycles, three textured levels of detail.
     fn default() -> Self {
         let mut library = LibrarySettings {
             quality: 1.0,
             ..LibrarySettings::default()
         };
         library.lod.lod.levels = 3;
+        library.textures = true;
         Self {
             age_bands: 4,
             vigor_bands: 2,
@@ -229,11 +231,15 @@ pub fn height_curve(
     Ok(curve)
 }
 
-/// The cycle at which `curve` reaches `share` of its largest height, and that height.
+/// The cycle at which `curve` comes closest to `height` meters, and its height there.
+///
+/// A tree is grown to its own height rather than to a share of the final height of its
+/// species: a young tree scaled up keeps the leaf size and the branch count of a small
+/// tree. Above the top of the curve, the variant is the tallest form and the instance
+/// scales it up.
 #[must_use]
-pub fn age_for_share(curve: &[f32], share: f64) -> (u16, f32) {
-    let top = curve.iter().copied().fold(0.0, f32::max);
-    let target = (share.clamp(0.0, 1.0) as f32) * top;
+pub fn age_for_height(curve: &[f32], height: f64) -> (u16, f32) {
+    let target = height as f32;
     let distance = |(_, h): &(usize, &f32)| (**h - target).abs();
     let best = curve
         .iter()
@@ -292,8 +298,7 @@ fn calibrate(
         curves: Vec::new(),
     };
     for group in groups {
-        let share = group.height / ecosystem.plants[group.species].hmax;
-        let (age, height) = age_for_share(&curves[group.species], share);
+        let (age, height) = age_for_height(&curves[group.species], group.height);
         let count = settings.variants.min(group.trees.len() as u16).max(1);
         calibrated.specs.push(VariantSpec {
             name: group.name(ecosystem),
@@ -316,6 +321,8 @@ struct StandInputs<'a> {
     terrain: &'a Terrain,
     calibrated: &'a Calibrated,
     settings: &'a GroupSettings,
+    /// Textures shared by the variants, when the library has textures.
+    textures: Option<Arc<TextureCache>>,
 }
 
 impl StandInputs<'_> {
@@ -373,6 +380,8 @@ impl StandInputs<'_> {
         let spec = &self.calibrated.specs[g];
         let individual = spec.species.varied(spec.seed, u32::from(k));
         let mut generator = Generator::new();
+        generator.set_textures(self.textures.clone());
+        generator.set_texture_base(Some(Arc::new(spec.species.clone())));
         let levels = generator
             .lod_chain(&plant, &individual, &self.settings.library.lod)
             .map_err(|e| fail(&e))?;
@@ -484,7 +493,18 @@ pub fn grouped_forest(
         terrain,
         calibrated: &calibrated,
         settings,
+        textures: settings
+            .library
+            .textures
+            .then(|| Arc::new(TextureCache::new(TextureOptions::default()))),
     };
+    if let Some(cache) = &inputs.textures {
+        // Synthesize the textures before the parallel growth, which would otherwise wait on
+        // the cache from the thread that synthesizes them.
+        for s in &species {
+            drop(cache.get(s));
+        }
+    }
     let library_start = Instant::now();
     let (variants, stand_trees) = grow_group_variants(&groups, &inputs)?;
     let library = calibrated
@@ -601,7 +621,7 @@ impl GroupedForest {
             .iter()
             .map(|&(s, band)| {
                 let middle = low + (band as f64 + 0.5) * (high - low) / bands as f64;
-                let (age, _) = age_for_share(&self.curves[s], middle / ecosystem.plants[s].hmax);
+                let (age, _) = age_for_height(&self.curves[s], middle);
                 VariantSpec {
                     name: format!("{}_young{band}", ecosystem.plants[s].species),
                     species: self.species[s].clone(),
@@ -718,11 +738,11 @@ mod tests {
     }
 
     #[test]
-    fn the_age_matches_the_share_of_the_final_height() {
+    fn the_age_matches_the_height_of_the_tree() {
         let curve = [1.0, 2.0, 4.0, 7.0, 9.0, 10.0];
-        assert_eq!(age_for_share(&curve, 0.7), (4, 7.0));
-        assert_eq!(age_for_share(&curve, 1.0), (6, 10.0));
-        assert_eq!(age_for_share(&curve, 0.0).0, 1);
+        assert_eq!(age_for_height(&curve, 7.2), (4, 7.0));
+        assert_eq!(age_for_height(&curve, 40.0), (6, 10.0));
+        assert_eq!(age_for_height(&curve, 0.0).0, 1);
     }
 
     #[test]
