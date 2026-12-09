@@ -413,6 +413,11 @@ impl TextureCache {
 
     /// The textures of `species`, made by [`load_textures`] on first use.
     ///
+    /// The synthesis runs outside any lock. [`load_textures`] works on the rayon pool, and a
+    /// worker waiting for it may steal a job that asks for the same species; under a
+    /// `get_or_init` that job would block on the initialization it is itself running. Two
+    /// threads may therefore synthesize the same species at once, and the first result is kept.
+    ///
     /// # Errors
     ///
     /// The error of [`load_textures`] for this species.
@@ -425,10 +430,7 @@ impl TextureCache {
             let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
             Arc::clone(entries.entry(key).or_default())
         };
-        // Not `get_or_init`: `load_textures` runs on the rayon pool, and a worker waiting
-        // for it may steal a job that asks for the same species, which would then block on
-        // the initialization it is itself running. Two threads may synthesize the same
-        // species at once; the first result is kept.
+        // Not `get_or_init`, which can deadlock on the rayon pool (see the doc header).
         if let Some(entry) = slot.get() {
             return entry.clone();
         }
