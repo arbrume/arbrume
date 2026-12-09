@@ -30,6 +30,9 @@ pub struct GpuOptions {
     /// Years that may still be running on the card when a year ends; 0 waits for each
     /// year like upstream. A queue keeps the card busy while the next year is recorded.
     pub years_in_flight: u64,
+    /// Compile the shaders with the bounds and loop checks of wgpu. Upstream runs them
+    /// unchecked, and so does the default: the light pass is a fifth faster without.
+    pub runtime_checks: bool,
     /// Record the time of every pass, when the card has timestamp queries.
     pub timings: bool,
 }
@@ -42,6 +45,7 @@ impl Default for GpuOptions {
             backends: wgpu::Backends::from_env().unwrap_or(primary),
             years_in_flight: 4,
             timings: false,
+            runtime_checks: false,
         }
     }
 }
@@ -182,6 +186,7 @@ impl GpuBackend {
         let resources = Resources {
             textures: &textures,
             buffers: &gpu_buffers,
+            runtime_checks: options.runtime_checks,
         };
         let nb = buffers.nb_species;
         let compile = |file, slots| GpuShader::new(&device, file, nb, &resources, slots);

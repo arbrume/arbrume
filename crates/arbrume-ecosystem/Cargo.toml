@@ -28,4 +28,7 @@ pollster = { version = "1.0", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
-rayon = "1.10"
+
+[[example]]
+name = "bench"
+required-features = ["gpu"]

@@ -182,7 +182,11 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     );
     for (s, plant) in ecosystem.plants.iter().enumerate() {
         let of_species: Vec<f64> = trees.iter().filter(|t| t.s == s).map(|t| t.h).collect();
-        let mean = of_species.iter().sum::<f64>() / of_species.len().max(1) as f64;
+        if of_species.is_empty() {
+            println!("  {}: no tree", plant.name);
+            continue;
+        }
+        let mean = of_species.iter().sum::<f64>() / of_species.len() as f64;
         println!(
             "  {}: {} trees, mean height {mean:.1} m",
             plant.name,

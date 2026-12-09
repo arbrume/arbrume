@@ -1,0 +1,233 @@
+# Ecosystems
+
+`arbrume-ecosystem` simulates decades to centuries of forest succession over a landscape:
+which species settles where, how tall its trees grow, where the canopy closes and where
+it stays open. Its result is a list of trees (species, position, height, diameter, age)
+that the [forest](forest.md) tools can instance.
+
+It is a port of GPUEcosys, the implementation of Louis-Itty, Peytavie, Gain, Guérin,
+Argudo and Galin, *Interactive Control of Large-Scale Ecosystem Simulation* (ACM
+Transactions on Graphics, 2026), released under the MIT licence (`THIRD_PARTY.md`). The
+port has two backends that run the same passes on the same grids: the upstream GLSL
+compute shaders on the graphics card through wgpu, and a Rust translation on the
+processor with rayon. `crates/arbrume-ecosystem/UPSTREAM.md` maps every upstream file and
+function to this crate and says how to carry an upstream change over.
+
+```sh
+arbrume ecosystem --species crates/arbrume-ecosystem/data/example_species.json \
+    --hills 1000 --years 200 --out out/ecosystem
+```
+
+```rust
+use arbrume_ecosystem::{CpuBackend, EcosystemSimulation, example};
+
+let terrain = example::terrain([200.0, 200.0])?;
+let mut sim = EcosystemSimulation::new(CpuBackend::new(example::buffers(&terrain)?));
+sim.simulate_year(50)?;
+let trees = sim.get_tree_instances(&example::ecosystem())?;
+# Ok::<(), arbrume_ecosystem::EcosystemError>(())
+```
+
+| Piece | Entry point |
+|---|---|
+| species preset (upstream JSON) | `EcosystemData::from_path`, `PlantData` |
+| light interference patterns | `EcosystemData::load_lips`, `generate_lips` |
+| terrain and abiotic maps | `ResourceData::load_env` (upstream folder), `ResourceData::from_terrain` |
+| the grids | `Buffers::new` |
+| processor backend | `CpuBackend::new(buffers)` |
+| graphics backend | `gpu::GpuBackend::new(buffers, &GpuOptions::default())` |
+| years, fire, climate change | `EcosystemSimulation::simulate_year`, `simulate_fire`, `set_temp_change` |
+| trees | `get_tree_instances`, `stand::instances`, `stand::write_trees_csv` |
+
+## The model
+
+The ground is a grid of 2 m cells. A cell holds at most one **mature tree** (a species, a
+nominal age, a carbon pool) and, for each species, the **saplings** of the cell as one
+mean plant (the regeneration layer). The height of a plant follows the growth function of
+its species from its nominal age; a sapling that outgrows 4 m becomes the mature tree of
+its cell if the cell is free.
+
+A year is eight passes, in this order:
+
+| Pass | Grid | What it does |
+|---|---|---|
+| Canopy | 10 m | tallest and mean mature tree of each block |
+| Stamp | 2 m | per tree, its shade scale and height bucket |
+| LIF | 2 m | light interference field: the product, over the trees within 40 m, of the light each lets through, read from the pattern of its species and height |
+| RegenLayers | 2 m | saplings grow by their mean vigor over the growth season, are browsed, die, or become a mature tree |
+| Individuals | 2 m, nine months | each tree averages the light over its crown without its own shade, gains carbon by its vigor, grows when the pool is full, and may die of age or stress at the end of the season |
+| Seeding | 2 m | a seed may start the saplings of one species, drawn by vigor and seed probability |
+| SeedSource | 20 m | mature trees per species |
+| SeedProb | 20 m | seed probability: the trees within 240 m weighted by the dispersal kernel of the species |
+
+The **vigor** of a species in a cell and a month is the smallest of its responses to
+sunlight (under the shade), temperature, moisture, slope and wind, plus a painted boost.
+Random draws are hashes of the cell, the year and a draw index: there is no seed and no
+state, so a run is reproducible and the two backends draw the same numbers.
+
+A **fire** is a separate pass: a burning cell burns out, loses its tree and saplings, and
+ignites each flammable neighbour with a probability that grows with the canopy height,
+the upward slope and the wind.
+
+## Inputs
+
+### Species
+
+A preset is the JSON file of the upstream application, `{"ObjectsCollection": [...]}`
+with one object per species; every upstream key is read under its name.
+`crates/arbrume-ecosystem/data/example_species.json` holds three species of our own (a
+pioneer broadleaf, a shade-tolerant conifer, a shrub).
+
+| Key | Meaning |
+|---|---|
+| `species`, `name`, `color` | key (the folder of its light patterns), display name, display colour |
+| `hmax`, `q`, `a_max` | largest height in meters, growth function parameter, largest age |
+| `c_s`, `r_s` | optimum and range of the sunlight, in hours of sun per day |
+| `c_m`, `r_m` | optimum and range of the moisture index, in `[0, 1]` |
+| `c_t`, `r_t` | optimum and range of the temperature, in degrees Celsius |
+| `c_sl`, `r_sl` | optimum and range of the slope, in radians |
+| `a` | floor of a response: a vigor can go down to `-a` |
+| `k1`, `k2`, `k3` | seed dispersal: short and long distance in meters, share of the long one |
+| `pa_max` | share of the trees that reach `a_max` |
+| `p_b` | probability that the saplings of a cell are browsed in a year |
+| `ct` | crown transparency |
+| `longGrowthSeason` | nine months of growth instead of six |
+| `enabled` | takes part in the simulation |
+| `radSlope`, `dbhSlope`, `qVal`, `sdi` | allometry: crown radius per meter of height, diameter per year, growth parameter of the allometric age, stand density index |
+| `model`, `hModel` | the Arbrume species to instance for a tree, and the height of that model at scale 1 (`hmax` when 0) |
+
+**Light interference patterns** are square images of the share of light a tree removes
+around itself, one per 5 m of height, at most 41 cells wide. `--lips DIR` reads them from
+`DIR/<species>/lip_<height>_*.png` like upstream; without them a disc as wide as the crown
+is generated from `radSlope` and `ct`.
+
+### Terrain and abiotic maps
+
+`--env DIR` reads an upstream environment folder: `info.txt`, `heightField.png`,
+`mask.png`, `sunlight_0.png` to `sunlight_11.png`, `moisture.png` and an optional
+`wind.png`, all but the height field on the grid of 2 m cells.
+
+`--heightmap` (or `ResourceData::from_terrain`) needs only the terrain and computes the
+maps with simple models of our own, not ports of the upstream generators:
+
+- sunlight: for the middle of each month, the hours the sun is above the horizon and in
+  front of the slope, from the latitude and the solar declination, without the shadows
+  hills cast on one another;
+- moisture: the topographic wetness index `ln(a / tan(slope))`, the upslope area routed
+  to the steepest lower neighbour, rescaled to `[0, 1]`;
+- temperature: the upstream lapse-rate model from monthly temperatures at a reference
+  altitude (`Climate`).
+
+East is to the right of the heightmap and north to its top.
+
+## Outputs
+
+`arbrume ecosystem` writes to `--out`:
+
+| File | Content |
+|---|---|
+| `trees.csv` | one line per mature tree: `species,name,x,y,z,height,dbh,age,carbon`; meters, `y` up on the terrain; `age` is the nominal age of the growth function, `carbon` the carbon pool (1 is healthy, under 0 is stress) |
+| `instances.bin`, `instances.csv` | the same trees as [instance tables](forest.md) of the forest tools: position, yaw, scale `height / hModel`, species index, variant |
+| `ecosystem.json` | years, terrain size, and per species its `model`, model height and tree count |
+
+A tree stands at the center of its cell, moved by up to one meter and turned by a fixed
+hash of the cell, so that the grid does not show.
+
+## Backends and equivalence
+
+Both backends work on `Buffers`, which holds every grid in the layout of the upstream
+textures; the graphics backend uploads and reads them back texel for texel. Maps that the
+textures store as 16-bit floats are rounded once, for both.
+
+The graphics backend parses the upstream GLSL with the front end of naga after a few
+mechanical edits (include expansion, a uniform block for the loose uniforms, binding
+sets; `UPSTREAM.md` lists them) and keeps the upstream work group sizes and dispatch
+shapes. The state stays on the card from year to year: nothing is read back until the
+trees or the timings are asked for. It needs a card and driver that expose `R8UI`,
+`R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu); without
+one, `--backend auto` uses the processor.
+
+The processor backend computes the same expressions in the same order in `f32`, in
+parallel over rows; its result does not depend on the thread count. On the test scene the
+two backends agree on every texel after each pass, and hold the same forest after a
+century (`tests/gpu.rs`); differences can only come from the rounding of `exp`, `pow` and
+the trigonometric functions. The fire is the exception, documented in
+`cpu/compute_fire.rs`: the processor reads the state from before the step, the shader
+lets fire run ahead within a step.
+
+## What it costs
+
+Measured on one machine: NVIDIA GeForce RTX 5070 (12 GB, driver 610.88), AMD Ryzen 7
+9700F (8 cores, 16 threads), 32 GB, Windows 11. The scenes are the three "Timings" scenes
+of the upstream application (its Pyrenees terrains of 2, 4 and 8 km with its five-species
+preset and light patterns, read from an upstream checkout), with the upstream protocol:
+100 warm-up years, then the mean over 600 measured years.
+
+- **Upstream** is the original application at the ported commit, built with MSVC 19.44
+  and Qt 6.10.3 and driven by its own timing functions (OpenGL 4.6, `GL_TIME_ELAPSED`
+  queries around each dispatch).
+- **Graphics** is `GpuBackend` on Vulkan through wgpu 31, with a timestamp at the
+  beginning and the end of each compute pass.
+- **Processor** is `CpuBackend` on the 16 threads, timed around each pass, over 50, 20 and 8
+  measured years.
+
+Reproduce with `cargo run --release -p arbrume-ecosystem --example bench -- --env
+<Environments/Pyrennees_8km> --preset <Presets/fixSun_v18.json> --lips <Lips>
+[--backend cpu]`.
+
+### Per simulated year
+
+Milliseconds per simulated year; each graphics figure is the mean of two runs that agree
+within 2 %.
+
+| Scene | Cells | Mature trees | Upstream, passes | Graphics, passes | Upstream, wall | Graphics, wall | Processor, wall |
+|---|---|---|---|---|---|---|---|
+| 2 km | 1000 x 1000 | 0.30 M | 5.29 | 4.13 | 6.24 | 4.18 | 538 |
+| 4 km | 2000 x 2000 | 1.36 M | 21.08 | 16.65 | 22.42 | 16.70 | 2 161 |
+| 8 km | 4000 x 4000 | 5.03 M | 82.54 | 65.61 | 83.41 | 65.66 | 9 157 |
+
+The wall clock is the time of the measured years divided by their number. Upstream waits
+for the card after every year; the graphics backend lets four years queue
+(`GpuOptions::years_in_flight`), which is why its wall clock equals its pass time.
+Waiting after every year like upstream (`years_in_flight: 0`), its wall clock is 5.7, 18.3
+and 68.1 ms.
+
+The mature tree counts differ from upstream by less than 0.1 % (301 062 against 301 136
+at 2 km, 5 029 668 against 5 031 451 at 8 km): the transcendental functions of the two
+graphics interfaces round differently, and the temperature map is not rounded through a
+16-bit image on the way in.
+
+### Per pass
+
+Milliseconds per simulated year.
+
+| Pass | 2 km upstream | 2 km graphics | 4 km upstream | 4 km graphics | 8 km upstream | 8 km graphics | 8 km processor |
+|---|---|---|---|---|---|---|---|
+| Canopy | 0.015 | 0.013 | 0.036 | 0.030 | 0.142 | 0.126 | 39 |
+| Stamp | 0.017 | 0.015 | 0.054 | 0.048 | 0.336 | 0.316 | 32 |
+| LIF | 3.270 | 2.828 | 13.619 | 11.639 | 52.974 | 45.764 | 5 197 |
+| RegenLayers | 0.593 | 0.424 | 2.346 | 1.671 | 9.067 | 6.450 | 1 785 |
+| Individuals | 1.031 | 0.557 | 4.011 | 2.540 | 16.271 | 10.328 | 956 |
+| Seeding | 0.131 | 0.068 | 0.517 | 0.301 | 2.040 | 1.154 | 962 |
+| SeedSource | 0.050 | 0.040 | 0.080 | 0.069 | 0.282 | 0.270 | 24 |
+| SeedProb | 0.185 | 0.188 | 0.422 | 0.355 | 1.428 | 1.203 | 160 |
+| Total | 5.290 | 4.131 | 21.084 | 16.652 | 82.537 | 65.609 | 9 157 |
+
+The graphics backend is faster than upstream on every pass but one: `SeedProb` at 2 km,
+where the two are within 2 % of each other (3 microseconds on a pass of a fifth of a
+millisecond over a grid of 100 x 100 cells).
+
+Two choices account for the difference with a first, slower version of the backend:
+
+- The shaders are compiled without the bounds and loop checks wgpu adds by default
+  (`GpuOptions::runtime_checks`), as OpenGL runs them. With the checks the light pass is
+  a quarter slower (14.5 ms against 11.6 ms at 4 km) and falls behind upstream.
+- The end of a year polls for completion instead of blocking. On this driver a blocking
+  wait sleeps in steps of the system timer: about 30 ms per year for 5 ms of work at
+  2 km.
+
+The processor backend is there for machines without a suitable card and as the reference
+the graphics backend is tested against: at 8 km a year takes it 9 seconds, 140 times the
+graphics backend, and more than half of that is the light pass, a gather over 1681
+neighbours per cell. (Its measured years end at year 108 to 150 instead of 700, hence
+fewer trees: 4.69 M at 8 km.)

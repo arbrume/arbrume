@@ -29,6 +29,8 @@ pub struct Resources<'a> {
     pub textures: &'a HashMap<&'static str, GpuTexture>,
     /// Storage buffers.
     pub buffers: &'a HashMap<&'static str, wgpu::Buffer>,
+    /// Compile the shaders with the bounds and loop checks of wgpu.
+    pub runtime_checks: bool,
 }
 
 /// One set of uniform values of a program, with its bind group.
@@ -68,10 +70,18 @@ impl GpuShader {
         let missing =
             |name: &str| EcosystemError::Gpu(format!("{file}: nothing to bind to {name}"));
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        let descriptor = wgpu::ShaderModuleDescriptor {
             label: Some(file),
             source: wgpu::ShaderSource::Naga(Cow::Owned(shader.module)),
-        });
+        };
+        let module = if resources.runtime_checks {
+            device.create_shader_module(descriptor)
+        } else {
+            let checks = wgpu::ShaderRuntimeChecks::unchecked();
+            // SAFETY: the upstream shaders keep every array and image index within bounds
+            // and every loop finite by construction; upstream runs them unchecked too.
+            unsafe { device.create_shader_module_trusted(descriptor, checks) }
+        };
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(file),
             layout: None,

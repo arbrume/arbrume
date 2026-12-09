@@ -39,6 +39,7 @@ arbrume bench
 | `arbrume distance A B` | the distance between two tree skeletons, term by term ([Parameter fitting](fitting.md#the-distance)) |
 | `arbrume pack new/add-species/validate/thumbs/build/install/list/remove` | author, check, package and install species packs ([Species packs](packs.md)) |
 | `arbrume forest --config forest.toml --out DIR` | place a forest over a terrain and write its variants, instanced file and instance tables ([Forests](forest.md)) |
+| `arbrume ecosystem --species preset.json --heightmap FILE ... --out DIR` | simulate years of forest succession over a terrain and write its trees and instance tables ([Ecosystems](ecosystem.md)) |
 
 Exit codes: 0 on success, 1 when generating or writing a plant failed (the other plants
 are still generated, the failures are listed on stderr), 2 for invalid arguments,
@@ -373,6 +374,37 @@ species, and writes one `.glb` per variant, one instanced `.glb`
 It prints the trees of each species against the target on open ground, warns when a
 density is out of reach for its spacing, and lists the files with their sizes. Exit code
 2 for an invalid config, terrain or exclusion, 1 when growing or writing failed.
+
+## `arbrume ecosystem`
+
+```sh
+arbrume ecosystem --species crates/arbrume-ecosystem/data/example_species.json \
+    --hills 1000 --years 200 --out out/ecosystem
+```
+
+Simulates years of forest succession over a terrain, on the graphics card or on the
+processor, and writes the mature trees as a table and as instance tables
+([Ecosystems](ecosystem.md) documents the model, the species file and the outputs).
+
+| Flag | Default | Effect |
+|---|---|---|
+| `--species FILE` | required | the species preset, in the JSON format of the upstream simulation |
+| `--lips DIR` | generated | folder of light interference patterns, one subfolder per species |
+| `--env DIR` | | an environment folder in the upstream format: terrain and abiotic maps |
+| `--heightmap FILE` | | a grayscale PNG of the terrain; needs `--size` and `--heights` |
+| `--size X Z` | | width and depth of the heightmap, in meters |
+| `--heights LOW HIGH` | | altitude of black and of white in the heightmap, in meters |
+| `--hills METERS` | | procedural hills over a square of this side, to try the command |
+| `--latitude DEG` | 45 | latitude, for the sunlight computed with `--heightmap` and `--hills` |
+| `--years N` | 100 | years to simulate |
+| `--backend auto\|gpu\|cpu` | `auto` | the graphics card when there is one, else the processor |
+| `--min-height M` | 0 | leave out trees under this height |
+| `--variants N` | 1 | variants per species to spread the instances over |
+| `--out DIR` | required | output directory, created if missing |
+
+One of `--env`, `--heightmap` and `--hills` gives the terrain. It prints the device, the
+time and the trees of each species. Exit code 2 for an invalid preset or terrain, 1 when
+the simulation or writing failed.
 
 ## `arbrume bench`
 
