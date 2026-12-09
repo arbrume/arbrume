@@ -66,6 +66,9 @@ pub(crate) struct Ring {
     /// and the position of the ring between the footprint (0) and the first round ring
     /// (1); `None` for a ring in a plane.
     pub skew: Option<(u32, f32)>,
+    /// For a ring of a closed tip ([`crate::tip`]), the radial and axial parts of the
+    /// unit normal of the surface there; `None` to derive it from the slope of the radius.
+    pub surface: Option<[f32; 2]>,
 }
 
 /// Species geometry and tolerance shared by all axes of one mesh.
@@ -498,6 +501,7 @@ impl Walker<'_, '_> {
             sides: self.sweep.sides(radius, lobe),
             normal: Vec3::ZERO,
             skew: None,
+            surface: None,
         });
     }
 }
@@ -584,6 +588,8 @@ pub(crate) fn sample_axis(axis: &Axis, sweep: &Sweep, out: &mut Vec<Ring>) {
     Walker { axis, sweep, out }.run();
     if out.len() - first < 2 {
         out.truncate(first);
+    } else if axis.extend <= MIN_SPAN {
+        crate::tip::close_tip(out, first, sweep);
     }
 }
 

@@ -11,6 +11,10 @@ use arbrume_core::species::Species;
 const PRESETS: &[(&str, &str)] = &[
     ("acacia_like", include_str!("../species/acacia_like.toml")),
     ("bamboo_like", include_str!("../species/bamboo_like.toml")),
+    (
+        "barrel_sponge_like",
+        include_str!("../species/barrel_sponge_like.toml"),
+    ),
     ("birch_like", include_str!("../species/birch_like.toml")),
     ("broadleaf", include_str!("../species/broadleaf.toml")),
     (
@@ -65,6 +69,11 @@ const PRESETS: &[(&str, &str)] = &[
     ("rosette_herb", include_str!("../species/rosette_herb.toml")),
     ("sapling", include_str!("../species/sapling.toml")),
     (
+        "sargassum_like",
+        include_str!("../species/sargassum_like.toml"),
+    ),
+    ("sea_fan_like", include_str!("../species/sea_fan_like.toml")),
+    (
         "seagrass_like",
         include_str!("../species/seagrass_like.toml"),
     ),
@@ -83,8 +92,20 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/spruce_like_rooted.toml"),
     ),
     (
+        "staghorn_coral_like",
+        include_str!("../species/staghorn_coral_like.toml"),
+    ),
+    (
+        "table_coral_like",
+        include_str!("../species/table_coral_like.toml"),
+    ),
+    (
         "thicket_shrub",
         include_str!("../species/thicket_shrub.toml"),
+    ),
+    (
+        "tube_sponge_like",
+        include_str!("../species/tube_sponge_like.toml"),
     ),
     (
         "upright_shrub",

@@ -94,6 +94,17 @@ shade as curved surfaces. Front faces are counter-clockwise seen from outside.
 **Tip.** The tip of every axis is closed by a fan to one apex vertex half a radius beyond
 the last ring.
 
+**Tips.** With `[geometry.tip]` an axis that bears no child at its tip gets more rings
+first (`tip.rs`), then that fan. `round` adds a hemisphere of the last radius, the rings
+spaced so that the chord stays within the tolerance; `open` adds a lip, half a torus as
+thick as the wall from the outer to the inner radius, then the inner wall back down the
+rings of the axis at their radius less the wall, for `depth` radii but never into the
+last tenth of the axis from its base, and a flat floor. The rings of the inner wall keep
+the tangent of the axis while they go down it, so their triangles face into the cavity.
+Every added ring carries the normal of the surface of revolution (radial and axial parts)
+instead of one derived from the slope of the radius; an axis without these rings is
+meshed exactly as before.
+
 **Foot.** The base of a root axis is closed by a flat fan facing backwards, with its own
 copy of the first ring and a vertex at its centre, so a stem is not hollow seen from
 below.
@@ -318,6 +329,7 @@ All defaults are starting points for tuning, not measured values.
 | `collar_flare` | 0.35 | widening of a lateral axis where it leaves its parent, as a fraction of its radius |
 | `collar_length` | 3.0 | length of the collar, in radii of the axis |
 | `radial_segments` | `[3, 16]` | fewest and most sides of a cross-section (3 to 64) |
+| `tip` | `{ shape = "cone" }` | end of an axis without a child at its tip: `cone`, `round` (a hemisphere) or `open` (a lip and a cavity, `wall` 0.25 of the radius thick, 0.05 to 0.95, and `depth` 4 radii deep) |
 
 ### `[foliage]`
 

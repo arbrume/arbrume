@@ -57,7 +57,8 @@ mod roots;
 mod variation;
 
 pub use aquatic::{
-    Aquatic, Holdfast, MAX_HAPTERA, MAX_RAMETS, MAX_RHIZOME_AXES, Rhizome, SurfaceHabit, TipFloat,
+    Aquatic, Fan, FanPlane, Holdfast, MAX_HAPTERA, MAX_RAMETS, MAX_RHIZOME_AXES, Rhizome,
+    SurfaceHabit, TipFloat,
 };
 pub use architecture::{
     Architecture, AxisCategory, AxisOrientation, BranchTiming, Branching, BranchingPattern,
@@ -69,7 +70,7 @@ pub use foliage::{
     BladeShape, Foliage, LeafGeometry, MAX_BLADE_SEGMENTS, MAX_LEAFLET_PAIRS, MAX_TWIG_FINS,
     MAX_TWIG_LEAVES, MAX_TWIG_VARIANTS, PAD_NOTCH_HALF_ANGLE, Twig,
 };
-pub use geometry::{Geometry, RadiusModel};
+pub use geometry::{Geometry, RadiusModel, Tip, TipShape};
 pub use growth::{Allocation, Growth, GrowthMode, SelfOrganization, Sensing};
 pub use leaf_texture::{
     BladePlacement, LeafAtlas, LeafLayout, MAX_TEXTURE_VARIANTS, MAX_VEINS, Margin, MarginKind,

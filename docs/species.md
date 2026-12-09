@@ -55,6 +55,12 @@ Triangles are those of one plant at the stated age and full quality.
 | `ribbon_grass_like` | tape grass, aquatic | rosettes of long twisted ribbons on runners, the longest reaching the surface | 8 | 0.9 m | 3.7 m | | 6.1 k |
 | `waterweed_like` | waterweed, aquatic, self-organizing | slender stems in whorls of three small leaves, growing most near the surface and spreading under it in a mat | 12 | 1.4 m | 0.8 m | | 52 k |
 | `water_lily_like` | water lily, aquatic | a thick rhizome bearing crowns of long petioles, each ending in a notched pad floating on the surface | 7 | 0.95 m | 1.8 m | 5 cm | 2.6 k |
+| `sargassum_like` | Sargassum, aquatic | branched axes clothed in narrow toothed blades, a gas bladder at the base of each | 10 | 1.5 m | 0.5 m | | 42 k |
+| `staghorn_coral_like` | stony coral, aquatic, self-organizing | thick forking branches with rounded tips spreading like antlers; no leaves | 10 | 0.9 m | 0.8 m | 7 cm | 6 k |
+| `table_coral_like` | table coral, aquatic | a stout stalk under a level plate of thin forking branches | 10 | 0.4 m | 1.5 m | 11 cm | 29 k |
+| `sea_fan_like` | gorgonian, aquatic | a flat fan of fine branches across the current | 12 | 1 m | 0.7 m | 2.6 cm | 21 k |
+| `tube_sponge_like` | sponge, aquatic | a few upright tubes, each open in a wide osculum | 8 | 0.5 m | 0.23 m | 7 cm | 2 k |
+| `barrel_sponge_like` | sponge, aquatic | one massive open barrel with a deep cavity | 20 | 1.1 m | 0.84 m | 0.6 m | 2.3 k |
 
 `broadleaf`, `conifer` and `shrub` are the generic presets; the three files of the same
 names in `crates/arbrume-grow/tests/data/` are older starter species kept as test
@@ -62,7 +68,8 @@ fixtures of the growth engine.
 
 ## How the presets are built
 
-Eleven presets grow in the self-organizing mode (the three climbers, `waterweed_like` and the seven of the
+Twelve presets grow in the self-organizing mode (the three climbers, `waterweed_like`,
+`staghorn_coral_like` and the seven of the
 next section); the others use the parametric growth mode ([Growth](growth.md)). All use
 the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric presets a few devices recur:
 
@@ -97,17 +104,19 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
 
 ## Aquatic presets
 
-`kelp_like`, `bull_kelp_like`, `seagrass_like`, `ribbon_grass_like`, `waterweed_like`
-and `water_lily_like` have an `[aquatic]` table ([Underwater plants](underwater.md)):
-they grow under the water of their surroundings, or in still water as deep as their
-`aquatic.water_depth` (10 m for the kelps, 0.9 to 1.5 m for the others). Heights in the
+`kelp_like`, `bull_kelp_like`, `seagrass_like`, `ribbon_grass_like`, `waterweed_like`,
+`water_lily_like`, `sargassum_like` and the corals and sponges `staghorn_coral_like`,
+`table_coral_like`, `sea_fan_like`, `tube_sponge_like` and `barrel_sponge_like` have an
+`[aquatic]` table ([Underwater plants](underwater.md)): they grow under the water of
+their surroundings, or in still water as deep as their `aquatic.water_depth` (10 m for
+the kelps, 0.9 to 1.5 m for the pond plants, 3 to 20 m for Sargassum and the reef). Heights in the
 table of presets are those of the surface in that water; widths include the canopy,
 the pads and, for the meadows, the spread of the rhizome. Their `variation.weight` is 0:
 an aquatic plant is only itself in water, so the random sampler leaves them out and the
 random mix is unchanged; scenes that provide water draw them by name
 (`examples/underwater/`). Their ages: `kelp_like` 8 to 20, `bull_kelp_like` 6 to 16,
 `seagrass_like` 6 to 14, `ribbon_grass_like` 5 to 12, `waterweed_like` 8 to 16,
-`water_lily_like` 4 to 9.
+`water_lily_like` 4 to 9; those of the others are in [Underwater plants](underwater.md#presets).
 
 ## Climbing presets
 

@@ -12,7 +12,8 @@
 //! haptera that anchor a kelp to rock, `[aquatic.tip_float]` one large float at the tip
 //! of each stem that reaches the surface (a bull kelp), and `[aquatic.rhizome]` a
 //! rhizome creeping on the bottom that bears clonal shoots (ramets), as in a seagrass
-//! meadow.
+//! meadow. `[aquatic.fan]` keeps the branches in one plane: a sea fan across the
+//! current, the horizontal plate of a table coral.
 //!
 //! Lengths are in meters. Forces use SI units (newtons, pascals). The defaults are
 //! starting points for tuning, not measurements; `docs/underwater.md` cites what was
@@ -135,6 +136,59 @@ impl Default for Rhizome {
     }
 }
 
+/// The plane in which [`Fan`] keeps the branches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FanPlane {
+    /// The vertical plane through the base across the current: a sea fan, whose blade
+    /// faces the prevailing flow. In still water its azimuth is drawn from the seed.
+    #[default]
+    AcrossCurrent,
+    /// A horizontal plane at the height where each axis starts: the plate of a table
+    /// coral on its stalk.
+    Horizontal,
+}
+
+/// Branches kept in one plane (`[aquatic.fan]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Fan {
+    /// The plane.
+    pub plane: FanPlane,
+    /// Weight in `[0, 1]` with which a heading is projected onto the plane: 1 keeps the
+    /// branches in it, less lets them leave it a little.
+    pub flatness: f32,
+    /// Lowest branching order kept in the plane: 1 leaves the stems free, as the stalk
+    /// of a table coral.
+    pub from_order: u8,
+    /// Highest branching order kept in the plane: below `max_order`, the branchlets
+    /// that rise from the plate of a table coral.
+    pub to_order: u8,
+}
+
+impl Default for Fan {
+    fn default() -> Self {
+        Self {
+            plane: FanPlane::AcrossCurrent,
+            flatness: 0.9,
+            from_order: 0,
+            to_order: 8,
+        }
+    }
+}
+
+impl Fan {
+    fn validate(&self) -> Result<(), SpeciesError> {
+        check_range("aquatic.fan.flatness", self.flatness, 0.0, 1.0)?;
+        check_range(
+            "aquatic.fan.from_order",
+            f32::from(self.from_order),
+            0.0,
+            8.0,
+        )
+    }
+}
+
 /// Aquatic parameters of a species. See the [module documentation](self).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -183,6 +237,9 @@ pub struct Aquatic {
     /// A rhizome bearing ramets; `None` for a single plant.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rhizome: Option<Rhizome>,
+    /// Branches kept in one plane; `None` for branches free in space.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fan: Option<Fan>,
 }
 
 impl Default for Aquatic {
@@ -204,6 +261,7 @@ impl Default for Aquatic {
             holdfast: None,
             tip_float: None,
             rhizome: None,
+            fan: None,
         }
     }
 }
@@ -231,6 +289,9 @@ impl Aquatic {
         }
         if let Some(rhizome) = &self.rhizome {
             rhizome.validate()?;
+        }
+        if let Some(fan) = &self.fan {
+            fan.validate()?;
         }
         Ok(())
     }

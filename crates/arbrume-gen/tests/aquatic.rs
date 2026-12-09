@@ -7,13 +7,19 @@ use arbrume_grow::Water;
 use arbrume_grow::aquatic::water_of;
 use glam::Vec3;
 
-const AQUATIC: [&str; 6] = [
+const AQUATIC: [&str; 12] = [
     "kelp_like",
     "bull_kelp_like",
     "seagrass_like",
     "ribbon_grass_like",
     "waterweed_like",
     "water_lily_like",
+    "sargassum_like",
+    "staghorn_coral_like",
+    "table_coral_like",
+    "sea_fan_like",
+    "tube_sponge_like",
+    "barrel_sponge_like",
 ];
 
 /// Tolerance on heights at the surface, in meters: pads sit a few millimeters above it.
@@ -177,4 +183,44 @@ fn light_fades_with_depth_and_land_plants_ignore_water() {
     let (_, dry) = grown("open_grown_broadleaf", 8, None);
     let (_, wet) = grown("open_grown_broadleaf", 8, Some(in_water(murky)));
     assert_eq!((dry.graph, dry.mesh), (wet.graph, wet.mesh));
+}
+
+/// Smallest and largest of `values`.
+fn span(values: impl Iterator<Item = f32>) -> f32 {
+    let (lo, hi) = values.fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+    hi - lo
+}
+
+#[test]
+fn sea_fans_face_the_current_and_table_corals_are_level() {
+    let current = Water {
+        current: Vec3::new(0.3, 0.0, 0.0),
+        ..Water::still(8.0)
+    };
+    let fan = grown("sea_fan_like", 12, Some(in_water(current))).1;
+    let positions = fan.graph.positions();
+    let across = span(positions.iter().map(|p| p.z));
+    let along = span(positions.iter().map(|p| p.x));
+    assert!(across > 0.5, "fan {across} m wide");
+    assert!(
+        along < 0.25 * across,
+        "fan {along} m thick for {across} m wide"
+    );
+    let table = grown("table_coral_like", 10, None).1;
+    let graph = &table.graph;
+    let plate: Vec<f32> = graph
+        .chains()
+        .iter()
+        .enumerate()
+        .filter(|(_, chain)| chain.order == 1)
+        .flat_map(|(index, _)| graph.chain_nodes_rev(ChainId::new(index)))
+        .map(|node| graph.position(node).y)
+        .collect();
+    let width = span(graph.positions().iter().map(|p| p.x));
+    let thickness = span(plate.iter().copied());
+    assert!(width > 0.8, "plate {width} m wide");
+    assert!(
+        thickness < 0.1 * width,
+        "plate {thickness} m thick, {width} m wide"
+    );
 }
