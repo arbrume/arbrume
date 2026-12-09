@@ -174,9 +174,46 @@ the defaults (4 height bands, 2 vigor bands) and 2 variants per group:
 | 8 km | 5.03 M | 40 | 80 | 1 276 | 1.5 s | 2.5 s | 17 s | 1.26 GB |
 
 Growing costs the same at every size, since it grows a sample of stands; the instanced
-file grows with the number of trees, one transform per tree and level of detail. The
-small trees under 4 m, which the simulation keeps as mean trees per cell, are not
-instanced yet (section 7.2 of the paper).
+file grows with the number of trees, one transform per tree and level of detail.
+
+### Young plants
+
+With `--saplings` as well (`saplings::instantiate_saplings`, then
+`GroupedForest::add_saplings`), the plants under 4 m join the forest. The simulation
+keeps them as one mean tree per species and cell; each cell is turned into the plants it
+stands for, as section 7.2 of the paper describes:
+
+1. A species whose mean tree is at least 1.5 m tall (the threshold of the upstream
+   sapling statistics) stands for the plants the self-thinning law of Reineke gives from
+   its stand density index and diameter (`PlantData::get_num_trees_per_4m2`).
+2. The cell holds as many plants as its densest species, a fraction being a draw.
+3. Each plant takes a species by a draw weighted by those counts, and the height of that
+   species' mean tree.
+4. The plants are spread over the cell by dart throwing, no two closer than the crown
+   radius of either; after 30 rejections in a row the cell is full.
+5. Every draw is a hash of the cell, so a cell whose mean trees do not change keeps its
+   plants.
+
+Their variants are grown in the open, one set per species and band of height
+(`--sapling-bands`, 3 by default, between 1.5 m and 4 m), to the calibrated age of the
+middle of the band, with one level of detail. The same three scenes, with the presets
+`Boxwood=thicket_shrub`, `Pine=pine_like`, `Fir=excurrent_conifer`, `Oak=oak_like` and
+`Beech=forest_grown_broadleaf`:
+
+| Scene | Young plants | Drawn in | Their groups | All meshes | Writing the files | `forest_instanced.glb` | `forest_instances.bin` |
+|---|---|---|---|---|---|---|---|
+| 2 km | 2.17 M | 0.10 s | 15 | 106 | 5.7 s | 585 MB | 99 MB |
+| 4 km | 10.1 M | 0.49 s | 15 | 107 | 24 s | 1.10 GB | 459 MB |
+| 8 km | 37.5 M | 2.0 s | 15 | 110 | 109 s | 3.17 GB | 1.70 GB |
+
+Upstream counts 5.10 M, 23.6 M and 92.9 M saplings on the same scenes (its
+`GetSaplingsCount`, which does not space the plants); the crowns that may not overlap
+here keep about 40 % of them. At 8 km the files, not the computation, are the cost: the
+instanced file holds one transform per plant and level of detail.
+
+Presets that stop growing well under the `hmax` of their species are stretched to
+reach it: `spruce_like` stops at 17.5 m and looks sparse as a 25 m fir, where
+`excurrent_conifer` reaches 27 m.
 
 ## Backends and equivalence
 

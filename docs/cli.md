@@ -402,6 +402,8 @@ processor, and writes the mature trees as a table and as instance tables
 | `--variants N` | 1 | variants per species to spread the instances over; with `--grow`, per group |
 | `--grow` | off | grow Arbrume variants for groups of similar trees in their real stands and write the forest files ([Ecosystems](ecosystem.md#arbrume-trees-for-the-simulated-trees)) |
 | `--model KEY=SPECIES` | the preset's `model` | with `--grow`: the Arbrume preset or species file of the ecosystem species `KEY` |
+| `--saplings` | off | with `--grow`: also the plants under 4 m, drawn from the mean trees of each cell ([Ecosystems](ecosystem.md#young-plants)) |
+| `--sapling-bands N` | 3 | with `--saplings`: bands of height per species for their variants |
 | `--age-bands N` | 4 | with `--grow`: bands of height per species |
 | `--vigor-bands N` | 2 | with `--grow`: bands of carbon pool per species |
 | `--stand-radius M` | 6 | with `--grow`: neighbours within this distance grow with a variant |

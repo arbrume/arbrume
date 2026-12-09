@@ -162,7 +162,7 @@ allometry file is in this repository; `ResourceData::load_env` and
 
 The instantiation of the paper (section 7) is not in the upstream code: its application
 draws each tree as a disc (`DrawSymbolicDisk`). `src/variants.rs` is Arbrume's own take on
-section 7.1, the mature trees; section 7.2, the small trees, is not done.
+section 7.1, the mature trees, and `src/saplings.rs` of section 7.2, the young plants.
 
 ## How the processor modules differ from their shader
 
