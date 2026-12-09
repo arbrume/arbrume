@@ -250,13 +250,16 @@ fn wind_offset(table: &WindTable, vertex: &[f32; 6], time: f32) -> Vec3 {
     let wind = Vec3::new(1.0, 0.0, 0.3).normalize();
     let own = &table.branches[vertex[4] as usize];
     let mut offset = Vec3::ZERO;
-    for k in 0..=usize::from(own.level) {
-        let branch = &table.branches[own.lineage[k] as usize];
-        let x = vertex[k];
+    let levels = vertex
+        .iter()
+        .zip(&own.lineage)
+        .take(usize::from(own.level) + 1);
+    for (k, (&x, &id)) in levels.enumerate() {
+        let branch = &table.branches[id as usize];
         let u = branch.shape[0] * x * x + branch.shape[1] * x.powi(4);
         let tangent = Vec3::from(branch.tangent);
         let across = (wind - tangent * wind.dot(tangent)).normalize_or_zero();
-        let phase = own.lineage[k] as f32 * 0.7;
+        let phase = id as f32 * 0.7;
         let frequency = (0.35 + 0.45 * k as f32) * std::f32::consts::TAU;
         let sway = 0.6 + 0.4 * (time * frequency + phase).sin();
         offset += across * 0.03 * branch.length / (1.0 + k as f32) * u * sway;

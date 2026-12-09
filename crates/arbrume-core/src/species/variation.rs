@@ -324,9 +324,13 @@ mod tests {
             let individual = species.varied(7, index);
             individual.validate().unwrap();
             assert_ne!(individual.growth.axis_length, species.growth.axis_length);
-            assert_ne!(individual.foliage.color, species.foliage.color);
-            assert_ne!(individual.bark.color, species.bark.color);
-            assert_ne!(individual.geometry.flare, species.geometry.flare);
+            let bits = |color: [f32; 3]| color.map(f32::to_bits);
+            assert_ne!(bits(individual.foliage.color), bits(species.foliage.color));
+            assert_ne!(bits(individual.bark.color), bits(species.bark.color));
+            assert_ne!(
+                individual.geometry.flare.to_bits(),
+                species.geometry.flare.to_bits()
+            );
             assert_eq!(individual.variation, species.variation);
         }
     }

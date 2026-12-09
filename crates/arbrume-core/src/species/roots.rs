@@ -501,7 +501,10 @@ mod tests {
         let roots = species.roots.unwrap();
         let plate = Roots::of(RootHabit::Plate);
         assert_eq!(roots.primaries, 5);
-        assert_eq!(roots.sinker_probability, plate.sinker_probability);
+        assert_eq!(
+            roots.sinker_probability.to_bits(),
+            plate.sinker_probability.to_bits()
+        );
         assert_eq!(roots.axis_length, plate.axis_length);
         assert!((roots.self_organization.axis_bias - 0.45).abs() < 1e-6);
         assert_eq!(roots.mode, GrowthMode::Parametric);

@@ -396,7 +396,10 @@ mod tests {
         let again = TreeSkeleton::from_csv(&skeleton.to_csv()).unwrap();
         assert_eq!(again, skeleton);
         let z_up = skeleton.clone().with_up(Up::Z);
-        assert_eq!(z_up.position[0], [0.0, 0.0, -1.0]);
+        assert_eq!(
+            z_up.position[0].map(f32::to_bits),
+            [0.0_f32, 0.0, -1.0].map(f32::to_bits)
+        );
     }
 
     #[test]

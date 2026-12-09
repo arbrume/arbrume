@@ -181,8 +181,8 @@ impl Cmaes {
         let yw: Vec<f64> = (0..n)
             .map(|i| self.weights.iter().zip(&steps).map(|(w, y)| w * y[i]).sum())
             .collect();
-        for i in 0..n {
-            self.mean[i] += self.sigma * yw[i];
+        for (mean, step) in self.mean.iter_mut().zip(&yw) {
+            *mean += self.sigma * step;
         }
         let correction = self.update_paths(&yw);
         self.update_covariance(&steps, correction);
@@ -209,8 +209,8 @@ impl Cmaes {
         let stalled = norm / decay.sqrt() >= (1.4 + 2.0 / (n as f64 + 1.0)) * self.chi_n;
         let h = if stalled { 0.0 } else { 1.0 };
         let factor = h * (self.cc * (2.0 - self.cc) * self.mueff).sqrt();
-        for i in 0..n {
-            self.pc[i] = (1.0 - self.cc) * self.pc[i] + factor * yw[i];
+        for (pc, step) in self.pc.iter_mut().zip(yw) {
+            *pc = (1.0 - self.cc) * *pc + factor * step;
         }
         (1.0 - h) * self.c1 * self.cc * (2.0 - self.cc)
     }

@@ -47,7 +47,7 @@ fn identical_skeletons_are_at_distance_zero() {
     for name in ["broadleaf", "shrub", "conifer"] {
         let tree = plant(name, 3, 12);
         let terms = distance(&tree, &tree, &options).unwrap();
-        assert_eq!(terms.values(), [0.0; 6], "{name}");
+        assert_eq!(terms.values().map(|v| v.abs().to_bits()), [0; 6], "{name}");
     }
 }
 
@@ -62,7 +62,7 @@ fn the_distance_is_symmetric_and_ignores_node_order() {
     let shuffled = distance(&reversed(&a), &b, &options).unwrap();
     assert_eq!(shuffled, ab);
     let self_shuffled = distance(&reversed(&a), &a, &options).unwrap();
-    assert_eq!(self_shuffled.total, 0.0);
+    assert_eq!(self_shuffled.total.abs().to_bits(), 0);
 }
 
 #[test]

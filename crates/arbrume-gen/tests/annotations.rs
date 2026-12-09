@@ -111,8 +111,9 @@ fn depth_first_rows_keep_every_subtree_contiguous() {
             let attach = branches.attach[row];
             assert!((0.0..=1.0).contains(&attach), "{name}: attach {attach}");
             let (start, end) = (branches.start[row], branches.end[row]);
-            assert_eq!(branches.polyline[row * 4], start);
-            assert_eq!(branches.polyline[row * 4 + 3], end);
+            let bits = |p: [f32; 4]| p.map(f32::to_bits);
+            assert_eq!(bits(branches.polyline[row * 4]), bits(start));
+            assert_eq!(bits(branches.polyline[row * 4 + 3]), bits(end));
         }
     }
 }
@@ -236,7 +237,8 @@ fn twig_stems_are_labelled_twig() {
         for (vertex, &class) in own.semantic.iter().enumerate() {
             if class == SemanticClass::Twig as u8 {
                 assert_eq!(
-                    part.buffers.uvs[vertex], stem_uv,
+                    part.buffers.uvs[vertex].map(f32::to_bits),
+                    stem_uv.map(f32::to_bits),
                     "{name}: stems sample the stalk"
                 );
             }

@@ -199,11 +199,8 @@ fn leaf_cells_are_transparent_at_their_edges_and_opaque_at_the_stem() {
         }
         let [u0, v0, u1, v1] = atlas.cell_rect(0);
         let pad = 0.5 * LeafAtlas::PADDING * (u1 - u0).min(v1 - v0);
-        assert_eq!(
-            alpha([u0 - pad, f32::midpoint(v0, v1)]),
-            0.0,
-            "{extra}: padding"
-        );
+        let padding = alpha([u0 - pad, f32::midpoint(v0, v1)]);
+        assert_eq!(padding.abs().to_bits(), 0, "{extra}: padding");
         let covered = (0..256)
             .flat_map(|y| (0..256).map(move |x| (x, y)))
             .filter(|&(x, y)| maps.albedo.texel(x, y).w > 0.5)
@@ -321,7 +318,8 @@ texture_resolution = 64",
     }
     let mut same = vec![to.map(1, [0.5, 0.5])];
     textures.remap(&base, &mut same);
-    assert_eq!(same[0], to.map(1, [0.5, 0.5]));
+    let bits = |uv: [f32; 2]| uv.map(f32::to_bits);
+    assert_eq!(bits(same[0]), bits(to.map(1, [0.5, 0.5])));
 }
 
 #[test]

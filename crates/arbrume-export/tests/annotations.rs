@@ -73,9 +73,10 @@ fn the_branch_table_leaves_out_shed_axes() {
     assert_eq!(table.nodes, [3, 1, 2, 1]);
     assert!((table.attach[1] - 1.0).abs() < 1e-6);
     assert!((table.attach[2] - 1.0 / 3.0).abs() < 1e-6);
-    assert_eq!(table.start[0], [0.0, 0.0, 0.0, 0.1 / 2.0]);
-    assert_eq!(table.polyline[1], [0.0, 1.5, 0.0, 0.1 / 3.0]);
-    assert_eq!(table.end[0], [0.0, 3.0, 0.0, 0.1 / 4.0]);
+    let bits = |row: [f32; 4]| row.map(f32::to_bits);
+    assert_eq!(bits(table.start[0]), bits([0.0, 0.0, 0.0, 0.1 / 2.0]));
+    assert_eq!(bits(table.polyline[1]), bits([0.0, 1.5, 0.0, 0.1 / 3.0]));
+    assert_eq!(bits(table.end[0]), bits([0.0, 3.0, 0.0, 0.1 / 4.0]));
 }
 
 #[test]
