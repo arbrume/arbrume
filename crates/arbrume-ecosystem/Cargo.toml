@@ -15,7 +15,9 @@ default = ["gpu"]
 gpu = ["dep:wgpu", "dep:pollster"]
 
 [dependencies]
+arbrume-core.workspace = true
 arbrume-forest.workspace = true
+arbrume-gen.workspace = true
 bytemuck = { version = "1.25", features = ["derive"] }
 half = { version = "2.7", features = ["bytemuck"] }
 png = "0.18.1"

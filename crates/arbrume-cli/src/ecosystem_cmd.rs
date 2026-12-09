@@ -8,11 +8,13 @@ use std::time::Instant;
 
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
 use arbrume_ecosystem::stand::{instances, write_trees_csv};
+use arbrume_ecosystem::variants::{GroupSettings, grouped_forest};
 use arbrume_ecosystem::{
     Backend, Buffers, Climate, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation,
     ResourceData, Site, StandOptions, TreeInfo,
 };
-use arbrume_forest::{Hills, Terrain, table};
+use arbrume_export::ExportOptions;
+use arbrume_forest::{Hills, OutputConfig, Terrain, table, write_forest};
 use clap::{Args, ValueEnum};
 use serde_json::json;
 
@@ -66,9 +68,32 @@ pub struct EcosystemArgs {
     /// Leave out trees under this height, in meters.
     #[arg(long, default_value_t = 0.0)]
     min_height: f64,
-    /// Variants per species to spread the instances over.
+    /// Variants per species to spread the instances over; with --grow, per group.
     #[arg(long, default_value_t = 1)]
     variants: u16,
+    /// Grow the trees with Arbrume: group them by species, height and vigor, grow the
+    /// variants of each group among their real neighbours, and write the forest files.
+    #[arg(long)]
+    grow: bool,
+    /// With --grow: the Arbrume species of an ecosystem species, `KEY=PRESET` or
+    /// `KEY=file.toml`, where KEY is the `species` of the preset; replaces its `model`.
+    #[arg(long = "model", value_name = "KEY=SPECIES")]
+    models: Vec<String>,
+    /// With --grow: bands of height per species.
+    #[arg(long, default_value_t = 4)]
+    age_bands: usize,
+    /// With --grow: bands of carbon pool per species.
+    #[arg(long, default_value_t = 2)]
+    vigor_bands: usize,
+    /// With --grow: neighbours within this distance shade a variant, in meters.
+    #[arg(long, default_value_t = 6.0)]
+    stand_radius: f32,
+    /// With --grow: mesh quality of level 0, 1 being full detail.
+    #[arg(long, default_value_t = 1.0)]
+    quality: f32,
+    /// With --grow: levels of detail per variant.
+    #[arg(long, default_value_t = 3)]
+    lods: usize,
     /// Output directory.
     #[arg(long)]
     out: PathBuf,
@@ -163,6 +188,7 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
         ecosystem.load_lips(lips).map_err(CliError::usage)?;
     }
     ecosystem.generate_lips();
+    set_models(&mut ecosystem, &args.models)?;
     let (terrain, resources) = scene(args)?;
     let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
     let cells = [buffers.dims.nx2, buffers.dims.ny2];
@@ -173,6 +199,9 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
         jitter: true,
     };
     write(args, &ecosystem, &terrain, &trees, &options).map_err(CliError::failed)?;
+    if args.grow {
+        grow(args, &ecosystem, &terrain, &trees)?;
+    }
     println!(
         "{} years over {} x {} cells of 2 m on {device}: {seconds:.2} s, {} mature trees",
         args.years,
@@ -242,4 +271,65 @@ fn write(
 fn write_manifest(path: &Path, manifest: &serde_json::Value) -> std::io::Result<()> {
     let text = serde_json::to_string_pretty(manifest).map_err(std::io::Error::other)?;
     fs::write(path, text + "\n")
+}
+
+/// Groups the trees, grows the variants of each group and writes the forest files.
+fn grow(
+    args: &EcosystemArgs,
+    ecosystem: &EcosystemData,
+    terrain: &Terrain,
+    trees: &[TreeInfo],
+) -> Result<(), CliError> {
+    let mut settings = GroupSettings {
+        age_bands: args.age_bands,
+        vigor_bands: args.vigor_bands,
+        variants: args.variants.max(1),
+        stand_radius: args.stand_radius,
+        ..GroupSettings::default()
+    };
+    settings.library.quality = args.quality;
+    settings.library.lod.lod.levels = args.lods.max(1);
+    let kept: Vec<TreeInfo> = trees
+        .iter()
+        .filter(|t| t.h >= args.min_height)
+        .copied()
+        .collect();
+    let base = args.species.parent().unwrap_or(Path::new("."));
+    let grouped =
+        grouped_forest(&kept, ecosystem, terrain, base, &settings).map_err(CliError::usage)?;
+    let output = OutputConfig::default();
+    let writing = Instant::now();
+    let written = write_forest(
+        &grouped.forest,
+        &output,
+        &ExportOptions::default(),
+        &args.out,
+    )
+    .map_err(CliError::failed)?;
+    println!(
+        "{} groups, {} meshes grown in stands of {} trees: calibrated in {:.2} s, grown in {:.2} s, written in {:.2} s",
+        grouped.groups.len(),
+        grouped.unique_meshes(),
+        grouped.stand_trees,
+        grouped.calibration_time.as_secs_f64(),
+        grouped.forest.library_time.as_secs_f64(),
+        writing.elapsed().as_secs_f64()
+    );
+    for file in written {
+        println!("  {} ({} bytes)", file.path.display(), file.bytes);
+    }
+    Ok(())
+}
+
+/// Applies the `--model KEY=SPECIES` arguments.
+fn set_models(ecosystem: &mut EcosystemData, models: &[String]) -> Result<(), CliError> {
+    for entry in models {
+        let (key, model) = entry
+            .split_once('=')
+            .ok_or_else(|| CliError::usage(format!("--model {entry}: expected KEY=SPECIES")))?;
+        let plant = ecosystem.plants.iter_mut().find(|p| p.species == key);
+        let plant = plant.ok_or_else(|| CliError::usage(format!("--model: no species {key}")))?;
+        model.clone_into(&mut plant.model);
+    }
+    Ok(())
 }

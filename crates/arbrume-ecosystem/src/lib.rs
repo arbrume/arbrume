@@ -19,6 +19,7 @@ pub mod gpu;
 pub mod include;
 pub mod resource_map;
 pub mod stand;
+pub mod variants;
 
 pub use buffers::{Buffers, Dimensions};
 pub use cpu::CpuBackend;

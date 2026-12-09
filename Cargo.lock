@@ -127,7 +127,9 @@ dependencies = [
 name = "arbrume-ecosystem"
 version = "0.1.0"
 dependencies = [
+ "arbrume-core",
  "arbrume-forest",
+ "arbrume-gen",
  "bytemuck",
  "half",
  "png",
