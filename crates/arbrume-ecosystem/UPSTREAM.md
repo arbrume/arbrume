@@ -136,6 +136,9 @@ graphics backend uploads and downloads them texel for texel.
   graphics backend that runs it, lets a cell ignited early in a dispatch burn out in the
   same dispatch. `GetDensity` is not evaluated on the processor: its two factors are
   commented out of the upstream burn probability.
+- **Seeding** on the processor skips a cell when its first draw is not under the largest
+  seed probability of the cell, which bounds `maxV` since a vigor is at most 1: the same
+  outcome without evaluating the vigors.
 - **Synchronisation**: upstream waits for the device after every year. The graphics
   backend lets up to `GpuOptions::years_in_flight` years (default 4) run while it records
   the next one, and `Backend::sync` waits for all of them; 0 gives the upstream behaviour.

@@ -28,6 +28,17 @@ fn seeded_species(inputs: &Inputs, uv: [i32; 2]) -> Option<usize> {
     let coarse = (uv[0] / 10 + d.nx20 * (uv[1] / 10)) as usize;
     let lif = inputs.lif[(uv[0] + d.nx2 * uv[1]) as usize];
     let seed_month = SEED_MONTH - START_LGC;
+    let first_draw = hash01_cell(uv, ab.settings.year, 0);
+    // A vigor is at most 1, so the largest seed probability bounds `maxV`.
+    let enabled = ab
+        .s_params
+        .iter()
+        .enumerate()
+        .filter(|(_, sp)| sp.enabled != 0);
+    let probs = enabled.map(|(s, _)| inputs.s_probs[s * d.cells20() + coarse]);
+    if first_draw >= probs.fold(0.0, f32::max) {
+        return None;
+    }
     let (mut max_v, mut total_v) = (0.0_f32, 0.0_f32);
     let mut cumulated_v = [0.0_f32; MAX_SPECIES as usize + 1];
     let shadow = shadow(ab, uv, 0.0, lif);
@@ -45,7 +56,7 @@ fn seeded_species(inputs: &Inputs, uv: [i32; 2]) -> Option<usize> {
         total_v += vigor;
         cumulated_v[s] = total_v;
     }
-    if hash01_cell(uv, ab.settings.year, 0) >= max_v {
+    if first_draw >= max_v {
         return None;
     }
     let r = hash01_cell(uv, ab.settings.year, 1) * total_v;

@@ -147,11 +147,12 @@ trees or the timings are asked for. It needs a card and driver that expose `R8UI
 `R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu); without
 one, `--backend auto` uses the processor.
 
-The processor backend computes the same expressions in the same order in `f32`, in
-parallel over rows; its result does not depend on the thread count. On the test scene the
+The processor backend computes the same quantities in `f32`, in parallel over rows, and is
+organised for a processor where that pays (`UPSTREAM.md` lists how each module differs
+from its shader); its result does not depend on the thread count. On the test scene the
 two backends agree on every texel after each pass, and hold the same forest after a
 century (`tests/gpu.rs`); differences can only come from the rounding of `exp`, `pow` and
-the trigonometric functions. The fire is the exception, documented in
+the trigonometric functions, and from the order of a few sums and products. The fire is the exception, documented in
 `cpu/compute_fire.rs`: the processor reads the state from before the step, the shader
 lets fire run ahead within a step.
 
@@ -182,9 +183,9 @@ within 2 %.
 
 | Scene | Cells | Mature trees | Upstream, passes | Graphics, passes | Upstream, wall | Graphics, wall | Processor, wall |
 |---|---|---|---|---|---|---|---|
-| 2 km | 1000 x 1000 | 0.30 M | 5.29 | 4.13 | 6.24 | 4.18 | 538 |
-| 4 km | 2000 x 2000 | 1.36 M | 21.08 | 16.65 | 22.42 | 16.70 | 2 161 |
-| 8 km | 4000 x 4000 | 5.03 M | 82.54 | 65.61 | 83.41 | 65.66 | 9 157 |
+| 2 km | 1000 x 1000 | 0.30 M | 5.29 | 4.13 | 6.24 | 4.18 | 50 |
+| 4 km | 2000 x 2000 | 1.36 M | 21.08 | 16.65 | 22.42 | 16.70 | 229 |
+| 8 km | 4000 x 4000 | 5.03 M | 82.54 | 65.61 | 83.41 | 65.66 | 849 |
 
 The wall clock is the time of the measured years divided by their number. Upstream waits
 for the card after every year; the graphics backend lets four years queue
@@ -203,15 +204,15 @@ Milliseconds per simulated year.
 
 | Pass | 2 km upstream | 2 km graphics | 4 km upstream | 4 km graphics | 8 km upstream | 8 km graphics | 8 km processor |
 |---|---|---|---|---|---|---|---|
-| Canopy | 0.015 | 0.013 | 0.036 | 0.030 | 0.142 | 0.126 | 39 |
-| Stamp | 0.017 | 0.015 | 0.054 | 0.048 | 0.336 | 0.316 | 32 |
-| LIF | 3.270 | 2.828 | 13.619 | 11.639 | 52.974 | 45.764 | 5 197 |
-| RegenLayers | 0.593 | 0.424 | 2.346 | 1.671 | 9.067 | 6.450 | 1 785 |
-| Individuals | 1.031 | 0.557 | 4.011 | 2.540 | 16.271 | 10.328 | 956 |
-| Seeding | 0.131 | 0.068 | 0.517 | 0.301 | 2.040 | 1.154 | 962 |
-| SeedSource | 0.050 | 0.040 | 0.080 | 0.069 | 0.282 | 0.270 | 24 |
-| SeedProb | 0.185 | 0.188 | 0.422 | 0.355 | 1.428 | 1.203 | 160 |
-| Total | 5.290 | 4.131 | 21.084 | 16.652 | 82.537 | 65.609 | 9 157 |
+| Canopy | 0.015 | 0.013 | 0.036 | 0.030 | 0.142 | 0.126 | 5.8 |
+| Stamp | 0.017 | 0.015 | 0.054 | 0.048 | 0.336 | 0.316 | 6.7 |
+| LIF | 3.270 | 2.828 | 13.619 | 11.639 | 52.974 | 45.764 | 59 |
+| RegenLayers | 0.593 | 0.424 | 2.346 | 1.671 | 9.067 | 6.450 | 317 |
+| Individuals | 1.031 | 0.557 | 4.011 | 2.540 | 16.271 | 10.328 | 207 |
+| Seeding | 0.131 | 0.068 | 0.517 | 0.301 | 2.040 | 1.154 | 228 |
+| SeedSource | 0.050 | 0.040 | 0.080 | 0.069 | 0.282 | 0.270 | 7.9 |
+| SeedProb | 0.185 | 0.188 | 0.422 | 0.355 | 1.428 | 1.203 | 17 |
+| Total | 5.290 | 4.131 | 21.084 | 16.652 | 82.537 | 65.609 | 849 |
 
 The graphics backend is faster than upstream on every pass but one: `SeedProb` at 2 km,
 where the two are within 2 % of each other (3 microseconds on a pass of a fifth of a
@@ -227,7 +228,30 @@ Two choices account for the difference with a first, slower version of the backe
   2 km.
 
 The processor backend is there for machines without a suitable card and as the reference
-the graphics backend is tested against: at 8 km a year takes it 9 seconds, 140 times the
-graphics backend, and more than half of that is the light pass, a gather over 1681
-neighbours per cell. (Its measured years end at year 108 to 150 instead of 700, hence
-fewer trees: 4.69 M at 8 km.)
+the graphics backend is tested against: at 8 km a year takes it 0.85 seconds, 13 times the
+graphics backend. Three passes share most of it, the saplings, the mature trees and the
+seeding, which evaluate the response functions of every species in every cell. (Its
+measured years end at year 108 to 150 instead of 700, hence fewer trees: 4.69 M at 8 km.)
+
+The processor figures were taken with the process at high priority, because another job
+was using most of the cores of the machine. A first version of the backend, a line for
+line transcription of the shaders, took 288, 1 289 and 4 767 ms per year at 2, 4 and 8 km
+in the same conditions:
+
+| Pass, 8 km | Transcription | Now |
+|---|---|---|
+| Canopy | 5.9 | 5.8 |
+| Stamp | 6.8 | 6.7 |
+| LIF | 2 864 | 59 |
+| RegenLayers | 933 | 317 |
+| Individuals | 365 | 207 |
+| Seeding | 499 | 228 |
+| SeedSource | 7.6 | 7.9 |
+| SeedProb | 86 | 17 |
+| Total | 4 767 | 849 |
+
+The light pass no longer gathers 41 x 41 cells per cell: it walks the trees that cast
+shade and multiplies one row of each pattern into the cells it reaches. A growth season
+runs cell by cell instead of grid by grid, the terms of the vigor that do not change
+within a year are computed once per cell and species, and the seed kernel is summed along
+rows.
