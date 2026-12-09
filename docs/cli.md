@@ -490,7 +490,9 @@ arbrume sheet --species hedge_shrub --ages 6,12 --row 5 --spacing 0.8 --surround
 arbrume sheet --stand examples/stands/grove.toml --azimuths 20,110 --size 640 --out grove.png
 ```
 
-A species sheet has one row per species, seed and azimuth and one column per age; a
+`--elevation DEGREES` raises the view above its default, to look into the cup of a
+sponge or down on a table coral. A species sheet has one row per species, seed and
+azimuth and one column per age; a
 random sheet shows plants `offset` to `offset + N` of the random sampler with base seed
 `--seeds`. `--view` is `full`, `crown` (the middle of the crown, enlarged) or `junction`
 (the trunk and its first branches); `--junctions` chooses the junctions as for `gen`. One

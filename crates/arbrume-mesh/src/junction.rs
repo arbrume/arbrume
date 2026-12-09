@@ -981,6 +981,7 @@ pub(crate) fn collar_rings_into(plan: &mut BarkPlan, own: usize, start: usize) {
             sides: junction.sides,
             normal: Vec3::ZERO,
             skew: Some((own as u32, blend)),
+            surface: None,
         }
     });
     let tail = &mut plan.scratch.tail;

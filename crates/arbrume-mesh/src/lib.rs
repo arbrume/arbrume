@@ -55,6 +55,7 @@ mod provenance;
 mod ring;
 mod ripple;
 pub mod synthetic;
+mod tip;
 pub mod topology;
 mod tube;
 mod twig;

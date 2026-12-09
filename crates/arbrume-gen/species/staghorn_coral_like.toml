@@ -1,0 +1,85 @@
+# Staghorn-coral-like colony: a branching stony coral. Thick upright branches of almost
+# constant width, with blunt rounded tips, fork and grow away from one another into a
+# thicket shaped like antlers; there are no leaves. Light fades with depth, and the
+# branches compete for it and for space like the shoots of a tree.
+#
+# Typical size at age 10 in 6 m of water: about 1.2 m high and 1.6 m across, branches
+# 3 to 5 cm thick. Every value is a starting point chosen by eye, not a measurement; the
+# habit follows the descriptions cited in docs/underwater.md.
+
+schema_version = 0
+name = "Staghorn-coral-like colony"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 4
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+mode = "self_organizing"
+stems = 5
+stem_spread = 0.03
+stem_angle = 35.0
+axis_length = { by_order = [1.2, 0.7, 0.45, 0.3, 0.2] }
+shoot_length = { by_order = [0.14, 0.11, 0.09, 0.07, 0.06] }
+internode_length = 0.035
+branch_probability = { by_order = [[[0.0, 0.0], [0.15, 0.25], [1.0, 0.3]], 0.3] }
+branching_angle = { by_order = [40.0, 35.0] }
+branching_angle_variation = 12.0
+direction_variation = 6.0
+gnarl = 10.0
+gravitropic_setpoint = { by_order = [15.0, 30.0] }
+tropism_weight = 0.12
+environment_weight = 0.25
+
+[growth.self_organization]
+sensing = "shadow"
+allocation = "borchert_honda"
+axis_bias = 0.55
+resource_coefficient = 6.0
+shadow_cell = 2.0
+shadow_strength = 0.08
+shadow_depth = 4
+shedding_threshold = 0.002
+bud_lifespan = 3
+
+[geometry]
+radius_model = "pipe"
+pipe_exponent = 4.0
+tip_radius = 0.016
+flare = 0.0
+collar_flare = 0.15
+collar_length = 1.5
+radial_segments = [6, 14]
+tip = { shape = "round" }
+
+[foliage]
+enabled = false
+
+[bark]
+color = [0.55, 0.42, 0.26]
+young_color = [0.78, 0.7, 0.55]
+young_radius = 0.02
+roughness = 0.7
+texture_size = [0.08, 0.08]
+texture_resolution = 256
+pattern = { kind = "smooth", feature_size = 0.006, stretch = 1.0, coverage = 0.45, relief = 0.8, irregularity = 0.3, contrast = 0.2 }
+
+[aquatic]
+water_depth = 6.0
+buoyancy = 0.0
+stiffness = 2.0e10
+stem_buoyancy = -0.5
+
+[variation]
+age = [5, 14]
+scale = [0.8, 1.2]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.15
+"growth.stems" = 0.3
+"bark.color" = 0.1

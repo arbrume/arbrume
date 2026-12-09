@@ -183,8 +183,12 @@ fn every_preset_grows_soundly_over_its_range_of_ages() {
             let graph = &plant.graph;
             graph.check_invariants().unwrap();
             assert!(graph.is_contiguous(), "{name} at {age}");
-            assert!(plant.stats.leaf_sites > 0, "{name} at {age} has no foliage");
-            assert_eq!(plant.mesh.parts.len(), 2, "{name} at {age}");
+            if species.foliage.enabled {
+                assert!(plant.stats.leaf_sites > 0, "{name} at {age} has no foliage");
+                assert_eq!(plant.mesh.parts.len(), 2, "{name} at {age}");
+            } else {
+                assert_eq!(plant.stats.leaf_sites, 0, "{name} at {age} has foliage");
+            }
             let finite = |part: &arbrume_core::mesh::MeshPart| {
                 let positions = part.buffers.positions.iter();
                 positions.flatten().all(|c| c.is_finite())

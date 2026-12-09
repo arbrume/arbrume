@@ -80,6 +80,62 @@ pub struct Geometry {
     /// Radius along an axis as a fraction of its base radius, in `[0, 1]`, along the
     /// axis (tapered model).
     pub taper: OrderCurve,
+    /// How the tube of an axis is closed at its tip.
+    #[serde(skip_serializing_if = "Tip::is_cone")]
+    pub tip: Tip,
+}
+
+/// Shape of the end of an axis that bears no child at its tip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TipShape {
+    /// A low cone, half a radius high: the end of a twig.
+    #[default]
+    Cone,
+    /// A hemisphere: the blunt tip of a coral branch, a finger sponge or a cactus.
+    Round,
+    /// An open tube: a rounded lip, then a cavity down inside the axis, as in a tube or
+    /// barrel sponge (the osculum).
+    Open,
+}
+
+/// How the tube of an axis is closed at its tip (`[geometry.tip]`).
+///
+/// The cavity of an `open` tip follows the axis down from its tip, `wall` thick, until
+/// it is `depth` radii deep or reaches the last tenth of the axis, and ends in a floor.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Tip {
+    /// Shape of the tip.
+    pub shape: TipShape,
+    /// Thickness of the wall of an open tip, as a fraction of the radius at the tip, in
+    /// `[0.05, 0.95]`.
+    pub wall: f32,
+    /// Depth of the cavity of an open tip, in radii at the tip.
+    pub depth: f32,
+}
+
+impl Default for Tip {
+    fn default() -> Self {
+        Self {
+            shape: TipShape::Cone,
+            wall: 0.25,
+            depth: 4.0,
+        }
+    }
+}
+
+impl Tip {
+    /// `true` for the default tip, which the writer of a species file leaves out.
+    #[must_use]
+    pub fn is_cone(&self) -> bool {
+        *self == Self::default()
+    }
+
+    fn validate(&self) -> Result<(), SpeciesError> {
+        check_range("geometry.tip.wall", self.wall, 0.05, 0.95)?;
+        check_range("geometry.tip.depth", self.depth, 0.0, 1000.0)
+    }
 }
 
 impl Default for Geometry {
@@ -98,6 +154,7 @@ impl Default for Geometry {
             collar_length: 3.0,
             radial_segments: [3, 16],
             taper: OrderCurve::uniform(cone),
+            tip: Tip::default(),
         }
     }
 }
@@ -125,6 +182,7 @@ impl Geometry {
             max,
         )?;
         check_curve("geometry.taper", &self.taper, 0.0, 1.0)?;
+        self.tip.validate()?;
         check_range("geometry.flare", self.flare, 0.0, max)?;
         check_range(
             "geometry.buttress_lobes",

@@ -1,0 +1,69 @@
+# Tube-sponge-like sponge: a few upright tubes rising from a common base, each open at
+# the top in a wide osculum, the wall thin and the surface finely bumpy; there are no
+# leaves and no branches.
+#
+# Typical size at age 8: tubes 30 to 45 cm high and 5 to 7 cm across. Every value is a
+# starting point chosen by eye, not a measurement; the habit follows the descriptions
+# cited in docs/underwater.md.
+
+schema_version = 0
+name = "Tube-sponge-like sponge"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 0
+
+[growth]
+stems = 4
+stem_spread = 0.035
+stem_angle = 14.0
+axis_length = 0.42
+shoot_length = 0.06
+length_variation = 0.3
+internode_length = 0.03
+branch_probability = 0.0
+branching_angle_variation = 8.0
+direction_variation = 3.0
+gnarl = 10.0
+gravitropic_setpoint = 0.0
+tropism_weight = 0.08
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.085
+taper = [[0.0, 0.85], [0.3, 0.8], [1.0, 1.0]]
+flare = 0.0
+collar_flare = 0.0
+radial_segments = [14, 28]
+tip = { shape = "open", wall = 0.18, depth = 6.0 }
+
+[foliage]
+enabled = false
+
+[bark]
+color = [0.45, 0.3, 0.03]
+young_color = [0.55, 0.38, 0.04]
+young_radius = 0.025
+roughness = 0.6
+texture_size = [0.08, 0.08]
+texture_resolution = 256
+pattern = { kind = "smooth", feature_size = 0.006, stretch = 1.0, coverage = 0.35, relief = 0.9, irregularity = 0.5, contrast = 0.2 }
+
+[aquatic]
+water_depth = 10.0
+buoyancy = 0.0
+stiffness = 5.0e7
+stem_buoyancy = 0.0
+
+[variation]
+age = [4, 12]
+scale = [0.8, 1.2]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.2
+"growth.stems" = 0.4
+"bark.color" = 0.12

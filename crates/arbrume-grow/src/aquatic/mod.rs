@@ -6,6 +6,8 @@
 //! * [`Submerged`] wraps the orientation stage: below the surface buoyancy pulls every
 //!   shoot up, blended after the tropism of the species; at the surface an axis either
 //!   spreads along it (a kelp canopy) or stops (a petiole under its pad);
+//! * [`Fanned`] wraps it in turn for a species with `[aquatic.fan]`: branches kept in
+//!   one plane, across the current (a sea fan) or level (the plate of a table coral);
 //! * [`Attenuated`] wraps the environment stage: the exposure of each bud is multiplied
 //!   by the fraction of light that reaches its depth, `exp(-Kd depth)` (Beer-Lambert),
 //!   so in the self-organizing mode growth and shedding favour shoots near the surface;
@@ -21,6 +23,7 @@
 //! the `water_depth` of the species. Everything runs on the calling thread, from keys
 //! derived from the seed: the plant is the same for every thread count.
 
+mod fan;
 mod float;
 mod forces;
 mod holdfast;
@@ -29,6 +32,7 @@ mod meadow;
 mod orient;
 mod surface;
 
+pub use fan::Fanned;
 pub use light::Attenuated;
 pub use meadow::grow_meadow;
 pub use orient::Submerged;
@@ -67,7 +71,7 @@ pub fn water_of(aquatic: &Aquatic, surroundings: &Surroundings) -> Water {
 pub type AquaticStages<'a> = Stages<
     Attenuated<Competition<'a>>,
     ResourceFate<'a>,
-    Confined<'a, Submerged<TropismBlend<'a>>>,
+    Confined<'a, Fanned<Submerged<TropismBlend<'a>>>>,
     ExposureShedding,
 >;
 
@@ -81,6 +85,7 @@ pub(crate) fn grow_aquatic<'a>(
 ) -> Plant {
     let water = water_of(aquatic, surroundings);
     let submerged = Submerged::new(TropismBlend::new(*cx), cx, aquatic, water);
+    let submerged = Fanned::new(submerged, cx, aquatic, &water);
     match cx.species.growth.mode {
         GrowthMode::Parametric => {
             let mut stages = Stages {

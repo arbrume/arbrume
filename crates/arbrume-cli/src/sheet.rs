@@ -56,6 +56,9 @@ pub struct SheetArgs {
     /// View azimuths in degrees, one row each.
     #[arg(long, value_delimiter = ',', default_value = "20")]
     azimuths: Vec<f32>,
+    /// View elevation in degrees above the horizon [default: that of the thumbnails].
+    #[arg(long)]
+    elevation: Option<f32>,
     /// Side of a thumbnail in pixels.
     #[arg(long, default_value_t = 256)]
     size: u32,
@@ -301,11 +304,13 @@ fn render(cell: &Cell, args: &SheetArgs) -> Result<(Image, String), CliError> {
     if let Some(surroundings) = &cell.params.surroundings {
         add_occluders(&mut plant.mesh, surroundings);
     }
+    let defaults = ThumbnailOptions::default();
     let options = ThumbnailOptions {
         width: args.size,
         height: args.size,
         azimuth: cell.azimuth,
-        ..ThumbnailOptions::default()
+        elevation: args.elevation.unwrap_or(defaults.elevation),
+        ..defaults
     };
     let mut scene = options.scene(&plant.mesh);
     let bounds = Bounds::of_mesh(&plant.mesh);

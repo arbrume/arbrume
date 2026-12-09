@@ -231,9 +231,15 @@ fn ring_corner(
     lobes: u32,
 ) -> (Vec3, Vec3) {
     let ring = &rings[index];
-    let (slope, lobe_slope) = slopes(rings, index);
     let binormal = ring.tangent.cross(ring.normal);
     let radial = ring.normal * cos + binormal * sin;
+    if let Some([out, up]) = ring.surface {
+        return (
+            ring.center + radial * ring.radius,
+            radial * out + ring.tangent * up,
+        );
+    }
+    let (slope, lobe_slope) = slopes(rings, index);
     if ring.lobe > 0.0 {
         let count = lobes as f32;
         let phase = count * TAU * (corner % ring.sides as usize) as f32 / ring.sides as f32;
@@ -504,8 +510,8 @@ pub(crate) fn write_tube(
 #[cfg(test)]
 mod tests {
     use super::{Circles, Joins, Style, TubeOut, tube_counts, write_tube};
-    use crate::ring::{Ring, frame_rings, transport};
-    use arbrume_core::species::Geometry;
+    use crate::ring::{Axis, BaseProfile, Ring, Sweep, frame_rings, sample_axis, transport};
+    use arbrume_core::species::{Geometry, Tip, TipShape};
     use glam::Vec3;
 
     const STYLE: Style = Style {
@@ -573,6 +579,7 @@ mod tests {
                     sides: sides(step),
                     normal: Vec3::ZERO,
                     skew: None,
+                    surface: None,
                 }
             })
             .collect()
@@ -599,6 +606,97 @@ mod tests {
                 assert!(normal.dot(face) > 0.0, "normal against the face");
             }
         }
+    }
+
+    /// Rings of a straight vertical axis 1 m long, 5 cm thick, with the tip `shape`.
+    fn tipped_rings(shape: TipShape) -> Vec<Ring> {
+        let geometry = Geometry {
+            tip: Tip {
+                shape,
+                wall: 0.2,
+                depth: 4.0,
+            },
+            ..Geometry::default()
+        };
+        let sweep = Sweep {
+            geometry: &geometry,
+            tolerance: 0.001,
+        };
+        let positions = [Vec3::new(0.0, 0.5, 0.0), Vec3::Y];
+        let axis = Axis {
+            origin: Vec3::ZERO,
+            positions: &positions,
+            radii: &[0.05, 0.05],
+            profile: BaseProfile::Plain,
+            stops: &[],
+            extend: 0.0,
+        };
+        let mut rings = Vec::new();
+        sample_axis(&axis, &sweep, &mut rings);
+        frame_rings(&mut rings);
+        rings
+    }
+
+    fn normals_agree_with_faces(tube: &Tube) {
+        for triangle in tube.indices.as_chunks::<3>().0 {
+            let [a, b, c] = triangle.map(|index| Vec3::from(tube.positions[index as usize]));
+            let face = (b - a).cross(c - a);
+            assert!(face.length() > 1e-12, "degenerate triangle {triangle:?}");
+            for &vertex in triangle {
+                let normal = Vec3::from(tube.normals[vertex as usize]);
+                assert!((normal.length() - 1.0).abs() < 1e-4);
+                assert!(
+                    normal.dot(face) > 0.0,
+                    "normal against the face {triangle:?} {a} {b} {c} {normal}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn round_tips_are_hemispheres_facing_out() {
+        let rings = tipped_rings(TipShape::Round);
+        assert!(rings.len() > 4);
+        let tube = tube(&rings, &STYLE);
+        normals_agree_with_faces(&tube);
+        let top = tube.positions.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+        assert!(top > 1.049 && top < 1.06, "top at {top}");
+        let apex = tube.positions.len() - 1;
+        for p in &tube.positions[..apex] {
+            let p = Vec3::from(*p);
+            if p.y > 1.0 {
+                let distance = (p - Vec3::Y).length();
+                assert!(distance < 0.0501 && distance > 0.047, "{p}");
+            }
+        }
+    }
+
+    #[test]
+    fn open_tips_have_a_lip_and_a_cavity_facing_the_axis() {
+        let rings = tipped_rings(TipShape::Open);
+        let tube = tube(&rings, &STYLE);
+        normals_agree_with_faces(&tube);
+        let wall = rings.iter().filter(|ring| {
+            let facing = ring.surface.is_some_and(|[out, _]| out < -0.7);
+            facing && (ring.radius - 0.04).abs() < 1e-5
+        });
+        assert!(
+            wall.count() >= 2,
+            "the lip, then the wall down to its corner"
+        );
+        let floor = rings.last().unwrap();
+        assert!(
+            (floor.center.y - 0.8).abs() < 1e-4,
+            "floor at {}",
+            floor.center
+        );
+        let facing_axis = tube.normals.iter().zip(&tube.positions).filter(|(n, p)| {
+            let radial = Vec3::new(p[0], 0.0, p[2]);
+            radial.length() > 0.01 && Vec3::from(**n).dot(radial) < -0.9 * radial.length()
+        });
+        assert!(facing_axis.count() > 10);
+        let top = tube.positions.iter().map(|p| p[1]).fold(f32::MIN, f32::max);
+        assert!((top - 1.005).abs() < 0.001, "lip at {top}");
     }
 
     #[test]

@@ -1,0 +1,103 @@
+# Sargassum-like alga: a bushy brown seaweed. A small disc holdfast bears a short stipe
+# and long, much branched axes clothed in narrow toothed blades, with a small round gas
+# bladder at the base of the blades that holds the plant upright in the water.
+#
+# Typical size at age 10 in 3 m of water: about 1.5 m tall and 0.8 m across. Every value
+# is a starting point chosen by eye, not a measurement; the morphology (holdfast, stipe,
+# branches, blades, gas bladders) follows the descriptions cited in docs/underwater.md.
+
+schema_version = 0
+name = "Sargassum-like alga"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 2
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 3
+stem_spread = 0.01
+stem_angle = 22.0
+axis_length = { by_order = [0.9, 0.6, 0.18] }
+shoot_length = { by_order = [0.2, 0.12, 0.06] }
+length_variation = 0.25
+internode_length = { by_order = [0.06, 0.05, 0.04] }
+bare_base = { by_order = [0.08, 0.0] }
+branch_probability = { by_order = [0.5, 0.3] }
+branching_angle = { by_order = [60.0, 55.0] }
+branching_angle_variation = 10.0
+direction_variation = 5.0
+gnarl = { by_order = [10.0, 14.0, 10.0] }
+gravitropic_setpoint = { by_order = [0.0, 50.0, 60.0] }
+tropism_weight = 0.04
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.002
+child_radius_exponent = 0.6
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+collar_flare = 0.0
+radial_segments = [3, 6]
+
+[foliage]
+length = 0.06
+width_ratio = 0.16
+shape = "lanceolate"
+segments = 4
+fold_deg = 6.0
+curvature_deg = 12.0
+undulation = 0.2
+undulation_waves = 3.0
+petiole_length = 0.05
+inclination_deg = 50.0
+retention_cycles = 30
+density = 0.85
+color = [0.24, 0.17, 0.03]
+roughness = 0.4
+hue_variation = 0.06
+brightness_variation = 0.25
+size_variation = 0.3
+orientation_variation_deg = 15.0
+texture_resolution = 128
+venation = { kind = "pinnate", veins = 0 }
+margin = { kind = "serrate", teeth = 10, depth = 0.08 }
+
+[bark]
+color = [0.2, 0.14, 0.03]
+young_color = [0.26, 0.18, 0.04]
+young_radius = 0.002
+roughness = 0.4
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.004, coverage = 0.0, relief = 0.05 }
+
+[aquatic]
+water_depth = 3.0
+buoyancy = 0.1
+stiffness = 6.0e8
+stem_buoyancy = 0.02
+leaf_lift = 0.15
+leaf_flex = 0.5
+blade_float = 0.14
+float_color = [0.3, 0.22, 0.05]
+
+[aquatic.holdfast]
+haptera = 6
+reach = 0.025
+radius = 0.003
+forks = 0
+variation = 0.3
+
+[variation]
+age = [6, 14]
+scale = [0.8, 1.2]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.2
+"growth.stems" = 0.3
+"foliage.length" = 0.15
+"foliage.color" = 0.1

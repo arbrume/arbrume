@@ -1,6 +1,7 @@
 # Underwater plants
 
-Kelp, seagrass, waterweed, tape grass and water lilies grow in the same engine and on the
+Kelp, Sargassum, seagrass, waterweed, tape grass, water lilies, and the branching
+animals of the reef, stony corals, sea fans and sponges, grow in the same engine and on the
 same plant graph as trees. A species with an `[aquatic]` table keeps its growth mode,
 its stages of light, resource and shedding, its phyllotaxis and its foliage; buoyancy
 takes the place of gravitropism below the water surface, light fades with depth, and
@@ -66,6 +67,40 @@ rhizome in the mud with a flattened apex, water depths from about 0.2 m in culti
 to 0.9 m and deeper in nature, a spread of about 1.5 m per plant, flowers 8 to 20 cm
 across, white with yellow stamens (Wikipedia, *Nymphaea alba*). The notch of the pad is
 common knowledge for the genus and is not quantified by the sources read.
+
+**Sargassum.** Brown or dark olive green algae of up to several meters, made of a
+holdfast, a stipe and fronds or branches; most species carry spherical gas bladders
+(pneumatocysts) (Wikipedia, *Sargassum*). Blade and bladder sizes are not given by the
+source read.
+
+**Corals and sponges** are animals, not plants, but a branching colony grows like a
+shoot system: it adds skeleton at its tips and branches, and its form answers to light
+and to the flow of water (Kaandorp and Kübler 2001; Kaandorp et al. 2005 model a
+branching coral by accretion limited by the diffusion of nutrients, which Arbrume does
+not do, see the limits). Arbrume grows them as leafless plants:
+
+- **Staghorn coral** (*Acropora cervicornis*): thick upright branches that grow close
+  together like the antlers of a stag, 1 to 3 inches wide, colonies of hundreds of
+  branches up to and over 2 m high and wide; up to 5 cm of new skeleton per centimeter
+  of skeleton per year; mostly within 20 m of the surface; tissue light brown and beige
+  to green, blue or purple (Wikipedia, *Staghorn coral*).
+- **Table coral** (*Acropora hyacinthus*): plate- or table-shaped wide colonies of thin
+  branches in a lattice, with strongly inclined branchlets; 3 to 10 cm of diameter a
+  year; 1 to 25 m deep (Wikipedia, *Acropora hyacinthus*). The stalk is common knowledge
+  for tabular *Acropora* and is not described by the source read.
+- **Sea fan** (*Gorgonia ventalina*): a fan-shaped colony up to 1.5 m tall, several main
+  branches and a lattice of smaller linking branches, many flattened in the plane of the
+  fan, which "is orientated at right angles to the current"; whitish, yellow or pale
+  purple, the main branches often purple; down to about 15 m (Wikipedia, *Gorgonia
+  ventalina*; Wainwright and Dillon 1969 measured the orientation, as cited there).
+- **Tube sponge** (*Aplysina fistularis*): one or more tubes rising from a closed base,
+  rarely over 30 cm in clear water, up to 50 cm on turbid reefs, thin ridged walls,
+  wide oscula, golden or orange-brown, the surface conulose (Wikipedia, *Aplysina
+  fistularis*).
+- **Barrel sponge** (*Xestospongia muta*): very large and firm, up to 1.8 m across, low
+  and squat or tall and thin, a cone-shaped cavity (the osculum) at the top, the
+  surface smooth to rough and irregular; brownish red to brownish gray in shallow water;
+  from 10 m down to 120 m (Wikipedia, *Giant barrel sponge*).
 
 **Light.** Downwelling irradiance falls exponentially below the surface,
 `E(z) = E(0) exp(-Kd z)`, with `Kd` the diffuse attenuation coefficient (Lee, Shang and
@@ -190,6 +225,26 @@ Then, in this order (`aquatic::dress`):
    of `[roots]` grows into the soil, which haptera do not enter, so it is not used for
    them.
 
+### Branches in a plane: sea fans and table corals
+
+`Fanned` wraps the orientation stage after `Submerged` for a species with
+`[aquatic.fan]`. For an axis of order `from_order` to `to_order` the heading loses its
+part normal to the plane, `H' = H - f (H . n) n` with `f` the `flatness`, and is
+normalized again; a heading along `n` is replaced by the side vector of the axis
+projected on the plane. Two planes:
+
+- `across_current`: the vertical plane through the base facing the horizontal current
+  of the water, as the blade of a sea fan. A shoot that has left the plane is steered
+  back to it by at most half an internode per metamer. In still water the azimuth of the
+  plane is drawn from the seed.
+- `horizontal`: the headings are levelled, so every axis spreads at the height where it
+  starts: the plate of a table coral on its stalk (`from_order = 1`), with branchlets of
+  a higher order than `to_order` free to rise from it.
+
+The forces of the water still bend a fan afterwards, so with a current it leans a
+little downstream (the test `sea_fans_face_the_current_and_table_corals_are_level`: a
+fan 1 m wide is under a quarter of that thick along the flow).
+
 ### Meadows: rhizomes and ramets
 
 With `[aquatic.rhizome]` the plant is a clone: `axes` rhizomes leave its base and add
@@ -233,6 +288,7 @@ their age, and a meadow shows its younger ramets appear.
 | `float_color` | `[0.35, 0.28, 0.08]` | colour of the floats |
 | `holdfast` | none | `haptera` (10), `reach` (0.2 m), `radius` (8 mm), `forks` (2), `variation` (0.3) |
 | `tip_float` | none | `radius` (6 cm), `length` (15 cm), `blades` (24) |
+| `fan` | none | `plane` (`across_current` or `horizontal`), `flatness` (0.9), `from_order` (0), `to_order` (8) |
 | `rhizome` | none | `axes` (2), `spacing` (0.12 m), `extension` (2), `branch_probability` (0.12), `branch_angle_deg` (55), `wander_deg` (10), `max_order` (2), `radius` (3 mm), `burial` (0.5), `max_ramets` (80) |
 
 All defaults are starting values chosen by eye, not measurements. A species cannot both
@@ -254,6 +310,18 @@ The two margins wave a quarter turn apart, so the edge ruffles rather than the b
 waving as a whole. A twisted or undulating blade gets the segments the twist, the waves
 (four per wave) and the bend need within the tolerance, at most `foliage.segments`; a
 blade without them is meshed exactly as before (the snapshot goldens are unchanged).
+
+**Round and open tips.** `[geometry.tip]` closes the axes that bear nothing at their
+tip ([Meshing](mesh.md)): `shape = "round"` with a hemisphere, the blunt tip of a
+coral branch; `shape = "open"` with a lip as thick as the `wall` (a fraction of the
+radius) and a cavity that goes down inside the axis for `depth` radii and ends in a flat
+floor, the osculum of a sponge. The tubes of a tube sponge widen upwards with a `taper`
+that rises to 1 at the tip.
+
+**Leafless colonies.** Corals and sponges set `foliage.enabled = false`; their surface is
+the bark texture: the `smooth` pattern with round lenticels (`stretch = 1`, a high
+`coverage` and `relief`) reads as the pits of corallites or the bumps of a conulose
+sponge, the `furrowed` pattern as the ridges of a barrel sponge.
 
 **Whorled small leaves** are the phyllotaxis of the species: `leaves_per_node = 3` and a
 divergence of 60 degrees for a waterweed.
@@ -334,7 +402,7 @@ clamping their height, since the baked data does not know the surface.
 
 ## Presets
 
-All six have `variation.weight = 0`: the random sampler never draws them, since an
+All twelve have `variation.weight = 0`: the random sampler never draws them, since an
 aquatic plant is only itself in water and drawing them would change the random sets of
 earlier versions. A scene that provides water draws them by name (the forests below).
 Sizes at the stated age, in the water depth of the species, seed 1:
@@ -347,15 +415,31 @@ Sizes at the stated age, in the water depth of the species, seed 1:
 | `ribbon_grass_like` | tape grass, parametric, runners | rosettes of long twisted ribbons on runners, the longest reaching the surface | 0.9 m | 8 | 0.9 m | 3.7 m | 6.1 k |
 | `waterweed_like` | waterweed, self-organizing | slender stems in whorls of three small leaves, growing most near the surface and spreading under it | 1.4 m | 12 | 1.4 m | 0.8 m | 52 k |
 | `water_lily_like` | water lily, parametric, rhizome | a thick rhizome bearing three crowns of long petioles, each ending in a notched pad on the surface | 0.9 m | 7 | 0.95 m | 1.8 m | 2.6 k |
+| `sargassum_like` | Sargassum, parametric | a tiny holdfast, three branched axes clothed in narrow toothed blades, a gas bladder at the base of each blade | 3 m | 10 | 1.5 m | 0.5 m | 42 k |
+| `staghorn_coral_like` | branching stony coral, self-organizing | thick forking branches with rounded tips, spreading away from one another like antlers; no leaves | 6 m | 10 | 0.9 m | 0.8 m | 6 k |
+| `table_coral_like` | table coral, parametric, fan | a stout stalk under a level plate of thin forking branches with short upturned branchlets | 8 m | 10 | 0.4 m | 1.5 m | 29 k |
+| `sea_fan_like` | gorgonian sea fan, parametric, fan | a short trunk forking into a flat fan of fine branches across the current | 8 m | 12 | 1 m | 0.7 m (1 m across a current) | 21 k |
+| `tube_sponge_like` | tube sponge, parametric | three to five upright tubes from a common base, each open in a wide osculum | 10 m | 8 | 0.5 m | 0.23 m | 2 k |
+| `barrel_sponge_like` | barrel sponge, parametric | one massive barrel, wider at the top, with a deep cavity in a thick wall | 20 m | 20 | 1.1 m | 0.84 m | 2.3 k |
 
 Ages: `kelp_like` 8 to 20, `bull_kelp_like` 6 to 16, `seagrass_like` 6 to 14,
-`ribbon_grass_like` 5 to 12, `waterweed_like` 8 to 16, `water_lily_like` 4 to 9. Each
+`ribbon_grass_like` 5 to 12, `waterweed_like` 8 to 16, `water_lily_like` 4 to 9,
+`sargassum_like` 6 to 14, `staghorn_coral_like` and `table_coral_like` 5 to 14,
+`sea_fan_like` 6 to 14, `tube_sponge_like` 4 to 12, `barrel_sponge_like` 8 to 30. An age
+is a growth cycle; for the corals and sponges read it as a year only loosely. Each
 jitters lengths, counts and colours in `[variation.jitter]`. No flower is modelled.
+
+The corals and sponges are rigid (`stiffness` of 10 to 20 GPa for the stony corals, by
+eye) and have no `buoyancy`: they keep the form they grew. They are leafless, so their
+triangles are all bark; the staghorn coral, grown in competition for light and space, is
+the only self-organizing one.
 
 ```sh
 arbrume gen --species kelp_like --age 14 --out kelp
 arbrume gen --species kelp_like --age 14 --water-depth 6 --current 0.3,0 --out kelp_current
 arbrume sheet --species water_lily_like --ages 5,8 --azimuths 20,110 --out lily.png
+arbrume sheet --species sea_fan_like --ages 12 --current 0.3,0 --azimuths 0,90 --out fan.png
+arbrume sheet --species tube_sponge_like,barrel_sponge_like --ages 8,20 --elevation 50 --out sponges.png
 ```
 
 ## Scenes: a kelp forest and a pond
@@ -408,6 +492,19 @@ test run was using the machine: values to compare, not targets.
 | `waterweed_like` | 12 | 7 045 | 21 135 | 51 942 | 11.74 | 4.21 |
 | `water_lily_like` | 7 | 236 | 21 | 2 555 | 0.28 | 0.20 |
 
+The presets added after these were timed differently: one run of `arbrume sheet` (grow
+and mesh together), release build, seed 1, on a shared 4-core cloud container. Values to
+compare between them, not with the table above.
+
+| Preset | Age | Nodes | Leaf sites | Triangles | Grow and mesh (ms) |
+|---|---|---|---|---|---|
+| `sargassum_like` | 10 | 665 | 545 | 41 634 | 1.9 |
+| `staghorn_coral_like` | 10 | 277 | 0 | 5 996 | 0.7 |
+| `table_coral_like` | 10 | 3 878 | 0 | 29 443 | 3.0 |
+| `sea_fan_like` | 12 | 4 719 | 0 | 20 740 | 3.3 |
+| `tube_sponge_like` | 8 | 62 | 0 | 2 044 | 0.3 |
+| `barrel_sponge_like` | 20 | 20 | 0 | 2 294 | 0.2 |
+
 The aquatic passes are linear in the nodes and leaf sites; a meadow grows its ramets one
 after the other (a few tenths of a millisecond for 60 ramets of seagrass). The
 self-organizing waterweed costs what its light competition costs: 12 ms for 7 000 nodes,
@@ -432,11 +529,18 @@ under a second.
 - The large float of `tip_float` is meshed as part of the stipe and has no closed cap
   where it narrows back to the tip.
 - No flowers; no epiphytes, no fouling, no decay of old blades.
+- Corals and sponges are grown as branching shoots, not by accretion of skeleton on a
+  surface (Kaandorp et al. 2005) nor limited by the diffusion of nutrients: no massive,
+  brain, plate-on-rock or encrusting forms, no form that changes with the flow besides
+  the orientation of a fan. The branchlets of a sea fan or a table coral crowd but do
+  not fuse into a lattice; the polyps are only a texture.
+- An open tip follows its own axis down: a cavity deeper than the axis is long stops at
+  its last tenth, and an axis bearing a child at its tip keeps a closed end.
 - No subsurface or transmission in the exported materials (see above).
 
 ## References
 
-Read on 2026-11-20.
+Read on 2026-11-20; the sources on Sargassum, corals and sponges on 2026-12-09.
 
 - FAO, *Kelp resources*, chapter on *Macrocystis* (Fisheries Technical Paper),
   <https://www.fao.org/4/x5819e/x5819e0a.htm>.
@@ -446,6 +550,19 @@ Read on 2026-11-20.
 - Wikipedia, *Elodea canadensis*, <https://en.wikipedia.org/wiki/Elodea_canadensis>.
 - Wikipedia, *Vallisneria*, <https://en.wikipedia.org/wiki/Vallisneria>.
 - Wikipedia, *Nymphaea alba*, <https://en.wikipedia.org/wiki/Nymphaea_alba>.
+- Wikipedia, *Sargassum*, <https://en.wikipedia.org/wiki/Sargassum>.
+- Wikipedia, *Staghorn coral*, <https://en.wikipedia.org/wiki/Staghorn_coral>.
+- Wikipedia, *Acropora hyacinthus*, <https://en.wikipedia.org/wiki/Acropora_hyacinthus>.
+- Wikipedia, *Gorgonia ventalina*, <https://en.wikipedia.org/wiki/Gorgonia_ventalina>.
+- Wikipedia, *Aplysina fistularis*, <https://en.wikipedia.org/wiki/Aplysina_fistularis>.
+- Wikipedia, *Giant barrel sponge*, <https://en.wikipedia.org/wiki/Giant_barrel_sponge>.
+- Wainwright, S. A. and Dillon, J. R. 1969. On the orientation of sea fans (genus
+  *Gorgonia*). Biological Bulletin 136(1), as cited by Wikipedia, *Gorgonia ventalina*;
+  not read.
+- Kaandorp, J. A. and Kübler, J. E. 2001. *The Algorithmic Beauty of Seaweeds, Sponges
+  and Corals*. Springer, doi 10.1007/978-3-662-04339-4; not read in full.
+- Kaandorp, J. A. et al. 2005. Morphogenesis of the branching reef coral *Madracis
+  mirabilis*. Proceedings of the Royal Society B 272, doi 10.1098/rspb.2004.2934.
 - Wikipedia, *Photic zone*, <https://en.wikipedia.org/wiki/Photic_zone>.
 - Wikipedia, *Drag coefficient*, <https://en.wikipedia.org/wiki/Drag_coefficient>.
 - Lee, Z., Shang, S. and Stavn, R. 2018. AOPs are not additive: on the biogeo-optical
