@@ -112,11 +112,7 @@ pub fn add_roots(
     (surroundings, soil): (&Surroundings, &Soil),
 ) {
     let collars = graft::collars(graph);
-    let Some(lowest) = collars
-        .iter()
-        .map(|node| graph.positions()[node.index()].y)
-        .reduce(f32::min)
-    else {
+    let Some(lowest) = collar_height(graph) else {
         return;
     };
     graph.map_points(|point| point - Vec3::Y * lowest);
@@ -161,6 +157,15 @@ pub fn add_roots(
     graft::couple_radii(graph, &sums, roots.pipe_exponent);
     graft::clear_stems(graph, species.geometry.flare);
     graft::seat(graph, &collars);
+}
+
+/// Height of the lowest collar of `graph`, by which [`add_roots`] lowers the plant;
+/// `None` for a graph without a stem.
+pub(crate) fn collar_height(graph: &PlantGraph) -> Option<f32> {
+    graft::collars(graph)
+        .iter()
+        .map(|node| graph.positions()[node.index()].y)
+        .reduce(f32::min)
 }
 
 /// Farthest a root can reach from the collar at scale 1: the longest primary and the

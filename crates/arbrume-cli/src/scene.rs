@@ -135,6 +135,8 @@ fn surface(buffers: &mut MeshBuffers, shape: &Shape) {
                 cuboid(buffers, min, min + Vec3::splat(mask.cell()));
             }
         }
+        // Tubes are the wood of other plants, which are drawn by their own meshes.
+        Shape::Tubes(_) => {}
     }
 }
 

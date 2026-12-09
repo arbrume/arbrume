@@ -41,6 +41,7 @@ use crate::stage::{Context, NoEnvironment, NoShedding, Stages};
 use crate::surroundings::Surroundings;
 use crate::{ExposureShedding, ResourceFate};
 use arbrume_core::species::GrowthMode;
+use glam::Vec3;
 
 /// The stages of a climbing species in the self-organizing mode.
 pub type ClimbingStages<'a> =
@@ -68,18 +69,37 @@ pub(crate) fn grow_climber<'a>(
     surroundings: &'a Surroundings,
     options: EngineOptions,
 ) -> Plant {
+    grow_climber_at(cx, [surroundings, surroundings], options, Vec3::ZERO)
+}
+
+/// Runs the cycles of a climbing species standing at `origin` in the frame of the
+/// surroundings: its environment stage senses `sensed`, its other stages read
+/// `surroundings`.
+pub(crate) fn grow_climber_at<'a>(
+    cx: &Context<'a>,
+    [sensed, surroundings]: [&'a Surroundings; 2],
+    options: EngineOptions,
+    origin: Vec3,
+) -> Plant {
+    let climb = Climb::new(TropismBlend::new(*cx), cx, surroundings).at(origin);
     match cx.species.growth.mode {
         GrowthMode::Parametric => {
             let mut stages = Stages {
                 environment: NoEnvironment,
                 fate: GradientFate::new(*cx),
-                orientation: Climb::new(TropismBlend::new(*cx), cx, surroundings),
+                orientation: climb,
                 shedding: NoShedding,
             };
             run_cycles(cx, &mut stages)
         }
         GrowthMode::SelfOrganizing => {
-            run_cycles(cx, &mut climbing_stages(cx, surroundings, options))
+            let mut stages = Stages {
+                environment: Competition::new(cx, sensed, options).at(origin),
+                fate: ResourceFate::new(*cx, surroundings).at(origin),
+                orientation: climb,
+                shedding: ExposureShedding::new(cx),
+            };
+            run_cycles(cx, &mut stages)
         }
     }
 }

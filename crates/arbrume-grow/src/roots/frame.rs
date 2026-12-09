@@ -69,6 +69,7 @@ impl Mirror {
             },
             Shape::Cone { .. } => self.voxelized(shape, cell),
             Shape::Voxels(ref mask) => Shape::Voxels(Arc::new(self.flipped(mask))),
+            Shape::Tubes(ref tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| self.point(p)))),
         }
     }
 
