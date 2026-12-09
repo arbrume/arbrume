@@ -71,7 +71,7 @@ pub use foliage::{
     MAX_TWIG_LEAVES, MAX_TWIG_VARIANTS, PAD_NOTCH_HALF_ANGLE, Twig,
 };
 pub use geometry::{Geometry, RadiusModel, Tip, TipShape};
-pub use growth::{Allocation, Growth, GrowthMode, SelfOrganization, Sensing};
+pub use growth::{Allocation, GravimorphismEllipse, Growth, GrowthMode, SelfOrganization, Sensing};
 pub use leaf_texture::{
     BladePlacement, LeafAtlas, LeafLayout, MAX_TEXTURE_VARIANTS, MAX_VEINS, Margin, MarginKind,
     Venation, VenationKind,
@@ -338,6 +338,26 @@ mod tests {
     }
 
     #[test]
+    fn the_gravimorphism_ellipse_round_trips() {
+        let text = "[growth.self_organization]\n\
+                    gravimorphism_ellipse = { vertical = 0.5, parallel = 0.3, offset = 0.2 }";
+        let species = Species::from_toml_str(text).unwrap();
+        let ellipse = species
+            .growth
+            .self_organization
+            .gravimorphism_ellipse
+            .unwrap();
+        assert_eq!(
+            (ellipse.vertical, ellipse.parallel, ellipse.offset),
+            (0.5, 0.3, 0.2)
+        );
+        assert!((ellipse.reach(1.0, 0.0) - 0.7).abs() < 1e-6);
+        assert!((ellipse.reach(-1.0, 0.0) - 0.3).abs() < 1e-6);
+        let again = Species::from_toml_str(&species.to_toml_string().unwrap()).unwrap();
+        assert_eq!(again, species);
+    }
+
+    #[test]
     fn empty_file_is_the_default_species() {
         assert_eq!(Species::from_toml_str("").unwrap(), Species::default());
     }
@@ -372,6 +392,10 @@ mod tests {
             (
                 "[growth]\ntropism_weight = 0.8\nenvironment_weight = 0.5",
                 "growth.tropism_weight",
+            ),
+            (
+                "[growth.self_organization]\ngravimorphism_ellipse = { vertical = 0.5, parallel = 1.5 }",
+                "growth.self_organization.gravimorphism_ellipse",
             ),
             ("[geometry]\npipe_exponent = 0.0", "geometry.pipe_exponent"),
             ("[foliage]\nwidth_ratio = -1.0", "foliage.width_ratio"),

@@ -1,6 +1,7 @@
 //! Radius pass: pipe model or tapered model, as the species asks.
 //!
-//! The pipe model (Shinozaki et al. 1964) is the basipetal pass of the core:
+//! The pipe model (Shinozaki et al. 1964), in the exponent form of Macdonald (1983) used
+//! by Palubicki et al. (2009, section 4.5), is the basipetal pass of the core:
 //! `r^n = sum of r_child^n` from `tip_radius` at the tips, with the exponent of the
 //! species (2 is the rule of Leonardo, see Eloy 2011).
 //!

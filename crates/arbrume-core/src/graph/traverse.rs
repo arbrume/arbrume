@@ -75,7 +75,8 @@ impl PlantGraph {
         }
     }
 
-    /// Sets every radius from the pipe model (Shinozaki et al. 1964):
+    /// Sets every radius from the pipe model (Shinozaki et al. 1964) in the exponent form
+    /// of Macdonald (1983), as used by Palubicki et al. (2009, section 4.5):
     /// `r^n = sum of r_child^n` with `n = exponent`, and `tip_radius` for nodes without
     /// children.
     ///

@@ -394,6 +394,7 @@ time of every cycle with them.
 | `resource_coefficient` | 2 | $\alpha$ |
 | `light_exponent` | 1 | exponent applied to $Q$ before it is summed; above 1 penalizes shaded buds (the light sensitivity of Longay et al. 2012) |
 | `gravimorphism` | 1 | $d$ in $[0, 1]$: $Q$ is multiplied by $b = \cos^2\tau + d \sin^2\tau$, $\tau$ the angle of the internode bearing the bud from the vertical (Longay et al. 2012, eq. 1); 1 for $b = 1$ |
+| `gravimorphism_ellipse` | none | `{ vertical, parallel, offset }`: control ellipse that replaces the constant $d$ by one read per bud (see below) |
 | `shadow_cell` | 1 | voxel edge, in internode units |
 | `shadow_strength` | 0.2 | $a$ |
 | `shadow_decay` | 2 | $b$, above 1 |
@@ -420,6 +421,25 @@ light sensitivity of Longay et al. (2012) is $Q = b\,L^\kappa$, $\kappa$ `light_
 and $b$ the gravimorphism factor of their eq. 1; `gravimorphism` = 1 makes $b = 1$, the
 plain $Q$ of Palubicki et al. (2009). Below 1 it favours the buds of upright axes over
 those of horizontal ones.
+
+With a constant $d$ every bud of an internode gets the same $b$. Longay et al. (2012,
+fig. 10) read $d$ instead on a control ellipse drawn in the plane normal to the
+internode, in its frame $V$ (most vertical) and $P$ (horizontal): $d$ is the distance
+from the internode to the ellipse in the direction of the bud, here clamped to $[0, 1]$.
+`gravimorphism_ellipse` sets the half-axes $s_v$ (`vertical`) and $s_p$ (`parallel`) and
+moves the centre by $e_v$ (`offset`) along $V$:
+
+- `offset` > 0 favours the buds on the upper side of slanted axes (epitony);
+- `offset` < 0 favours the lower side (hypotony);
+- `parallel` > `vertical` with no offset favours the sides (amphitony);
+- a circle (`vertical` = `parallel` = $d$, no offset) is the constant $d$.
+
+A bud pointing along its internode, a terminal bud, reads the ellipse along $P$.
+
+```toml
+[growth.self_organization]
+gravimorphism_ellipse = { vertical = 0.5, parallel = 0.3, offset = 0.4 }  # epitony
+```
 
 The parameter set of Stava et al. (2014) is the reference for coverage. Its parameters
 map to species fields as follows; the rules differ (their buds flush with a probability,
@@ -666,7 +686,8 @@ table). The batch of plants stays the main parallel unit.
 
 The `[geometry]` table chooses the model.
 
-- `pipe` (Shinozaki et al. 1964): $r^n = \sum r_{child}^n$ from `tip_radius` at the tips,
+- `pipe` (Shinozaki et al. 1964, in the exponent form of Macdonald 1983 used by
+  Palubicki et al. 2009, section 4.5): $r^n = \sum r_{child}^n$ from `tip_radius` at the tips,
   with $n$ the `pipe_exponent`.
 - `tapered` (Weber and Penn 1995): the base radius of a stem is `radius_ratio` times its
   length; the base radius of a lateral is that of its parent times
@@ -736,6 +757,7 @@ total length against values derived from the published productions and tables.
 - Felzenszwalb and Huttenlocher 2012, Distance transforms of sampled functions, Theory
   of Computing.
 - Longay, Runions, Boudon and Prusinkiewicz 2012, TreeSketch, Eurographics SBIM.
+- Macdonald 1983, Trees and networks in biological models, Wiley.
 - Palubicki et al. 2009, Self-organizing tree models for image synthesis, ACM TOG.
 - Prusinkiewicz, James and Mech 1994, Synthetic topiary, SIGGRAPH.
 - Prusinkiewicz and Lindenmayer 1990, The Algorithmic Beauty of Plants, Springer.

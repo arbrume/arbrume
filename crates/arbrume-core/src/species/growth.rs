@@ -64,6 +64,57 @@ pub enum Allocation {
     Priority,
 }
 
+/// Control ellipse of the gravimorphic response (Longay et al. 2012, fig. 10).
+///
+/// The ellipse lies in the plane normal to the internode bearing a bud, in its `V P`
+/// frame: `V` the most vertical direction of that plane, `P` the horizontal one. Its
+/// half-axes are `vertical` along `V` and `parallel` along `P`, and its centre is
+/// moved by `offset` along `V`. The gravimorphism `d` of a bud is the distance from
+/// the internode to the ellipse in the direction of the bud, clamped to `[0, 1]`.
+/// A positive `offset` favours buds on the upper side (epitony), a negative one the
+/// lower side (hypotony), and `parallel` above `vertical` with no offset the sides
+/// (amphitony). A circle of radius `d` centred on the internode is the constant `d`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GravimorphismEllipse {
+    /// Half-axis `s_v` along `V`, in `[0, 1]`.
+    pub vertical: f32,
+    /// Half-axis `s_p` along `P`, in `[0, 1]`.
+    pub parallel: f32,
+    /// Displacement `e_v` of the centre along `V`, in `[-1, 1]`.
+    #[serde(default)]
+    pub offset: f32,
+}
+
+impl GravimorphismEllipse {
+    /// Distance from the centre of the `V P` plane to the ellipse in the direction
+    /// `(along_v, along_p)`, a unit vector of that plane, clamped to `[0, 1]`. 0 where
+    /// the ray misses the ellipse.
+    #[must_use]
+    pub fn reach(&self, along_v: f32, along_p: f32) -> f32 {
+        let (sv, sp) = (self.vertical, self.parallel);
+        if sv <= 0.0 || sp <= 0.0 {
+            return 0.0;
+        }
+        let (iv, ip) = ((sv * sv).recip(), (sp * sp).recip());
+        let a = along_v * along_v * iv + along_p * along_p * ip;
+        let half_b = along_v * self.offset * iv;
+        let c = self.offset * self.offset * iv - 1.0;
+        let discriminant = half_b.mul_add(half_b, -a * c);
+        if discriminant < 0.0 {
+            return 0.0;
+        }
+        ((half_b + discriminant.sqrt()) / a).clamp(0.0, 1.0)
+    }
+
+    fn validate(&self) -> Result<(), SpeciesError> {
+        let field = "growth.self_organization.gravimorphism_ellipse";
+        check_range(field, self.vertical, 0.0, 1.0)?;
+        check_range(field, self.parallel, 0.0, 1.0)?;
+        check_range(field, self.offset, -1.0, 1.0)
+    }
+}
+
 /// Parameters of self-organizing growth (Palubicki et al. 2009), in which buds compete
 /// for light or space. Used when [`Growth::mode`] is [`GrowthMode::SelfOrganizing`].
 ///
@@ -97,8 +148,14 @@ pub struct SelfOrganization {
     /// multiplied by `b = cos² tau + d sin² tau`, `tau` the angle between the vertical and
     /// the internode bearing the bud, after it is raised to `light_exponent`. In
     /// `[0, 1]`: buds on horizontal axes get `b = d`, buds on vertical axes `b = 1`. The
-    /// default 1 gives `b = 1` everywhere.
+    /// default 1 gives `b = 1` everywhere. Replaced by `gravimorphism_ellipse` when that
+    /// is set.
     pub gravimorphism: f32,
+    /// Control ellipse of Longay et al. (2012, fig. 10), which makes `d` depend on the
+    /// side of the bearing internode the bud faces. `None` keeps the constant
+    /// `gravimorphism`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gravimorphism_ellipse: Option<GravimorphismEllipse>,
     /// Edge of a voxel of the shadow grid, in internode units.
     pub shadow_cell: f32,
     /// Shadow `a` a metamer adds to its own voxel; `a * b^-q` reaches the voxels `q`
@@ -154,6 +211,7 @@ impl Default for SelfOrganization {
             resource_coefficient: 2.0,
             light_exponent: 1.0,
             gravimorphism: 1.0,
+            gravimorphism_ellipse: None,
             shadow_cell: 1.0,
             shadow_strength: 0.2,
             shadow_decay: 2.0,
@@ -441,6 +499,9 @@ impl SelfOrganization {
         let exponent = self.light_exponent;
         check_range(so!("light_exponent"), exponent, tiny, max)?;
         check_range(so!("gravimorphism"), self.gravimorphism, 0.0, 1.0)?;
+        if let Some(ellipse) = &self.gravimorphism_ellipse {
+            ellipse.validate()?;
+        }
         let cell = self.shadow_cell;
         check_range(so!("shadow_cell"), cell, 1e-3, max)?;
         let strength = self.shadow_strength;

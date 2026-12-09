@@ -1,7 +1,8 @@
 //! Geometry layer: how thick the axes are.
 //!
 //! Two radius models are supported. [`RadiusModel::Pipe`] is the pipe model (Shinozaki
-//! et al. 1964): the cross-sections of the children of a node add up,
+//! et al. 1964) in the exponent form of Macdonald (1983), as used by Palubicki et al.
+//! (2009, section 4.5): the cross-sections of the children of a node add up,
 //! `r^n = sum of r_child^n`, starting from `tip_radius` at the tips. It follows the
 //! actual branching and is the model of the self-organizing mode.
 //! [`RadiusModel::Tapered`] is the parametric model of Weber and Penn (1995): the base

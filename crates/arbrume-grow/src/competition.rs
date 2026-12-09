@@ -19,7 +19,8 @@
 //! the gravimorphism factor `b = cos² tau + d sin² tau` of Longay et al. (2012, eq. 1),
 //! `tau` the angle between the vertical and the internode bearing the bud and `d` the
 //! `gravimorphism` of the species: `Q = b L^kappa` ([`gravimorphism_factor`]). The
-//! default `d = 1` gives `b = 1` exactly. Blocking is not sensed
+//! default `d = 1` gives `b = 1` exactly. With a `gravimorphism_ellipse`, `d` is read
+//! per bud on the control ellipse of the paper's fig. 10 ([`gravimorphism_d`]). Blocking is not sensed
 //! here: the fate stage cuts the shoots that would leave the envelope or enter an
 //! obstacle ([`crate::ResourceFate`]), and the buds held back keep their exposure, so
 //! the branches pressed against a clip volume are not shed for lack of light.
@@ -42,7 +43,7 @@ use crate::shadow::{GridStorage, ShadowGrid, ShadowParams};
 use crate::stage::{Context, Environment};
 use crate::surroundings::{Shape, Surroundings};
 use arbrume_core::graph::{BudState, PlantGraph};
-use arbrume_core::species::{Sensing, Species};
+use arbrume_core::species::{GravimorphismEllipse, Sensing, Species};
 use glam::Vec3;
 use rayon::prelude::*;
 
@@ -124,6 +125,8 @@ pub struct Competition<'a> {
     exponent: f32,
     /// Gravimorphism `d` of the species.
     gravimorphism: f32,
+    /// Control ellipse that replaces the constant `d`, if any.
+    ellipse: Option<GravimorphismEllipse>,
     options: EngineOptions,
     /// Whether the shadow of each node is in the grid.
     cast: Vec<bool>,
@@ -168,6 +171,7 @@ impl<'a> Competition<'a> {
             },
             exponent: model.light_exponent,
             gravimorphism: model.gravimorphism,
+            ellipse: model.gravimorphism_ellipse,
             options,
             cast: Vec::new(),
             buds: Vec::new(),
@@ -274,11 +278,35 @@ impl<'a> Competition<'a> {
                 self.buds.push(bud as u32);
                 self.positions.push(positions[node.index()] + self.origin);
                 self.directions.push(directions[bud]);
-                let factor = gravimorphism_factor(axis, self.gravimorphism);
+                let d = self.ellipse.map_or(self.gravimorphism, |ellipse| {
+                    gravimorphism_d(&ellipse, axis, directions[bud])
+                });
+                let factor = gravimorphism_factor(axis, d);
                 self.factors.push(factor);
             }
         }
     }
+}
+
+/// Gravimorphism `d` of a bud heading `bud` on an internode along `axis`, read on the
+/// control ellipse in the `H V P` frame of the internode (Longay et al. 2012, fig. 10).
+/// The bud direction is projected on the plane normal to `axis`; a bud along the axis
+/// reads the ellipse along `P`. On a vertical or zero axis `V` is undefined, and so is
+/// `d`, which `b` then ignores; 1 is returned.
+#[must_use]
+pub fn gravimorphism_d(ellipse: &GravimorphismEllipse, axis: Vec3, bud: Vec3) -> f32 {
+    let Some(heading) = axis.try_normalize() else {
+        return 1.0;
+    };
+    let Some(vertical) = (Vec3::Y - heading * heading.y).try_normalize() else {
+        return 1.0;
+    };
+    let parallel = heading.cross(vertical);
+    let side = bud - heading * bud.dot(heading);
+    let (along_v, along_p) = side
+        .try_normalize()
+        .map_or((0.0, 1.0), |unit| (unit.dot(vertical), unit.dot(parallel)));
+    ellipse.reach(along_v, along_p)
 }
 
 /// Gravimorphism factor `b = cos² tau + d sin² tau` of Longay et al. (2012, eq. 1), `tau`
@@ -333,11 +361,12 @@ impl Environment for Competition<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Competition, EngineOptions, gravimorphism_factor};
+    use super::{Competition, EngineOptions, gravimorphism_d, gravimorphism_factor};
     use crate::plant::Plant;
     use crate::stage::{Context, Environment};
     use crate::surroundings::Surroundings;
     use arbrume_core::graph::{BudKind, Metamer};
+    use arbrume_core::species::GravimorphismEllipse;
     use arbrume_core::species::Species;
     use glam::Vec3;
 
@@ -360,6 +389,52 @@ mod tests {
         for axis in [Vec3::X, Vec3::new(0.3, -0.8, 0.1), Vec3::ZERO] {
             assert_eq!(gravimorphism_factor(axis, 1.0).to_bits(), 1.0_f32.to_bits());
         }
+    }
+
+    #[test]
+    fn a_centred_circle_is_the_constant_d() {
+        let circle = GravimorphismEllipse {
+            vertical: 0.4,
+            parallel: 0.4,
+            offset: 0.0,
+        };
+        let buds = [
+            Vec3::Y,
+            -Vec3::Y,
+            Vec3::Z,
+            Vec3::new(0.2, 0.5, -0.7),
+            Vec3::X,
+        ];
+        for bud in buds {
+            assert!((gravimorphism_d(&circle, Vec3::X, bud) - 0.4).abs() < 1e-6);
+        }
+        let vertical = gravimorphism_d(&circle, Vec3::Y, Vec3::X);
+        assert_eq!(vertical.to_bits(), 1.0_f32.to_bits());
+    }
+
+    #[test]
+    fn the_offset_favours_the_upper_or_the_lower_side() {
+        let epitony = GravimorphismEllipse {
+            vertical: 0.5,
+            parallel: 0.3,
+            offset: 0.4,
+        };
+        let axis = Vec3::new(1.0, 0.2, 0.0);
+        let up = gravimorphism_d(&epitony, axis, Vec3::Y);
+        let side = gravimorphism_d(&epitony, axis, Vec3::Z);
+        let down = gravimorphism_d(&epitony, axis, -Vec3::Y);
+        assert!(
+            (up - 0.9).abs() < 1e-5 && (down - 0.1).abs() < 1e-5,
+            "{up} {down}"
+        );
+        assert!(down < side && side < up);
+        let hypotony = GravimorphismEllipse {
+            offset: -0.4,
+            ..epitony
+        };
+        assert!((gravimorphism_d(&hypotony, axis, -Vec3::Y) - up).abs() < 1e-6);
+        let side_flipped = gravimorphism_d(&epitony, axis, -Vec3::Z);
+        assert!((side - side_flipped).abs() < 1e-6);
     }
 
     /// Exposure of the terminal buds of a vertical and of a horizontal stem standing far
