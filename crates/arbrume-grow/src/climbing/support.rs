@@ -2,7 +2,8 @@
 //! and, when the species allows it, the ground.
 //!
 //! A support is queried for the distance from a point to its surface and the outward
-//! normal there, the gradient of that distance taken by central differences. The
+//! normal there, the gradient of that distance taken by central differences, or for
+//! tubes the direction from the axis of the nearest capsule. The
 //! surface of a voxel mask lies half a voxel from the centres of its filled voxels, so
 //! half a voxel is taken off the distance [`Shape::distance`] gives for a mask.
 //!
@@ -43,6 +44,10 @@ impl Support<'_> {
     /// Outward unit normal of the surface nearest `point`; `fallback` where the
     /// distance has no gradient.
     fn normal(&self, point: Vec3, fallback: Vec3) -> Vec3 {
+        if let Shape::Tubes(tubes) = self.shape {
+            let nearest = tubes.nearest(point, f32::INFINITY);
+            return nearest.and_then(|(_, normal)| normal).unwrap_or(fallback);
+        }
         let h = self.step;
         let along = |axis: Vec3| self.distance(point + axis * h) - self.distance(point - axis * h);
         Vec3::new(along(Vec3::X), along(Vec3::Y), along(Vec3::Z))
@@ -128,9 +133,12 @@ impl<'a> Supports<'a> {
             if support.box_distance(point) > range {
                 continue;
             }
-            let distance = support.distance(point);
-            let closer = best.is_none_or(|best| distance < best.distance);
-            if distance > range || !closer {
+            let limit = best.map_or(range, |best| best.distance.min(range));
+            let Some(distance) = support.shape.distance_within(point, limit + support.inset) else {
+                continue;
+            };
+            let distance = distance - support.inset;
+            if best.is_some_and(|best| distance >= best.distance) {
                 continue;
             }
             let contact = Contact {

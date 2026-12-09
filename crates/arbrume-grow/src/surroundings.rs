@@ -22,6 +22,7 @@
 //! simulation.
 
 use crate::distance_field::DistanceField;
+use crate::tubes::Tubes;
 use crate::water::Water;
 use arbrume_core::graph::Aabb;
 use glam::Vec3;
@@ -75,6 +76,9 @@ pub enum Shape {
     /// A voxel mask.
     #[serde(skip)]
     Voxels(Arc<VoxelMask>),
+    /// A union of tapered capsules, such as the wood of a grown plant.
+    #[serde(skip)]
+    Tubes(Arc<Tubes>),
 }
 
 impl Shape {
@@ -83,6 +87,7 @@ impl Shape {
     pub fn contains(&self, point: Vec3) -> bool {
         match self {
             Self::Voxels(mask) => mask.contains(point),
+            Self::Tubes(tubes) => tubes.within(point, 0.0).is_some(),
             _ => self.distance(point) <= 0.0,
         }
     }
@@ -103,6 +108,7 @@ impl Shape {
                         .any(|&z| mask.contains(point + Vec3::new(x, 0.0, z)))
                 })
             }
+            Self::Tubes(tubes) => tubes.within(point, reach).is_some(),
             _ => self.distance(point) <= reach,
         }
     }
@@ -149,6 +155,17 @@ impl Shape {
                 }
                 mask.distance(point)
             }
+            Self::Tubes(ref tubes) => tubes.distance(point),
+        }
+    }
+
+    /// [`Shape::distance`] when it is at most `limit`, `None` otherwise; cheaper than
+    /// the full distance for tubes far from `point`.
+    #[must_use]
+    pub fn distance_within(&self, point: Vec3, limit: f32) -> Option<f32> {
+        match self {
+            Self::Tubes(tubes) => tubes.within(point, limit),
+            _ => Some(self.distance(point)).filter(|&d| d <= limit),
         }
     }
 
@@ -179,6 +196,7 @@ impl Shape {
                 max: base + Vec3::new(radius, height, radius),
             },
             Self::Voxels(ref mask) => mask.bounds(),
+            Self::Tubes(ref tubes) => tubes.bounds(),
         }
     }
 

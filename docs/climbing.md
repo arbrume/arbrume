@@ -45,8 +45,9 @@ Whether a support is thin enough for a tendril or a twining stem is tested at th
 the support is thinner than `t` there when the point `t` behind its surface, along the
 normal, is outside it again. A post, a wire or a pergola beam is thin; a wall is not.
 
-Another plant is a support when it is given as a voxel mask (in Blender, select its mesh
-as a support). Plants of a stand grown together do not climb one another.
+Another plant is a support in two ways: the plants of a stand are supports of the
+climbers of that stand ([below](#climbing-other-plants)), and any mesh given as a voxel
+mask is one (in Blender, select its mesh as a support).
 
 ## Growth
 
@@ -108,6 +109,52 @@ After the radii are set, `arbrume_grow::climbing::dress` runs three passes:
    at most half as thick as the tip radius; they are labelled `branch` like any lateral
    axis in the annotations, and carry the birth of their node, so growth frames show them
    with it.
+
+## Climbing other plants
+
+In a stand (`grow_together`, `Generator::generate_group`, `[[stand]]` in a config file,
+`arbrume.generate_stand` in Python) a species with a `[climbing]` table is a climber
+and every other plant a host. The hosts grow together first, sharing their light as
+usual; then each climber grows, on its own and in parallel with the other climbers,
+with the wood of every host as one more blocking support:
+
+- **Wood as tubes.** `arbrume_grow::Tubes` turns a grown graph into one tapered capsule
+  per internode (shed nodes, roots and wood thinner than 1 cm of radius left out),
+  listed in a sparse grid of 25 cm cells. A distance query visits rings of cells around
+  the point and stops as soon as the cube it covers holds the nearest capsule found, so
+  the distance is exact within 1 m of the wood and a lower bound farther; the normal is
+  the direction from the axis of the nearest capsule. `Shape::Tubes` makes such a set an
+  occluder like any other.
+- **Holding a host.** A climber holds bark as it holds a wall, at the same `gap`: ivy
+  creeps to a trunk within `search_distance`, climbs it and runs out along the limbs; a
+  tendril or twining climber holds only wood thinner than `max_support_thickness`, so a
+  vine climbs a young tree and sprawls at the foot of an old one.
+- **Frame.** The climber grows at its position in the frame of the stand and comes back
+  in its own frame, like every plant of a stand. The result depends only on the
+  entries, not on their order nor on the number of threads.
+
+```toml
+[[stand]]
+species = "oak_like"
+position = [0.0, 0.0, 0.0]
+age = 40
+
+[[stand]]
+species = "ivy_like"
+position = [0.45, 0.0, 0.2]
+age = 26
+```
+
+`examples/climbing/ivy_on_oak.toml` holds two ivies on an old oak and a vine on a young
+one:
+
+```sh
+arbrume gen --config examples/climbing/ivy_on_oak.toml --out ivy_on_oak --thumb 700
+```
+
+Growing two `ivy_like` of age 26 (about 12 000 nodes each) on an `oak_like` of age 40
+takes about 46 ms per ivy on the cloud machine used for development, comparable to the
+same ivy on a wall.
 
 ## Parameters of `[climbing]`
 
@@ -183,8 +230,9 @@ climber is bitwise identical for every thread count.
 - Hanging comes from the droop of the orientation stage. A shoot that grows over a convex
   edge is held around it, so ivy wraps over the top of a wall rather than hanging from it
   in curtains; long free laterals do hang.
-- Plants of a stand (`grow_together`) grow without the climbing stage, and climbers do not
-  climb other plants unless these are given as voxel masks.
+- In a stand a climber grows on its hosts as they are at the end of growth, not as they
+  were at its own age; its hosts do not feel its weight or its shade, and it does not
+  feel theirs. Climbers do not climb one another.
 - Supports are read through their distance function. A voxel mask approximates a slanted
   surface by steps of one voxel; a stem follows the steps within the gap. Voxels of a few
   centimeters suit a wall; a post or a wire needs voxels finer than its radius, or an

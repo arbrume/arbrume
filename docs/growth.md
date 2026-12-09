@@ -586,6 +586,9 @@ only, when they also sense it (`sensing = "both"`).
 
 **Parametric plants** are grown as by `grow`: they neither cast nor sense shade.
 
+**Climbers** (a species with `[climbing]`) grow after the other plants, on their wood:
+see [Climbing plants](climbing.md#climbing-other-plants).
+
 **One plant.** A stand of one plant at the origin is the plant grown alone, to the bit.
 A plant elsewhere reads the grid in voxels aligned with the stand, not with itself, so
 it differs slightly from the plant grown alone even when it has no neighbour: two plants

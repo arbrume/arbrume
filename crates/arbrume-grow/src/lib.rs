@@ -83,6 +83,7 @@ mod shoot;
 pub mod stage;
 pub mod stand;
 pub mod surroundings;
+pub mod tubes;
 pub mod water;
 
 pub use allocation::{ResourceFate, borchert_honda, priority_weight};
@@ -106,6 +107,7 @@ pub use stage::{
 };
 pub use stand::{Standing, grow_together, grow_together_with};
 pub use surroundings::{Occluder, Shape, Surroundings, VoxelMask};
+pub use tubes::Tubes;
 pub use water::Water;
 
 use arbrume_core::graph::PlantGraph;

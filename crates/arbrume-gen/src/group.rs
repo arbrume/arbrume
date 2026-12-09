@@ -25,6 +25,9 @@ impl Generator {
     /// order of the entries, nor on the number of threads; a stand of one plant at the
     /// origin gives the plant of [`Generator::generate`].
     ///
+    /// A climbing species grows after the other plants, on their wood (see
+    /// `arbrume_grow::grow_together`).
+    ///
     /// A species with a `[roots]` layer grows its roots after the stand, in the soil of
     /// its parameters, without the obstacles of the stand.
     ///

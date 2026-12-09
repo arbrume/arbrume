@@ -28,6 +28,11 @@
 //! by the first pass are not there for the second), so this changes the time, not the
 //! plant.
 //!
+//! Climbers, species with a `[climbing]` table, are not grown in lockstep: once the
+//! other plants are grown, each climber grows on its own, in parallel with the other
+//! climbers, with the wood of every other plant ([`Tubes`]) as one more blocking
+//! support that casts no shade.
+//!
 //! Parametric plants are grown as by [`crate::grow`]: they neither cast nor sense
 //! shade. Space colonization markers are not shared: each plant scatters its own in its
 //! own envelope, the envelope of the surroundings or, when there is none, its default
@@ -37,17 +42,24 @@ use arbrume_core::graph::PlantGraph;
 use arbrume_core::species::{GrowthMode, Sensing, Species};
 use glam::Vec3;
 use rayon::prelude::*;
+use std::sync::Arc;
 
+use crate::climbing;
 use crate::competition::{Competition, EngineOptions, default_envelope};
 use crate::confine::Confined;
 use crate::cycle::{grow_sensed, seed_plant};
 use crate::parametric::TropismBlend;
 use crate::plant::Plant;
+use crate::roots;
 use crate::shadow::{ShadowGrid, ShadowParams};
 use crate::shedding::ExposureShedding;
 use crate::stage::{Context, Environment, Stages};
-use crate::surroundings::{Shape, Surroundings};
+use crate::surroundings::{Occluder, Shape, Surroundings};
+use crate::tubes::{DEFAULT_CELL, Tubes};
 use crate::{GrowParams, ResourceFate, SelfOrganizingStages, finish, grow};
+
+/// Thinnest wood of a plant of the stand a climber holds, radius in meters.
+const HOST_MIN_RADIUS: f32 = 0.01;
 
 /// One plant of a stand grown by [`grow_together`].
 #[derive(Debug, Clone, Copy)]
@@ -136,14 +148,16 @@ pub fn grow_together_with(
             }
         });
     }
-    let graphs: Vec<PlantGraph> = runs
+    let grown: Vec<Option<PlantGraph>> = runs
         .into_par_iter()
         .zip(sorted.par_iter())
         .map(|(run, standing)| match run {
-            Some(run) => finish(run.plant, &run.cx),
-            None => grow(standing.species, &standing.params),
+            Some(run) => Some(finish(run.plant, &run.cx)),
+            None if is_climber(standing.species) => None,
+            None => Some(grow(standing.species, &standing.params)),
         })
         .collect();
+    let graphs = grow_climbers(grown, &sorted, &own, surroundings, options);
     let mut slots: Vec<Option<PlantGraph>> =
         std::iter::repeat_with(|| None).take(plants.len()).collect();
     for (graph, index) in graphs.into_iter().zip(order) {
@@ -223,7 +237,93 @@ fn moved(shape: Shape, by: Vec3) -> Shape {
             height,
         },
         Shape::Voxels(mask) => Shape::Voxels(mask),
+        Shape::Tubes(tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| p + by))),
     }
+}
+
+/// Whether `species` climbs: it grows after the other plants of the stand, on them.
+fn is_climber(species: &Species) -> bool {
+    species.climbing.is_some() && species.aquatic.is_none()
+}
+
+/// Grows the climbers of the stand, whose slots in `grown` are empty, on the wood of
+/// the other plants as grown, and returns every graph. `sorted` and `own` are in the
+/// order of `grown`.
+fn grow_climbers(
+    grown: Vec<Option<PlantGraph>>,
+    sorted: &[&Standing],
+    own: &[Option<Surroundings>],
+    shared: &Surroundings,
+    options: EngineOptions,
+) -> Vec<PlantGraph> {
+    if grown.iter().all(Option::is_some) {
+        return grown.into_iter().flatten().collect();
+    }
+    let hosts = host_wood(&grown, sorted);
+    let climbers: Vec<Option<PlantGraph>> = grown
+        .par_iter()
+        .zip(sorted.par_iter().zip(own.par_iter()))
+        .map(|(graph, (standing, own))| {
+            if graph.is_some() {
+                return None;
+            }
+            let mut surroundings = own.as_ref().unwrap_or(shared).clone();
+            if let Some(hosts) = &hosts {
+                surroundings.occluders.push(Occluder {
+                    shape: Shape::Tubes(Arc::clone(hosts)),
+                    blocks: true,
+                    shade: 0.0,
+                });
+            }
+            Some(grow_climber(standing, &surroundings, options))
+        })
+        .collect();
+    grown
+        .into_iter()
+        .zip(climbers)
+        .filter_map(|(graph, climber)| graph.or(climber))
+        .collect()
+}
+
+/// The wood of the grown plants of the stand, in the frame of the stand; `None` when
+/// there is none. A plant with roots is lowered as [`crate::add_roots`] will lower it.
+fn host_wood(grown: &[Option<PlantGraph>], sorted: &[&Standing]) -> Option<Arc<Tubes>> {
+    let mut capsules = (Vec::new(), Vec::new(), Vec::new());
+    for (graph, standing) in grown.iter().zip(sorted) {
+        let Some(graph) = graph else {
+            continue;
+        };
+        let lowered = standing
+            .species
+            .roots
+            .as_ref()
+            .and_then(|_| roots::collar_height(graph))
+            .unwrap_or(0.0);
+        let offset = standing.position - Vec3::Y * lowered;
+        let wood = Tubes::from_graph(graph, offset, HOST_MIN_RADIUS);
+        for (start, end, radii) in wood.capsules() {
+            capsules.0.push(start);
+            capsules.1.push(end);
+            capsules.2.push(radii);
+        }
+    }
+    let (starts, ends, radii) = capsules;
+    (!starts.is_empty()).then(|| Arc::new(Tubes::new(starts, ends, radii, DEFAULT_CELL)))
+}
+
+/// A climber of the stand grown in `surroundings`, the frame of the stand, returned in
+/// its own frame.
+fn grow_climber(
+    standing: &Standing,
+    surroundings: &Surroundings,
+    options: EngineOptions,
+) -> PlantGraph {
+    let cx = standing.params.context(standing.species);
+    let both = [surroundings, surroundings];
+    let plant = climbing::grow_climber_at(&cx, both, options, standing.position);
+    let mut graph = finish(plant, &cx);
+    climbing::dress(&mut graph, &cx, surroundings, standing.position);
+    graph
 }
 
 /// The run of a self-organizing plant before its first cycle, its environment stage
@@ -234,7 +334,7 @@ fn start<'a>(
     surroundings: &'a Surroundings,
     options: EngineOptions,
 ) -> Option<Run<'a>> {
-    if standing.species.growth.mode != GrowthMode::SelfOrganizing {
+    if standing.species.growth.mode != GrowthMode::SelfOrganizing || is_climber(standing.species) {
         return None;
     }
     let cx = standing.params.context(standing.species);
