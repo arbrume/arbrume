@@ -21,7 +21,7 @@ use arbrume_forest::Terrain;
 use crate::buffers::DIM_LIP;
 use crate::ecosystem_data::{EcosystemData, Lip};
 use crate::error::EcosystemError;
-use crate::resource_map::{Climate, ResourceData, ScalarField2, TemperatureMap};
+use crate::resource_map::{Climate, NEIGHBOURS, ResourceData, ScalarField2, TemperatureMap};
 
 /// Day of the year at the middle of each month.
 const MID_MONTH: [f64; 12] = [
@@ -95,20 +95,18 @@ fn sunlight(terrain: &Terrain, cells: [usize; 2], site: &Site, month: usize) -> 
 /// rescaled to `[0, 1]`.
 #[must_use]
 pub fn wetness_index(heights: &ScalarField2, cell: f64) -> ScalarField2 {
-    let (nx, ny) = (heights.nx as i64, heights.ny as i64);
+    let nx = heights.nx;
     let mut order: Vec<usize> = (0..heights.field.len()).collect();
     order.sort_by(|a, b| heights.field[*b].total_cmp(&heights.field[*a]));
     let mut area = vec![cell * cell; heights.field.len()];
     let mut tangent = vec![MIN_TANGENT; heights.field.len()];
     for index in order {
-        let (i, j) = (index as i64 % nx, index as i64 / nx);
         let mut steepest: Option<(f64, usize)> = None;
-        for (di, dj) in (-1..=1).flat_map(|di| (-1..=1).map(move |dj| (di, dj))) {
-            let (x, y) = (i + di, j + dj);
-            if (di == 0 && dj == 0) || x < 0 || y < 0 || x >= nx || y >= ny {
+        for (di, dj) in NEIGHBOURS {
+            let Some((x, y)) = heights.neighbour(index % nx, index / nx, di, dj) else {
                 continue;
-            }
-            let lower = (x + nx * y) as usize;
+            };
+            let lower = x + nx * y;
             let drop = f64::from(heights.field[index] - heights.field[lower]);
             let slope = drop / (cell * (di as f64).hypot(dj as f64));
             if slope > steepest.map_or(0.0, |(s, _)| s) {

@@ -4,7 +4,7 @@
 use crate::buffers::{Dimensions, LAYER_MOISTURE, LAYER_SLOPE, LAYER_TEMPERATURE, LAYER_WIND};
 use crate::data::SpeciesParams;
 use crate::ecosystem_simulation::Settings;
-use crate::include::common::flatten;
+use crate::include::common::{PI, flatten};
 
 /// The images, buffers and uniforms `ComputeVigor` reads.
 #[derive(Debug, Clone, Copy)]
@@ -41,11 +41,17 @@ impl Abiotics<'_> {
     }
 }
 
-/// Progress of a change between the years `start` and `end`, in `[0, 1]`.
+/// Progress of a change between the years `start` and `end`, in `[0, 1]`; 1 when the two
+/// years are the same, like `max(0.0, min(1.0, x))` of the shader on a division by zero.
 fn change_progress(year: i32, start: i32, end: i32) -> f32 {
-    ((year - start) as f32 / (end - start) as f32)
-        .min(1.0)
-        .max(0.0)
+    let progress = (year - start) as f32 / (end - start) as f32;
+    if progress < 0.0 {
+        0.0
+    } else if progress < 1.0 {
+        progress
+    } else {
+        1.0
+    }
 }
 
 /// `sign` of GLSL: 0 for 0.
@@ -70,7 +76,7 @@ pub fn layer_response(ab: &Abiotics, p: [i32; 2], h: f32) -> f32 {
     if h < avg * 0.8 {
         return 1.0;
     }
-    (1.0 - (3.14 * h / (0.4 * avg)).sin().abs().powf(3.0)) * 0.7 + 0.3
+    (1.0 - (PI * h / (0.4 * avg)).sin().abs().powf(3.0)) * 0.7 + 0.3
 }
 
 /// Bell-shaped response to `val` around `c` with range `r` and floor `-a`
@@ -132,22 +138,29 @@ pub fn wind_response(ab: &Abiotics, p: [i32; 2], sp: &SpeciesParams) -> f32 {
     response_function(w, 0.0, 0.7, sp.a)
 }
 
-/// Vigor of species `s` at cell `p` in month layer `i`, for a plant of nominal size `h`
-/// under the light `l` (`ComputeVigor`).
+/// Vigor of species `s` at cell `p` in month layer `month`, for a plant of nominal size
+/// `size` under the light `light` (`ComputeVigor`).
 #[must_use]
-pub fn compute_vigor(ab: &Abiotics, p: [i32; 2], s: usize, i: i32, h: f32, l: f32) -> f32 {
+pub fn compute_vigor(
+    ab: &Abiotics,
+    p: [i32; 2],
+    s: usize,
+    month: i32,
+    size: f32,
+    light: f32,
+) -> f32 {
     let sp = &ab.s_params[s];
-    let f_t = temp_response(ab, p, sp, i);
+    let f_t = temp_response(ab, p, sp, month);
     let f_m = moist_response(ab, p, sp);
     let f_sl = slope_response(ab, p, sp);
     let f_w = wind_response(ab, p, sp);
 
-    let shadow = 1.0 - (1.0 - l) * layer_response(ab, p, h);
-    let f_s = sun_response(ab, p, sp, i, shadow);
+    let shadow = 1.0 - (1.0 - light) * layer_response(ab, p, size);
+    let f_s = sun_response(ab, p, sp, month, shadow);
 
     let layer = s * ab.dims.cells10();
-    let b = ab.boost[layer + flatten(p[0] / 5, p[1] / 5, ab.dims.nx10)];
-    let boost = sign(b) * (b * b).min(1.0);
+    let raw = ab.boost[layer + flatten(p[0] / 5, p[1] / 5, ab.dims.nx10)];
+    let boost = sign(raw) * (raw * raw).min(1.0);
     (f_s.min(f_t.min(f_sl.min(f_m.min(f_w)))) + boost).min(1.0)
 }
 

@@ -1,13 +1,16 @@
 //! The processor backend over decades of the test scene.
 
-mod common;
+use arbrume_ecosystem::{Buffers, CpuBackend, EcosystemSimulation, example};
 
-use arbrume_ecosystem::{CpuBackend, EcosystemSimulation};
+/// The grids of the example scene over hills of `size` meters.
+fn scene(size: [f32; 2]) -> Buffers {
+    example::buffers(&example::terrain(size).unwrap()).unwrap()
+}
 
 #[test]
 fn a_forest_grows_and_species_stay_within_their_height() {
-    let ecosystem = common::ecosystem();
-    let mut sim = EcosystemSimulation::new(CpuBackend::new(common::buffers([250.0, 190.0])));
+    let ecosystem = example::ecosystem();
+    let mut sim = EcosystemSimulation::new(CpuBackend::new(scene([250.0, 190.0])));
     sim.simulate_year(120).unwrap();
     let trees = sim.get_tree_instances(&ecosystem).unwrap();
     let mut per_species = [0; 3];
@@ -33,11 +36,11 @@ fn the_result_does_not_depend_on_the_thread_count() {
             .build()
             .unwrap();
         pool.install(|| {
-            let backend = CpuBackend::new(common::buffers([130.0, 90.0]));
+            let backend = CpuBackend::new(scene([130.0, 90.0]));
             let mut sim = EcosystemSimulation::new(backend);
             sim.simulate_year(40).unwrap();
             sim.backend.buffers
         })
     };
-    assert!(run(1) == run(4));
+    assert_eq!(run(1), run(4));
 }

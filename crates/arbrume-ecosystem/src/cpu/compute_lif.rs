@@ -10,6 +10,7 @@
 use rayon::prelude::*;
 
 use crate::buffers::{Buffers, DIM_LIP};
+use crate::include::common::coord;
 use crate::include::encoding::decode_species;
 use crate::include::lip::Lips;
 
@@ -45,7 +46,7 @@ impl Tiles {
 
 /// The accumulating half of the shader for the cell `(x, y)`.
 fn gather(tiles: &Tiles, lips: &Lips, nx: i32, r: i32, x: i32, y: i32) -> f32 {
-    let ny = tiles.ny as i32;
+    let ny = coord(tiles.ny);
     let n = DIM_LIP;
     let mut result = 1.0;
     for i in (-r).max(-x)..=r.min(nx - 1 - x) {
@@ -57,12 +58,12 @@ fn gather(tiles: &Tiles, lips: &Lips, nx: i32, r: i32, x: i32, y: i32) -> f32 {
                 continue;
             }
             let bits = tiles.bits[idx];
-            let radius = (bits >> 16) as i32;
+            let radius = (bits >> 16).cast_signed();
             if i.abs() > radius || j.abs() > radius {
                 continue;
             }
             let sp = bits & 0x3F;
-            let bucket = ((bits >> 8) & 0xF) as i32;
+            let bucket = ((bits >> 8) & 0xF).cast_signed();
             let lip = lips.load(n / 2 - i, n / 2 - j + bucket * n, sp);
             result *= 1.0 - scale * lip;
         }
@@ -78,7 +79,7 @@ pub fn compute_lif(b: &mut Buffers) {
     let rows = b.lif.par_chunks_mut(nx as usize).enumerate();
     rows.for_each(|(y, row)| {
         for (x, out) in row.iter_mut().enumerate() {
-            *out = gather(&tiles, &lips, nx, r, x as i32, y as i32);
+            *out = gather(&tiles, &lips, nx, r, coord(x), coord(y));
         }
     });
 }

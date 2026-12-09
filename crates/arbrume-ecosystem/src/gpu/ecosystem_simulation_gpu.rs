@@ -8,6 +8,8 @@
 //! the device like the upstream `GPUSync`.
 
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use wgpu::util::DeviceExt;
 
@@ -25,6 +27,9 @@ use crate::gpu::gpu_timer::GpuTimer;
 pub struct GpuOptions {
     /// Graphics interfaces to look for a card on.
     pub backends: wgpu::Backends,
+    /// Years that may still be running on the card when a year ends; 0 waits for each
+    /// year like upstream. A queue keeps the card busy while the next year is recorded.
+    pub years_in_flight: u64,
     /// Record the time of every pass, when the card has timestamp queries.
     pub timings: bool,
 }
@@ -35,6 +40,7 @@ impl Default for GpuOptions {
         let primary = wgpu::Backends::PRIMARY;
         Self {
             backends: wgpu::Backends::from_env().unwrap_or(primary),
+            years_in_flight: 4,
             timings: false,
         }
     }
@@ -67,6 +73,10 @@ pub struct GpuBackend {
     /// The grids as last uploaded or read back.
     host: Buffers,
     host_is_current: bool,
+    /// Years that may still run on the device when a year ends.
+    years_in_flight: u64,
+    submitted: u64,
+    completed: Arc<AtomicU64>,
     has_wind: bool,
 }
 
@@ -192,6 +202,9 @@ impl GpuBackend {
             has_wind: buffers.resource_layers > 12,
             host: buffers,
             host_is_current: true,
+            years_in_flight: options.years_in_flight,
+            submitted: 0,
+            completed: Arc::new(AtomicU64::new(0)),
             device,
             queue,
             adapter_info,
@@ -248,7 +261,7 @@ impl GpuBackend {
 
     /// Reads the grids the passes write into the host copy.
     fn download(&mut self) -> Result<(), EcosystemError> {
-        self.submit()?;
+        self.submit(0)?;
         let (device, queue) = (&self.device, &self.queue);
         let read = |name: &str| {
             let data = self.textures[name].get_data(device, queue);
@@ -286,15 +299,26 @@ impl GpuBackend {
         self.host_is_current = false;
     }
 
-    /// Submits what is recorded and waits for the device (`GPUSync`).
-    fn submit(&mut self) -> Result<(), EcosystemError> {
-        let Some(encoder) = self.encoder.take() else {
-            return Ok(());
-        };
-        self.queue.submit([encoder.finish()]);
-        let done = self.device.poll(wgpu::PollType::wait_indefinitely());
-        done.map(|_| ())
-            .map_err(|e| EcosystemError::Gpu(e.to_string()))
+    /// Submits what is recorded, then waits until at most `in_flight` submissions are
+    /// still running on the device.
+    ///
+    /// The wait polls instead of blocking: a blocking wait sleeps in steps of the system
+    /// timer, which on some drivers is several times the few milliseconds a year takes.
+    fn submit(&mut self, in_flight: u64) -> Result<(), EcosystemError> {
+        if let Some(encoder) = self.encoder.take() {
+            self.queue.submit([encoder.finish()]);
+            self.submitted += 1;
+            let completed = Arc::clone(&self.completed);
+            self.queue.on_submitted_work_done(move || {
+                completed.fetch_add(1, Ordering::Release);
+            });
+        }
+        while self.submitted - self.completed.load(Ordering::Acquire) > in_flight {
+            let status = self.device.poll(wgpu::PollType::Poll);
+            status.map_err(|e| EcosystemError::Gpu(e.to_string()))?;
+            std::hint::spin_loop();
+        }
+        Ok(())
     }
 
     /// The uniforms of the climate change and the wind, shared by three passes.
@@ -319,7 +343,7 @@ impl GpuBackend {
         let uniforms = grid_uniforms(d.nx2, d.ny2);
         self.shaders.stamp.set_uniforms(&self.queue, 0, &uniforms);
         self.record(Some(Pass::Stamp), |s, pass| {
-            s.stamp.dispatch(pass, 0, d.nx2, d.ny2)
+            s.stamp.dispatch(pass, 0, d.nx2, d.ny2);
         });
     }
 
@@ -361,7 +385,7 @@ impl Backend for GpuBackend {
         uniforms.extend([("cx", Uniform::Int(d.nx10)), ("cy", Uniform::Int(d.ny10))]);
         self.shaders.canopy.set_uniforms(&self.queue, 0, &uniforms);
         self.record(Some(Pass::Canopy), |s, pass| {
-            s.canopy.dispatch(pass, 0, d.nx10, d.ny10)
+            s.canopy.dispatch(pass, 0, d.nx10, d.ny10);
         });
     }
 
@@ -376,7 +400,7 @@ impl Backend for GpuBackend {
         ]);
         self.shaders.lif.set_uniforms(&self.queue, 0, &uniforms);
         self.record(Some(Pass::Lif), |s, pass| {
-            s.lif.dispatch(pass, 0, d.nx2, d.ny2)
+            s.lif.dispatch(pass, 0, d.nx2, d.ny2);
         });
     }
 
@@ -432,7 +456,7 @@ impl Backend for GpuBackend {
         ]);
         self.shaders.seeding.set_uniforms(&self.queue, 0, &uniforms);
         self.record(Some(Pass::Seeding), |s, pass| {
-            s.seeding.dispatch(pass, 0, d.nx2, d.ny2)
+            s.seeding.dispatch(pass, 0, d.nx2, d.ny2);
         });
     }
 
@@ -443,7 +467,7 @@ impl Backend for GpuBackend {
         uniforms.push(("N", Uniform::Int(DIM_SEED)));
         self.shaders.s_prob.set_uniforms(&self.queue, 0, &uniforms);
         self.record(Some(Pass::SeedProb), |s, pass| {
-            s.s_prob.dispatch(pass, 0, d.nx20, d.ny20)
+            s.s_prob.dispatch(pass, 0, d.nx20, d.ny20);
         });
     }
 
@@ -472,13 +496,17 @@ impl Backend for GpuBackend {
         if let (Some(timer), Some(encoder)) = (self.timer.as_mut(), self.encoder.as_mut()) {
             full = timer.end_year(encoder);
         }
-        self.submit()?;
+        self.submit(self.years_in_flight)?;
         if let Some(timer) = self.timer.as_mut().filter(|_| full) {
             timer
                 .flush(&self.device, &self.queue)
                 .map_err(EcosystemError::Gpu)?;
         }
         Ok(())
+    }
+
+    fn sync(&mut self) -> Result<(), EcosystemError> {
+        self.submit(0)
     }
 
     fn state(&mut self) -> Result<&Buffers, EcosystemError> {
@@ -497,7 +525,7 @@ impl Backend for GpuBackend {
             let reason = "the grids to load have another size than those of the card";
             return Err(EcosystemError::Scene(reason.to_owned()));
         }
-        self.submit()?;
+        self.submit(0)?;
         self.host = buffers.clone();
         self.upload();
         Ok(())

@@ -7,6 +7,7 @@ use rayon::prelude::*;
 use crate::buffers::Buffers;
 use crate::data::{MAX_SPECIES, SpeciesParams};
 use crate::ecosystem_simulation::Settings;
+use crate::include::common::coord;
 use crate::include::encoding::{decode_species, encode_species};
 use crate::include::lip::{Lips, get_lif_contribution};
 use crate::include::random::hash01_uvec3;
@@ -22,23 +23,24 @@ struct Inputs<'a> {
 }
 
 /// Mean light over the crown of the tree at `uv`, without its own shade ("Get LIF value").
-fn crown_light(inputs: &Inputs, uv: [i32; 2], sp: u32, h: f32) -> f32 {
-    let d = inputs.abiotics.dims;
-    let cr = get_canopy_radius(h, &inputs.abiotics.s_params[sp as usize]);
-    let c = inputs.abiotics.canopy_at(uv)[0];
+fn crown_light(inputs: &Inputs, uv: [i32; 2], sp: u32, height: f32) -> f32 {
+    let dims = inputs.abiotics.dims;
+    let cr = get_canopy_radius(height, &inputs.abiotics.s_params[sp as usize]);
+    let tallest = inputs.abiotics.canopy_at(uv)[0];
     let r = (cr / 2.0).floor() as i32;
     let (mut nb, mut f_light) = (0, 0.0);
     for (i, j) in (-r..=r).flat_map(|i| (-r..=r).map(move |j| (i, j))) {
         let coords = [uv[0] + i, uv[1] + j];
         let length = ((i * 2 * i * 2 + j * 2 * j * 2) as f32).sqrt();
-        let outside = coords[0].min(coords[1]) < 0 || coords[0] >= d.nx2 || coords[1] >= d.ny2;
+        let outside =
+            coords[0].min(coords[1]) < 0 || coords[0] >= dims.nx2 || coords[1] >= dims.ny2;
         if length > cr || outside {
             continue;
         }
         nb += 1;
-        let l = inputs.lif[(coords[0] + d.nx2 * coords[1]) as usize].max(0.0);
-        let contrib = get_lif_contribution(&inputs.lips, sp, h, c, [i, j]);
-        f_light += if contrib == 0.0 { 1.0 } else { l / contrib };
+        let light = inputs.lif[(coords[0] + dims.nx2 * coords[1]) as usize].max(0.0);
+        let contrib = get_lif_contribution(&inputs.lips, sp, height, tallest, [i, j]);
+        f_light += if contrib == 0.0 { 1.0 } else { light / contrib };
     }
     if nb > 0 {
         f_light /= nb as f32;
@@ -108,7 +110,7 @@ pub fn compute_individuals(b: &mut Buffers, settings: &Settings, month_index: i3
     let rows = rows.into_par_iter().enumerate();
     rows.for_each(|(y, (species, age, carbon_pool))| {
         for x in 0..nx {
-            let uv = [x as i32, y as i32];
+            let uv = [coord(x), coord(y)];
             step(
                 &inputs,
                 uv,

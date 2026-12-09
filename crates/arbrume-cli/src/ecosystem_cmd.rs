@@ -1,0 +1,241 @@
+//! `arbrume ecosystem`: years of forest succession over a terrain, written as a table of
+//! trees and as instance tables for the forest tools (`docs/ecosystem.md`).
+
+use std::fs::{self, File};
+use std::io::BufWriter;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
+use arbrume_ecosystem::stand::{instances, write_trees_csv};
+use arbrume_ecosystem::{
+    Backend, Buffers, Climate, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation,
+    ResourceData, Site, StandOptions, TreeInfo,
+};
+use arbrume_forest::{Hills, Terrain, table};
+use clap::{Args, ValueEnum};
+use serde_json::json;
+
+use crate::error::CliError;
+
+/// Where the simulation runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum BackendChoice {
+    /// The graphics card when there is one, else the processor.
+    Auto,
+    /// The graphics card.
+    Gpu,
+    /// The processor.
+    Cpu,
+}
+
+/// Arguments of `arbrume ecosystem`.
+#[derive(Debug, Args)]
+pub struct EcosystemArgs {
+    /// Species preset, in the JSON format of the upstream simulation (docs/ecosystem.md).
+    #[arg(long)]
+    species: PathBuf,
+    /// Folder of light interference patterns, one subfolder per species; generated from
+    /// the crown of each species when absent.
+    #[arg(long)]
+    lips: Option<PathBuf>,
+    /// Environment folder in the format of the upstream simulation: terrain and abiotic maps.
+    #[arg(long, conflicts_with_all = ["heightmap", "hills"])]
+    env: Option<PathBuf>,
+    /// Grayscale PNG of the terrain (8 or 16 bits); needs --size and --heights.
+    #[arg(long, requires_all = ["size", "heights"], conflicts_with = "hills")]
+    heightmap: Option<PathBuf>,
+    /// Width and depth of the terrain, in meters.
+    #[arg(long, num_args = 2, value_names = ["X", "Z"])]
+    size: Option<Vec<f32>>,
+    /// Altitude of black and of white in the heightmap, in meters.
+    #[arg(long, num_args = 2, value_names = ["LOW", "HIGH"], allow_negative_numbers = true)]
+    heights: Option<Vec<f32>>,
+    /// Procedural hills over a square of this many meters, to try the command.
+    #[arg(long)]
+    hills: Option<f32>,
+    /// Latitude of the terrain in degrees, for the sunlight of --heightmap and --hills.
+    #[arg(long, default_value_t = 45.0, allow_negative_numbers = true)]
+    latitude: f64,
+    /// Years to simulate.
+    #[arg(long, default_value_t = 100)]
+    years: usize,
+    /// Where the simulation runs.
+    #[arg(long, value_enum, default_value = "auto")]
+    backend: BackendChoice,
+    /// Leave out trees under this height, in meters.
+    #[arg(long, default_value_t = 0.0)]
+    min_height: f64,
+    /// Variants per species to spread the instances over.
+    #[arg(long, default_value_t = 1)]
+    variants: u16,
+    /// Output directory.
+    #[arg(long)]
+    out: PathBuf,
+}
+
+/// The terrain and the abiotic maps of the arguments.
+fn scene(args: &EcosystemArgs) -> Result<(Terrain, ResourceData), CliError> {
+    let site = Site {
+        latitude: args.latitude,
+        ..Site::default()
+    };
+    let pair = |values: &Option<Vec<f32>>| values.as_ref().map(|v| [v[0], v[1]]);
+    if let Some(env) = &args.env {
+        let resources =
+            ResourceData::load_env(env, &Climate::default()).map_err(CliError::usage)?;
+        let hf = &resources.height_field;
+        let size = [resources.size[0] as f32, resources.size[1] as f32];
+        let terrain = Terrain::from_grid([0.0, 0.0], size, hf.nx, hf.ny, hf.field.clone());
+        return Ok((terrain.map_err(CliError::usage)?, resources));
+    }
+    let terrain = if let Some(path) = &args.heightmap {
+        let (size, range) = (pair(&args.size), pair(&args.heights));
+        let size = size.ok_or_else(|| CliError::usage("--heightmap needs --size"))?;
+        let range = range.ok_or_else(|| CliError::usage("--heightmap needs --heights"))?;
+        Terrain::from_png(path, [0.0, 0.0], size, range)
+    } else {
+        let side = args
+            .hills
+            .ok_or_else(|| CliError::usage("a terrain is needed: --env, --heightmap or --hills"))?;
+        let hills = Hills {
+            amplitude: 300.0,
+            wavelength: 600.0,
+            octaves: 4,
+            resolution: 4.0,
+            seed: 1,
+        };
+        Terrain::hills([0.0, 0.0], [side, side], &hills).map(|mut terrain| {
+            terrain.heights_mut().iter_mut().for_each(|h| *h += 1200.0);
+            terrain
+        })
+    };
+    let terrain = terrain.map_err(CliError::usage)?;
+    let resources = ResourceData::from_terrain(&terrain, &site).map_err(CliError::usage)?;
+    Ok((terrain, resources))
+}
+
+/// Simulates the years on `backend` and returns the trees and the seconds it took.
+fn simulate<B: Backend>(
+    backend: B,
+    years: usize,
+    ecosystem: &EcosystemData,
+) -> Result<(Vec<TreeInfo>, f64), EcosystemError> {
+    let start = Instant::now();
+    let mut sim = EcosystemSimulation::new(backend);
+    sim.simulate_year(years)?;
+    let trees = sim.get_tree_instances(ecosystem)?;
+    Ok((trees, start.elapsed().as_secs_f64()))
+}
+
+/// Runs the simulation where `choice` says, and names the device.
+fn run_backend(
+    choice: BackendChoice,
+    buffers: Buffers,
+    years: usize,
+    ecosystem: &EcosystemData,
+) -> Result<(Vec<TreeInfo>, f64, String), CliError> {
+    let on_cpu = |buffers: Buffers| {
+        let device = format!("processor, {} threads", rayon::current_num_threads());
+        let (trees, seconds) = simulate(CpuBackend::new(buffers), years, ecosystem)?;
+        Ok::<_, EcosystemError>((trees, seconds, device))
+    };
+    if choice == BackendChoice::Cpu {
+        return on_cpu(buffers).map_err(CliError::failed);
+    }
+    match GpuBackend::new(buffers.clone(), &GpuOptions::default()) {
+        Ok(backend) => {
+            let device = backend.adapter();
+            let (trees, seconds) = simulate(backend, years, ecosystem).map_err(CliError::failed)?;
+            Ok((trees, seconds, device))
+        }
+        Err(EcosystemError::NoGpu(_)) if choice == BackendChoice::Auto => {
+            on_cpu(buffers).map_err(CliError::failed)
+        }
+        Err(error) => Err(CliError::failed(error)),
+    }
+}
+
+/// Runs `arbrume ecosystem`.
+pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
+    let mut ecosystem = EcosystemData::from_path(&args.species).map_err(CliError::usage)?;
+    if let Some(lips) = &args.lips {
+        ecosystem.load_lips(lips).map_err(CliError::usage)?;
+    }
+    ecosystem.generate_lips();
+    let (terrain, resources) = scene(args)?;
+    let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
+    let cells = [buffers.dims.nx2, buffers.dims.ny2];
+    let (trees, seconds, device) = run_backend(args.backend, buffers, args.years, &ecosystem)?;
+    let options = StandOptions {
+        min_height: args.min_height,
+        variants: args.variants.max(1),
+        jitter: true,
+    };
+    write(args, &ecosystem, &terrain, &trees, &options).map_err(CliError::failed)?;
+    println!(
+        "{} years over {} x {} cells of 2 m on {device}: {seconds:.2} s, {} mature trees",
+        args.years,
+        cells[0],
+        cells[1],
+        trees.len()
+    );
+    for (s, plant) in ecosystem.plants.iter().enumerate() {
+        let of_species: Vec<f64> = trees.iter().filter(|t| t.s == s).map(|t| t.h).collect();
+        let mean = of_species.iter().sum::<f64>() / of_species.len().max(1) as f64;
+        println!(
+            "  {}: {} trees, mean height {mean:.1} m",
+            plant.name,
+            of_species.len()
+        );
+    }
+    Ok(())
+}
+
+/// Writes `trees.csv`, `instances.bin`, `instances.csv` and `ecosystem.json` to the output
+/// directory.
+fn write(
+    args: &EcosystemArgs,
+    ecosystem: &EcosystemData,
+    terrain: &Terrain,
+    trees: &[TreeInfo],
+    options: &StandOptions,
+) -> std::io::Result<()> {
+    fs::create_dir_all(&args.out)?;
+    let file = |name: &str| File::create(args.out.join(name)).map(BufWriter::new);
+    write_trees_csv(trees, ecosystem, terrain, options, file("trees.csv")?)?;
+    let placed = instances(trees, ecosystem, terrain, options);
+    table::write_table(&placed, &args.out.join("instances.bin"))?;
+    table::write_table(&placed, &args.out.join("instances.csv"))?;
+    let count = |s: usize| {
+        placed
+            .iter()
+            .filter(|i| usize::from(i.species) == s)
+            .count()
+    };
+    let species = ecosystem.plants.iter().enumerate().map(|(s, plant)| {
+        json!({
+            "name": plant.name,
+            "species": plant.species,
+            "model": plant.model,
+            "model_height": plant.h_model,
+            "trees": count(s),
+        })
+    });
+    let species: Vec<_> = species.collect();
+    let manifest = json!({
+        "years": args.years,
+        "size": terrain.size(),
+        "origin": terrain.origin(),
+        "variants": options.variants,
+        "species": species,
+        "files": ["trees.csv", "instances.bin", "instances.csv"],
+    });
+    write_manifest(&args.out.join("ecosystem.json"), &manifest)
+}
+
+/// Writes the manifest as indented JSON.
+fn write_manifest(path: &Path, manifest: &serde_json::Value) -> std::io::Result<()> {
+    let text = serde_json::to_string_pretty(manifest).map_err(std::io::Error::other)?;
+    fs::write(path, text + "\n")
+}

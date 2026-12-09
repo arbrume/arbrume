@@ -14,6 +14,8 @@ use half::f16;
 use crate::data::{MAX_SPECIES, SpeciesParams};
 use crate::ecosystem_data::EcosystemData;
 use crate::error::EcosystemError;
+use crate::include::common::coord;
+use crate::include::encoding::encode_species;
 use crate::resource_map::{ResourceData, ScalarField2};
 
 /// Width of a slot of a light interference pattern, in 2 m cells (`dimLIP`).
@@ -287,12 +289,12 @@ impl LipRadii {
             per_bucket: Vec::new(),
         };
         for plant in &ecosystem.plants {
-            radii.max_lips = radii.max_lips.max(plant.lips.len() as i32);
+            radii.max_lips = radii.max_lips.max(coord(plant.lips.len()));
             if radii.per_bucket.len() < plant.lips.len() {
                 radii.per_bucket.resize(plant.lips.len(), 0);
             }
             for (j, lip) in plant.lips.iter().enumerate() {
-                let s = lip.size as i32;
+                let s = coord(lip.size);
                 if s > DIM_LIP || lip.values.len() != lip.size * lip.size {
                     return Err(EcosystemError::Scene(format!(
                         "{}: a light pattern of {s} cells, the limit is {DIM_LIP}",
@@ -314,5 +316,30 @@ impl LipRadii {
             radii.per_bucket.push(radii.max_radius);
         }
         Ok(radii)
+    }
+}
+
+impl Buffers {
+    /// Index of the 2 m cell `(x, y)` in a map of one layer.
+    #[must_use]
+    pub fn cell(&self, x: i32, y: i32) -> usize {
+        (x + self.dims.nx2 * y) as usize
+    }
+
+    /// Nominal age at which species `s` is `height` meters tall: the inverse of the growth
+    /// function (`EcosystemData::SyncMatureTrees`).
+    #[must_use]
+    pub fn age_for_height(&self, s: usize, height: f32) -> f32 {
+        let sp = &self.s_params[s];
+        (sp.a_max / sp.q) * (2.0 / (height / sp.hmax + 1.0) - 1.0).ln()
+    }
+
+    /// Puts a mature tree of species `s` and `height` meters in the 2 m cell `(x, y)`, with
+    /// a full carbon pool: how an initial forest is loaded (`LoadEcosystem`).
+    pub fn set_tree(&mut self, x: i32, y: i32, s: usize, height: f32) {
+        let cell = self.cell(x, y);
+        self.species[cell] = encode_species(self.species[cell], s as u32);
+        self.age[cell] = self.age_for_height(s, height);
+        self.carbon_pool[cell] = 1.0;
     }
 }

@@ -6,6 +6,7 @@ use rayon::prelude::*;
 
 use crate::buffers::{Buffers, DIM_SEED};
 use crate::data::SpeciesParams;
+use crate::include::common::coord;
 
 /// Smallest seed probability (`pSeedMin`).
 const P_SEED_MIN: f32 = 0.0015;
@@ -40,10 +41,11 @@ pub fn compute_sprob(b: &mut Buffers) {
     let rows = super::layer_rows(&mut b.s_probs, b.nb_species, nx, ny);
     rows.into_par_iter().enumerate().for_each(|(v, mut probs)| {
         for u in 0..nx {
+            let here = [coord(u), coord(v)];
             let mut results = vec![0.0_f32; kernels.len()];
             let offsets = (-center..=center).flat_map(|i| (-center..=center).map(move |j| (i, j)));
             for (k, (i, j)) in offsets.enumerate() {
-                let p = [u as i32 + i, v as i32 + j];
+                let p = [here[0] + i, here[1] + j];
                 if p[0].min(p[1]) < 0 || p[0] >= d.nx20 || p[1] >= d.ny20 {
                     continue;
                 }
@@ -52,8 +54,8 @@ pub fn compute_sprob(b: &mut Buffers) {
                     *result += seed_count[s * nx * ny + cell] * kernels[s][k];
                 }
             }
-            for (s, result) in results.iter().enumerate() {
-                probs[s][u] = result.clamp(BOUNDS[0], BOUNDS[1]).max(P_SEED_MIN);
+            for (layer, result) in probs.iter_mut().zip(&results) {
+                layer[u] = result.clamp(BOUNDS[0], BOUNDS[1]).max(P_SEED_MIN);
             }
         }
     });

@@ -5,7 +5,7 @@ use rayon::prelude::*;
 
 use crate::buffers::Buffers;
 use crate::data::MAX_SPECIES;
-use crate::include::common::flatten;
+use crate::include::common::{coord, flatten};
 use crate::include::encoding::decode_species;
 use crate::include::species::get_height;
 
@@ -17,7 +17,7 @@ pub fn compute_canopy(b: &mut Buffers) {
         for (u, out) in row.iter_mut().enumerate() {
             let (mut h_max, mut avg, mut nb) = (0.0_f32, 0.0_f32, 0);
             for (i, j) in (0..5).flat_map(|i| (0..5).map(move |j| (i, j))) {
-                let pos = [5 * u as i32 + i, 5 * v as i32 + j];
+                let pos = [5 * coord(u) + i, 5 * coord(v) + j];
                 if pos[0] >= d.nx2 || pos[1] >= d.ny2 {
                     continue;
                 }

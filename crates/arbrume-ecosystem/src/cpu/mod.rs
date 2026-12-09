@@ -118,7 +118,7 @@ impl Backend for CpuBackend {
 
     fn seeding(&mut self, settings: &Settings) {
         self.timed(Pass::Seeding, |b| {
-            compute_seeding::compute_seeding(b, settings)
+            compute_seeding::compute_seeding(b, settings);
         });
     }
 
@@ -132,6 +132,10 @@ impl Backend for CpuBackend {
     }
 
     fn sync_end_of_year(&mut self) -> Result<(), EcosystemError> {
+        Ok(())
+    }
+
+    fn sync(&mut self) -> Result<(), EcosystemError> {
         Ok(())
     }
 

@@ -11,6 +11,7 @@ use crate::buffers::Buffers;
 use crate::data::MAX_SPECIES;
 use crate::ecosystem_data::EcosystemData;
 use crate::error::EcosystemError;
+use crate::include::common::coord;
 use crate::include::encoding::{BURNING, decode_species, encode_burn_flag};
 
 /// The timed passes of a year, in the order of `GPUTimer::Pass`.
@@ -137,11 +138,17 @@ pub trait Backend {
     fn compute_seed_prob(&mut self, settings: &Settings);
     /// `StepFire`.
     fn step_fire(&mut self, settings: &Settings);
-    /// Waits until the year is finished on the device (`SyncEndOfYear`).
+    /// Ends a year (`SyncEndOfYear`): a device may wait for it, or let a bounded number
+    /// of years queue up.
     ///
     /// # Errors
     /// [`EcosystemError::Gpu`] when the device failed.
     fn sync_end_of_year(&mut self) -> Result<(), EcosystemError>;
+    /// Waits until everything asked of the device is done (`GPUSync`).
+    ///
+    /// # Errors
+    /// [`EcosystemError::Gpu`] when the device failed.
+    fn sync(&mut self) -> Result<(), EcosystemError>;
     /// The grids as they are now; a graphics backend reads them back.
     ///
     /// # Errors
@@ -195,7 +202,7 @@ pub fn compute_tree_instances(buffers: &Buffers, ecosystem: &EcosystemData) -> V
             continue;
         };
         let h = plant.growth_function(a);
-        let (cx, cy) = (i as i32 % nx, i as i32 / nx);
+        let (cx, cy) = (coord(i) % nx, coord(i) / nx);
         instances.push(TreeInfo {
             s,
             h,
@@ -269,7 +276,7 @@ impl<B: Backend> EcosystemSimulation<B> {
             self.backend.sync_end_of_year()?;
             self.settings.year += 1;
         }
-        Ok(())
+        self.backend.sync()
     }
 
     /// Advances the fire by `iterations` steps (`SimulateFire`).
@@ -280,7 +287,7 @@ impl<B: Backend> EcosystemSimulation<B> {
         for _ in 0..iterations {
             self.backend.step_fire(&self.settings);
         }
-        self.backend.sync_end_of_year()
+        self.backend.sync()
     }
 
     /// Sets the 2 m cell `(x, y)` on fire (`StartFire`).

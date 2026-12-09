@@ -5,6 +5,7 @@ use rayon::prelude::*;
 
 use crate::buffers::{Buffers, SEED_MONTH, START_LGC};
 use crate::ecosystem_simulation::Settings;
+use crate::include::common::coord;
 use crate::include::encoding::{FLAMMABLE, encode_burn_flag};
 use crate::include::random::{hash01_cell, normal_dist};
 use crate::include::vigor::{Abiotics, compute_vigor};
@@ -66,7 +67,7 @@ pub fn compute_seeding(b: &mut Buffers, settings: &Settings) {
         .enumerate();
     rows.for_each(|(y, (mut regen, species))| {
         for x in 0..nx {
-            let uv = [x as i32, y as i32];
+            let uv = [coord(x), coord(y)];
             if inputs.mask[x + nx * y] != 0.0 {
                 continue;
             }

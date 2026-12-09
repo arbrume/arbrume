@@ -14,6 +14,8 @@
 //!   skeletons;
 //! * `forest`: place a forest of a config file over a terrain and write its variant
 //!   library, an instanced file and instance tables;
+//! * `ecosystem`: simulate years of forest succession over a terrain, on the graphics
+//!   card or the processor, and write the trees as tables;
 //! * `pack`: author, validate, build, install and list species packs; their species
 //!   are named `pack_id/name` wherever a preset name is accepted.
 //!
@@ -26,6 +28,7 @@ mod annotate;
 mod batch;
 mod bench;
 mod config;
+mod ecosystem_cmd;
 mod error;
 mod fit_cmd;
 mod forest_cmd;
@@ -88,6 +91,8 @@ enum Command {
     Sheet(sheet::SheetArgs),
     /// Place a forest over a terrain and write its variants, instances and tables.
     Forest(Box<forest_cmd::ForestArgs>),
+    /// Simulate years of forest succession over a terrain and write its trees.
+    Ecosystem(Box<ecosystem_cmd::EcosystemArgs>),
 }
 
 /// Subcommands of `arbrume species`.
@@ -125,6 +130,7 @@ fn run(cli: Cli) -> Result<(), CliError> {
         Command::Pack(command) => pack_cmd::run(&command),
         Command::Sheet(args) => sheet::run(&args),
         Command::Forest(args) => forest_cmd::run(&args),
+        Command::Ecosystem(args) => ecosystem_cmd::run(&args),
     }
 }
 

@@ -7,6 +7,7 @@ use rayon::prelude::*;
 use crate::buffers::Buffers;
 use crate::data::{MAX_SPECIES, SpeciesParams};
 use crate::ecosystem_simulation::Settings;
+use crate::include::common::coord;
 use crate::include::encoding::{decode_species, encode_species};
 use crate::include::random::{hash01_cell, hash01_uvec3, normal_dist};
 use crate::include::species::get_height;
@@ -134,7 +135,7 @@ pub fn compute_regen_layers(b: &mut Buffers, settings: &Settings) {
     rows.for_each(|(y, (mut regen, species, age, carbon_pool))| {
         for x in 0..nx {
             let mut cell = Cell {
-                uv: [x as i32, y as i32],
+                uv: [coord(x), coord(y)],
                 regen: &mut regen,
                 species: &mut species[x],
                 age: &mut age[x],

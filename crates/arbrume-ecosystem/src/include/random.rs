@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Arches Research Group (MIT, see THIRD_PARTY.md). Ported from GPUEcosys.
 //! `shaders/include/random.glsl`: hashes of the cell, the year and a draw index.
 
+use crate::include::common::PI;
+
 /// One round of the one-at-a-time hash of Bob Jenkins (`hash(uint)`).
 #[must_use]
 pub fn hash(mut x: u32) -> u32 {
@@ -51,7 +53,7 @@ pub fn hash01_cell(uv: [i32; 2], year: i32, k: i32) -> f32 {
 /// A normal draw from two uniform ones by the Box-Muller transform (`NormalDist`).
 #[must_use]
 pub fn normal_dist(r1: f32, r2: f32, mean: f32, stddev: f32) -> f32 {
-    let n = (-2.0 * r1.ln()).sqrt() * (2.0 * 3.14 * r2).cos();
+    let n = (-2.0 * r1.ln()).sqrt() * (2.0 * PI * r2).cos();
     mean + stddev * n
 }
 

@@ -93,6 +93,7 @@ name = "arbrume"
 version = "0.1.0"
 dependencies = [
  "arbrume-core",
+ "arbrume-ecosystem",
  "arbrume-export",
  "arbrume-fit",
  "arbrume-forest",

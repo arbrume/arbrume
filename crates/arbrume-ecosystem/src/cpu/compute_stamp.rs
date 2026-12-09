@@ -6,26 +6,28 @@ use rayon::prelude::*;
 
 use crate::buffers::Buffers;
 use crate::data::MAX_SPECIES;
-use crate::include::common::flatten;
+use crate::include::common::{coord, flatten};
 use crate::include::encoding::decode_species;
 use crate::include::lip::patch_index;
 use crate::include::species::get_height;
 
 /// Writes `stamp` from `species`, `age` and `canopy`.
 pub fn compute_stamp(b: &mut Buffers) {
-    let (d, species, age, s_params, canopy) = (b.dims, &b.species, &b.age, &b.s_params, &b.canopy);
-    let rows = b.stamp.par_chunks_mut(d.nx2 as usize).enumerate();
+    let (dims, species, age, s_params, canopy) =
+        (b.dims, &b.species, &b.age, &b.s_params, &b.canopy);
+    let rows = b.stamp.par_chunks_mut(dims.nx2 as usize).enumerate();
     rows.for_each(|(y, row)| {
         for (x, out) in row.iter_mut().enumerate() {
-            let cell = flatten(x as i32, y as i32, d.nx2);
+            let (x, y) = (coord(x), coord(y));
+            let cell = flatten(x, y, dims.nx2);
             let (mut scale, mut bucket) = (0.0, 0.0);
             let s = decode_species(species[cell]);
             if s < MAX_SPECIES && s_params[s as usize].enabled != 0 {
-                let h = get_height(age[cell], &s_params[s as usize]);
-                if h >= 4.0 {
-                    let c = canopy[flatten(x as i32 / 5, y as i32 / 5, d.nx10)][0];
-                    scale = (h / c).min(1.0);
-                    bucket = patch_index(h) as f32;
+                let height = get_height(age[cell], &s_params[s as usize]);
+                if height >= 4.0 {
+                    let tallest = canopy[flatten(x / 5, y / 5, dims.nx10)][0];
+                    scale = (height / tallest).min(1.0);
+                    bucket = patch_index(height) as f32;
                 }
             }
             *out = [scale, bucket];

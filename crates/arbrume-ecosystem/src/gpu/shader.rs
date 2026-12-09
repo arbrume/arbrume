@@ -243,9 +243,9 @@ fn narrow_barriers(block: &mut naga::Block) {
                 narrow_barriers(reject);
             }
             naga::Statement::Switch { cases, .. } => {
-                cases
-                    .iter_mut()
-                    .for_each(|case| narrow_barriers(&mut case.body));
+                for case in cases {
+                    narrow_barriers(&mut case.body);
+                }
             }
             naga::Statement::Loop {
                 body, continuing, ..

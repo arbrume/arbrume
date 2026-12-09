@@ -8,8 +8,9 @@ use crate::gpu::gpu_texture::read_buffer;
 
 /// Years the resolve buffer holds before it must be read.
 const CAPACITY: u64 = 4096;
-/// Bytes of the timestamps of one year.
-const YEAR_BYTES: u64 = 2 * PASS_COUNT as u64 * 8;
+/// Bytes a year takes in the resolve buffer: its timestamps, padded to the alignment of a
+/// resolve.
+const YEAR_BYTES: u64 = wgpu::QUERY_RESOLVE_BUFFER_ALIGNMENT;
 
 /// Timestamp queries of the passes.
 #[derive(Debug)]
@@ -20,6 +21,8 @@ pub struct GpuTimer {
     period: f64,
     pending: u64,
     history: Vec<PassTimes>,
+    /// Timestamps a year takes in the resolve buffer.
+    stride: usize,
 }
 
 impl GpuTimer {
@@ -49,6 +52,7 @@ impl GpuTimer {
             period: f64::from(queue.get_timestamp_period()),
             pending: 0,
             history: Vec::new(),
+            stride: YEAR_BYTES as usize / 8,
         }
     }
 
@@ -90,7 +94,7 @@ impl GpuTimer {
         queue.submit([encoder.finish()]);
         let bytes = read_buffer(device, &self.readable)?;
         let stamps: Vec<u64> = bytemuck::pod_collect_to_vec(&bytes[..size as usize]);
-        for year in stamps.chunks_exact(2 * PASS_COUNT) {
+        for year in stamps.chunks_exact(self.stride) {
             let ticks = |p: usize| year[2 * p + 1].saturating_sub(year[2 * p]);
             let nanoseconds = |p: usize| (ticks(p) as f64 * self.period) as u64;
             self.history.push(std::array::from_fn(nanoseconds));

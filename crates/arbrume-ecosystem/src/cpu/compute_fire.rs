@@ -14,6 +14,7 @@ use rayon::prelude::*;
 use crate::buffers::{Buffers, LAYER_TEMPERATURE};
 use crate::data::MAX_SPECIES;
 use crate::ecosystem_simulation::Settings;
+use crate::include::common::{PI, coord};
 use crate::include::encoding::{
     BURNED, BURNING, FLAMMABLE, decode_burn_flag, encode_burn_flag, encode_species,
 };
@@ -51,7 +52,7 @@ fn ignited(b: &Buffers, st: &Settings, uv: [i32; 2]) -> Vec<usize> {
         }
         let h1 = get_terrain_height(b, pos);
         let dist = ((i * i * 2 * 2 + j * j * 2 * 2) as f32).sqrt();
-        let slope = ((h1 - h0) / dist).atan() * 180.0 / 3.14;
+        let slope = ((h1 - h0) / dist).atan() * 180.0 / PI;
         let dir = [i as f32 / dist, j as f32 / dist];
         let p_slope = (SLOPE_A * slope).exp();
         let lengths = dir[0].hypot(dir[1]) * wind[0].hypot(wind[1]);
@@ -74,7 +75,7 @@ pub fn compute_fire(b: &mut Buffers, settings: &Settings) {
         .into_par_iter()
         .filter(|cell| decode_burn_flag(b.species[*cell]) == BURNING)
         .collect();
-    let uv = |cell: usize| [cell as i32 % nx, cell as i32 / nx];
+    let uv = |cell: usize| [coord(cell) % nx, coord(cell) / nx];
     let spread = burning
         .par_iter()
         .map(|cell| ignited(b, settings, uv(*cell)));

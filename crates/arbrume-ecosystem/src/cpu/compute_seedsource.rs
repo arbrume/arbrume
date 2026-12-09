@@ -5,6 +5,7 @@
 use rayon::prelude::*;
 
 use crate::buffers::Buffers;
+use crate::include::common::coord;
 use crate::include::encoding::decode_species;
 use crate::include::species::get_height;
 
@@ -22,7 +23,7 @@ pub fn compute_seedsource(b: &mut Buffers) {
             let mut count = vec![0; nb_species];
             let mut total_heights = vec![0.0_f32; nb_species];
             for (x, y) in (0..10).flat_map(|x| (0..10).map(move |y| (x, y))) {
-                let pos = [10 * u as i32 + x, 10 * v as i32 + y];
+                let pos = [10 * coord(u) + x, 10 * coord(v) + y];
                 if pos[0] >= d.nx2 || pos[1] >= d.ny2 {
                     continue;
                 }

@@ -61,10 +61,10 @@ impl ScalarField2 {
     pub fn normalized(&self) -> Self {
         let (low, high) = self.get_range();
         let scale = |v: &f32| {
-            if low == high {
-                1.0
-            } else {
+            if high > low {
                 (v - low) / (high - low)
+            } else {
+                1.0
             }
         };
         let field = self.field.iter().map(scale).collect();
@@ -105,25 +105,32 @@ impl ScalarField2 {
     #[must_use]
     pub fn average_slope(&self, cell: [f64; 2]) -> Self {
         let mut field = Vec::with_capacity(self.field.len());
-        for j in 0..self.ny as i64 {
-            for i in 0..self.nx as i64 {
+        for j in 0..self.ny {
+            for i in 0..self.nx {
                 field.push(self.average_slope_at(i, j, cell));
             }
         }
         Self { field, ..*self }
     }
 
+    /// The sample `(di, dj)` away from `(i, j)`, when it is on the grid.
+    #[must_use]
+    pub fn neighbour(&self, i: usize, j: usize, di: isize, dj: isize) -> Option<(usize, usize)> {
+        let x = i.checked_add_signed(di).filter(|x| *x < self.nx)?;
+        let y = j.checked_add_signed(dj).filter(|y| *y < self.ny)?;
+        Some((x, y))
+    }
+
     /// [`Self::average_slope`] of one sample.
-    fn average_slope_at(&self, i: i64, j: i64, cell: [f64; 2]) -> f32 {
-        let here = f64::from(self.at(i as usize, j as usize));
+    fn average_slope_at(&self, i: usize, j: usize, cell: [f64; 2]) -> f32 {
+        let here = f64::from(self.at(i, j));
         let (mut sum, mut count) = (0.0, 0.0);
         for (di, dj) in NEIGHBOURS {
-            let (x, y) = (i + di, j + dj);
-            if x < 0 || y < 0 || x >= self.nx as i64 || y >= self.ny as i64 {
+            let Some((x, y)) = self.neighbour(i, j, di, dj) else {
                 continue;
-            }
+            };
             let distance = (di as f64 * cell[0]).hypot(dj as f64 * cell[1]);
-            sum += (here - f64::from(self.at(x as usize, y as usize))).abs() / distance;
+            sum += (here - f64::from(self.at(x, y))).abs() / distance;
             count += 1.0;
         }
         if count > 0.0 {
@@ -145,7 +152,7 @@ impl ScalarField2 {
 }
 
 /// Offsets of the eight neighbours of a sample.
-const NEIGHBOURS: [(i64, i64); 8] = [
+pub(crate) const NEIGHBOURS: [(isize, isize); 8] = [
     (1, 0),
     (1, 1),
     (0, 1),
@@ -399,6 +406,8 @@ impl Info {
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     #[test]
@@ -428,7 +437,7 @@ mod tests {
     fn info_file_is_parsed() {
         let mut text = String::from("heightField: 40 60 100 200\nsunlight: \n");
         for month in 0..12 {
-            text.push_str(&format!("  {month} 10\n"));
+            writeln!(text, "  {month} 10").unwrap();
         }
         text.push_str("moisture: \n  0.25 1\n");
         let info = Info::parse(&text).unwrap();
