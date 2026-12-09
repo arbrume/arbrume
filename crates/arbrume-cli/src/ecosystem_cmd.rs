@@ -7,14 +7,15 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
+use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
 use arbrume_ecosystem::stand::{instances, write_trees_csv};
-use arbrume_ecosystem::variants::{GroupSettings, grouped_forest};
+use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
 use arbrume_ecosystem::{
     Backend, Buffers, Climate, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation,
-    ResourceData, Site, StandOptions, TreeInfo,
+    ResourceData, Settings, Site, StandOptions, TreeInfo,
 };
 use arbrume_export::ExportOptions;
-use arbrume_forest::{Hills, OutputConfig, Terrain, table, write_forest};
+use arbrume_forest::{Hills, LibrarySettings, OutputConfig, Terrain, table, write_forest};
 use clap::{Args, ValueEnum};
 use serde_json::json;
 
@@ -79,6 +80,13 @@ pub struct EcosystemArgs {
     /// `KEY=file.toml`, where KEY is the `species` of the preset; replaces its `model`.
     #[arg(long = "model", value_name = "KEY=SPECIES")]
     models: Vec<String>,
+    /// With --grow: also the young plants under 4 m, drawn from the mean trees of each
+    /// cell (section 7.2 of the upstream paper).
+    #[arg(long, requires = "grow")]
+    saplings: bool,
+    /// With --saplings: bands of height per species for their variants.
+    #[arg(long, default_value_t = 3)]
+    sapling_bands: usize,
     /// With --grow: bands of height per species.
     #[arg(long, default_value_t = 4)]
     age_bands: usize,
@@ -140,17 +148,35 @@ fn scene(args: &EcosystemArgs) -> Result<(Terrain, ResourceData), CliError> {
     Ok((terrain, resources))
 }
 
-/// Simulates the years on `backend` and returns the trees and the seconds it took.
+/// What a simulation run gives.
+struct Run {
+    trees: Vec<TreeInfo>,
+    seconds: f64,
+    device: String,
+    /// The grids at the end, for the young plants.
+    state: Buffers,
+}
+
+/// Simulates the years on `backend` and returns the trees, the seconds it took and the
+/// grids.
 fn simulate<B: Backend>(
     backend: B,
     years: usize,
     ecosystem: &EcosystemData,
-) -> Result<(Vec<TreeInfo>, f64), EcosystemError> {
+    device: String,
+) -> Result<Run, EcosystemError> {
     let start = Instant::now();
     let mut sim = EcosystemSimulation::new(backend);
     sim.simulate_year(years)?;
     let trees = sim.get_tree_instances(ecosystem)?;
-    Ok((trees, start.elapsed().as_secs_f64()))
+    let seconds = start.elapsed().as_secs_f64();
+    let state = sim.backend.state()?.clone();
+    Ok(Run {
+        trees,
+        seconds,
+        device,
+        state,
+    })
 }
 
 /// Runs the simulation where `choice` says, and names the device.
@@ -159,11 +185,10 @@ fn run_backend(
     buffers: Buffers,
     years: usize,
     ecosystem: &EcosystemData,
-) -> Result<(Vec<TreeInfo>, f64, String), CliError> {
+) -> Result<Run, CliError> {
     let on_cpu = |buffers: Buffers| {
         let device = format!("processor, {} threads", rayon::current_num_threads());
-        let (trees, seconds) = simulate(CpuBackend::new(buffers), years, ecosystem)?;
-        Ok::<_, EcosystemError>((trees, seconds, device))
+        simulate(CpuBackend::new(buffers), years, ecosystem, device)
     };
     if choice == BackendChoice::Cpu {
         return on_cpu(buffers).map_err(CliError::failed);
@@ -171,8 +196,7 @@ fn run_backend(
     match GpuBackend::new(buffers.clone(), &GpuOptions::default()) {
         Ok(backend) => {
             let device = backend.adapter();
-            let (trees, seconds) = simulate(backend, years, ecosystem).map_err(CliError::failed)?;
-            Ok((trees, seconds, device))
+            simulate(backend, years, ecosystem, device).map_err(CliError::failed)
         }
         Err(EcosystemError::NoGpu(_)) if choice == BackendChoice::Auto => {
             on_cpu(buffers).map_err(CliError::failed)
@@ -192,7 +216,12 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     let (terrain, resources) = scene(args)?;
     let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
     let cells = [buffers.dims.nx2, buffers.dims.ny2];
-    let (trees, seconds, device) = run_backend(args.backend, buffers, args.years, &ecosystem)?;
+    let Run {
+        trees,
+        seconds,
+        device,
+        state,
+    } = run_backend(args.backend, buffers, args.years, &ecosystem)?;
     let options = StandOptions {
         min_height: args.min_height,
         variants: args.variants.max(1),
@@ -200,7 +229,7 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     };
     write(args, &ecosystem, &terrain, &trees, &options).map_err(CliError::failed)?;
     if args.grow {
-        grow(args, &ecosystem, &terrain, &trees)?;
+        grow(args, &ecosystem, &terrain, &trees, &state)?;
     }
     println!(
         "{} years over {} x {} cells of 2 m on {device}: {seconds:.2} s, {} mature trees",
@@ -279,6 +308,7 @@ fn grow(
     ecosystem: &EcosystemData,
     terrain: &Terrain,
     trees: &[TreeInfo],
+    state: &Buffers,
 ) -> Result<(), CliError> {
     let mut settings = GroupSettings {
         age_bands: args.age_bands,
@@ -287,16 +317,18 @@ fn grow(
         stand_radius: args.stand_radius,
         ..GroupSettings::default()
     };
-    settings.library.quality = args.quality;
-    settings.library.lod.lod.levels = args.lods.max(1);
+    settings.library = grouped_library(args);
     let kept: Vec<TreeInfo> = trees
         .iter()
         .filter(|t| t.h >= args.min_height)
         .copied()
         .collect();
     let base = args.species.parent().unwrap_or(Path::new("."));
-    let grouped =
+    let mut grouped =
         grouped_forest(&kept, ecosystem, terrain, base, &settings).map_err(CliError::usage)?;
+    if args.saplings {
+        add_saplings(args, &mut grouped, ecosystem, terrain, state)?;
+    }
     let output = OutputConfig::default();
     let writing = Instant::now();
     let written = write_forest(
@@ -332,4 +364,49 @@ fn set_models(ecosystem: &mut EcosystemData, models: &[String]) -> Result<(), Cl
         model.clone_into(&mut plant.model);
     }
     Ok(())
+}
+
+/// Draws the young plants of `state`, grows their variants and adds them to `grouped`.
+fn add_saplings(
+    args: &EcosystemArgs,
+    grouped: &mut GroupedForest,
+    ecosystem: &EcosystemData,
+    terrain: &Terrain,
+    state: &Buffers,
+) -> Result<(), CliError> {
+    let start = Instant::now();
+    let saplings = SaplingSettings {
+        height_bands: args.sapling_bands.max(1),
+        ..SaplingSettings::default()
+    };
+    let limit = f64::from(Settings::default().limit);
+    let plants = instantiate_saplings(state, ecosystem, limit, &saplings);
+    let drawn = start.elapsed().as_secs_f64();
+    let mut library = grouped_library(args);
+    library.lod.lod.levels = 1;
+    let growth = SaplingGrowth {
+        saplings,
+        limit,
+        variants: args.variants.max(1),
+        seed: 1,
+        library,
+    };
+    grouped
+        .add_saplings(&plants, ecosystem, terrain, &growth)
+        .map_err(CliError::usage)?;
+    println!(
+        "{} young plants drawn in {drawn:.2} s, {} groups, added in {:.2} s",
+        plants.len(),
+        grouped.sapling_groups,
+        start.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
+/// The library settings of the arguments.
+fn grouped_library(args: &EcosystemArgs) -> LibrarySettings {
+    let mut library = GroupSettings::default().library;
+    library.quality = args.quality;
+    library.lod.lod.levels = args.lods.max(1);
+    library
 }

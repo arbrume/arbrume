@@ -18,6 +18,7 @@ pub mod example;
 pub mod gpu;
 pub mod include;
 pub mod resource_map;
+pub mod saplings;
 pub mod stand;
 pub mod variants;
 

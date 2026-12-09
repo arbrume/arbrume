@@ -2,7 +2,8 @@
 
 use std::path::Path;
 
-use arbrume_ecosystem::variants::{GroupSettings, grouped_forest};
+use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
+use arbrume_ecosystem::variants::{GroupSettings, SaplingGrowth, grouped_forest};
 use arbrume_ecosystem::{CpuBackend, EcosystemSimulation, example};
 
 #[test]
@@ -58,4 +59,51 @@ fn every_tree_gets_a_variant_of_its_group_at_its_height() {
     }
     let again = grouped_forest(&trees, &ecosystem, &terrain, Path::new("."), &settings).unwrap();
     assert_eq!(again.forest.instances, forest.instances);
+}
+
+#[test]
+fn young_plants_join_the_forest_at_their_height() {
+    let terrain = example::terrain([60.0, 60.0]).unwrap();
+    let ecosystem = example::ecosystem();
+    let mut sim = EcosystemSimulation::new(CpuBackend::new(example::buffers(&terrain).unwrap()));
+    sim.simulate_year(30).unwrap();
+    let trees = sim.get_tree_instances(&ecosystem).unwrap();
+    let mut settings = GroupSettings {
+        age_bands: 1,
+        vigor_bands: 1,
+        variants: 1,
+        stand_radius: 2.0,
+        max_age: 30,
+        ..GroupSettings::default()
+    };
+    settings.library.quality = 0.3;
+    settings.library.lod.lod.levels = 1;
+    let mut grouped =
+        grouped_forest(&trees, &ecosystem, &terrain, Path::new("."), &settings).unwrap();
+    let saplings = SaplingSettings::default();
+    let plants = instantiate_saplings(&sim.backend.buffers, &ecosystem, 4.0, &saplings);
+    assert!(!plants.is_empty(), "no young plant after 30 years");
+    let growth = SaplingGrowth {
+        saplings,
+        limit: 4.0,
+        variants: 2,
+        seed: 1,
+        library: settings.library,
+    };
+    let mature_groups = grouped.forest.library.len();
+    grouped
+        .add_saplings(&plants, &ecosystem, &terrain, &growth)
+        .unwrap();
+    let forest = &grouped.forest;
+    assert_eq!(forest.instances.len(), trees.len() + plants.len());
+    assert_eq!(forest.library.len(), mature_groups + grouped.sapling_groups);
+    assert!(grouped.sapling_groups <= ecosystem.size() * saplings.height_bands);
+    assert_eq!(forest.specs.len(), forest.library.len());
+    assert_eq!(forest.placement.species.len(), forest.library.len());
+    for (plant, instance) in plants.iter().zip(&forest.instances[trees.len()..]) {
+        let group = usize::from(instance.species);
+        assert!(group >= mature_groups);
+        let variant = &forest.library[group].variants[usize::from(instance.variant)];
+        assert!((instance.scale * variant.height - plant.height).abs() < 1e-3);
+    }
 }

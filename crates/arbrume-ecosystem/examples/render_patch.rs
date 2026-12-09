@@ -1,6 +1,7 @@
 //! Renders a patch of a grown ecosystem: simulates the years on the graphics card, grows
 //! the variants of each group of trees, and draws the trees of the densest square of
-//! `--patch` meters, at full detail and with textures, on their terrain.
+//! `--patch` meters with the young plants under them, at full detail and with textures,
+//! on their terrain.
 //!
 //! ```text
 //! cargo run --release -p arbrume-ecosystem --example render_patch -- \
@@ -12,9 +13,11 @@ use std::path::{Path, PathBuf};
 
 use arbrume_core::mesh::{Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
-use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, grouped_forest};
+use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
+use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
 use arbrume_ecosystem::{
-    Buffers, Climate, EcosystemData, EcosystemError, EcosystemSimulation, ResourceData,
+    Backend, Buffers, Climate, EcosystemData, EcosystemError, EcosystemSimulation, ResourceData,
+    Settings,
 };
 use arbrume_forest::Terrain;
 use arbrume_raster::thumbnail::{ThumbnailOptions, render_thumbnail};
@@ -219,7 +222,20 @@ fn main() -> Result<(), EcosystemError> {
     let trees = sim.get_tree_instances(&ecosystem)?;
     let mut settings = GroupSettings::default();
     settings.library.textures = true;
-    let grouped = grouped_forest(&trees, &ecosystem, &terrain, Path::new("."), &settings)?;
+    let mut grouped = grouped_forest(&trees, &ecosystem, &terrain, Path::new("."), &settings)?;
+    let saplings = SaplingSettings::default();
+    let limit = f64::from(Settings::default().limit);
+    let plants = instantiate_saplings(sim.backend.state()?, &ecosystem, limit, &saplings);
+    let mut library = settings.library;
+    library.lod.lod.levels = 1;
+    let growth = SaplingGrowth {
+        saplings,
+        limit,
+        variants: 2,
+        seed: 1,
+        library,
+    };
+    grouped.add_saplings(&plants, &ecosystem, &terrain, &growth)?;
     let corner = densest(&grouped, &terrain, args.patch);
     println!("patch at {corner:?}, {} meshes", grouped.unique_meshes());
     let mesh = patch_mesh(&grouped, &terrain, corner, args.patch);

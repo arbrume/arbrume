@@ -30,7 +30,7 @@ use arbrume_core::graph::{NodeId, PlantGraph};
 use arbrume_core::species::Species;
 use arbrume_forest::{
     CoupledSettings, Exclusions, Forest, Instance, LibrarySettings, PlaceReport, SpeciesCounts,
-    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, grow_coupled,
+    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, build_library, grow_coupled,
 };
 use arbrume_gen::{GenParams, Generator, plant_seed, preset};
 use rayon::prelude::*;
@@ -38,6 +38,7 @@ use rayon::prelude::*;
 use crate::ecosystem_data::EcosystemData;
 use crate::ecosystem_simulation::{TreeInfo, jitter};
 use crate::error::EcosystemError;
+use crate::saplings::{Sapling, SaplingSettings};
 use crate::stand::{StandOptions, ground_position};
 
 /// How the trees are grouped and their variants grown.
@@ -61,7 +62,7 @@ pub struct GroupSettings {
 
 impl Default for GroupSettings {
     /// Four height bands, two vigor bands, two variants per group, neighbours within
-    /// 6 m, a calibration over 60 cycles, three levels of detail without textures.
+    /// 6 m, a calibration over 120 cycles, three levels of detail without textures.
     fn default() -> Self {
         let mut library = LibrarySettings {
             quality: 1.0,
@@ -73,7 +74,7 @@ impl Default for GroupSettings {
             vigor_bands: 2,
             variants: 2,
             stand_radius: 6.0,
-            max_age: 60,
+            max_age: 120,
             seed: 1,
             library,
         }
@@ -270,6 +271,7 @@ fn representatives(group: &Group, trees: &[TreeInfo], count: usize) -> Vec<usize
 struct Calibrated {
     specs: Vec<VariantSpec>,
     heights: Vec<f32>,
+    curves: Vec<Vec<f32>>,
 }
 
 /// Calibrates the age of every group.
@@ -287,6 +289,7 @@ fn calibrate(
     let mut calibrated = Calibrated {
         specs: Vec::new(),
         heights: Vec::new(),
+        curves: Vec::new(),
     };
     for group in groups {
         let share = group.height / ecosystem.plants[group.species].hmax;
@@ -301,6 +304,7 @@ fn calibrate(
         });
         calibrated.heights.push(height.max(f32::EPSILON));
     }
+    calibrated.curves = curves;
     Ok(calibrated)
 }
 
@@ -428,6 +432,14 @@ pub struct GroupedForest {
     pub groups: Vec<Group>,
     /// Time spent calibrating the ages.
     pub calibration_time: Duration,
+    /// Height curve of the Arbrume species of each ecosystem species, from the
+    /// calibration.
+    pub curves: Vec<Vec<f32>>,
+    /// The Arbrume species of each ecosystem species.
+    pub species: Vec<Species>,
+    /// Groups of young plants added by [`GroupedForest::add_saplings`], after the groups
+    /// of mature trees in the library.
+    pub sapling_groups: usize,
     /// Trees grown in all the stands, variants included.
     pub stand_trees: usize,
 }
@@ -504,7 +516,7 @@ pub fn grouped_forest(
         },
         coupled: None,
         library_time: library_start.elapsed(),
-        specs: calibrated.specs,
+        specs: calibrated.specs.clone(),
         library,
     };
     let mut grouped = GroupedForest {
@@ -512,8 +524,12 @@ pub fn grouped_forest(
         groups,
         calibration_time,
         stand_trees,
+        curves: Vec::new(),
+        species,
+        sapling_groups: 0,
     };
     grouped.forest.instances = place(trees, &group_of, &grouped.forest, terrain);
+    grouped.curves = calibrated.curves;
     Ok(grouped)
 }
 
@@ -542,6 +558,115 @@ fn place(
         }
     };
     trees.iter().zip(group_of).map(instance).collect()
+}
+
+/// How the young plants of [`crate::saplings`] are grown and instanced.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SaplingGrowth {
+    /// The settings the plants were drawn with: their bands of height.
+    pub saplings: SaplingSettings,
+    /// Height at which a sapling becomes a mature tree, in meters (`limit`).
+    pub limit: f64,
+    /// Variants per species and band.
+    pub variants: u16,
+    /// Seed of the variants.
+    pub seed: u64,
+    /// Levels of detail, textures and quality of their meshes.
+    pub library: LibrarySettings,
+}
+
+impl GroupedForest {
+    /// Adds the young plants: one species of the forest per species and band of height,
+    /// whose variants are grown in the open to the calibrated age of the middle of the
+    /// band, and one instance per plant, scaled to its height.
+    ///
+    /// # Errors
+    /// [`EcosystemError::Preset`] when a variant cannot be grown or meshed.
+    pub fn add_saplings(
+        &mut self,
+        saplings: &[Sapling],
+        ecosystem: &EcosystemData,
+        terrain: &Terrain,
+        growth: &SaplingGrowth,
+    ) -> Result<(), EcosystemError> {
+        let bands = growth.saplings.height_bands.max(1);
+        let (low, high) = (growth.saplings.min_height, growth.limit);
+        let mut keys: Vec<(usize, usize)> = saplings
+            .iter()
+            .map(|s| (usize::from(s.species), usize::from(s.band)))
+            .collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let specs: Vec<VariantSpec> = keys
+            .iter()
+            .map(|&(s, band)| {
+                let middle = low + (band as f64 + 0.5) * (high - low) / bands as f64;
+                let (age, _) = age_for_share(&self.curves[s], middle / ecosystem.plants[s].hmax);
+                VariantSpec {
+                    name: format!("{}_young{band}", ecosystem.plants[s].species),
+                    species: self.species[s].clone(),
+                    age,
+                    count: growth.variants.max(1),
+                    seed: plant_seed(growth.seed, (s * bands + band) as u32),
+                }
+            })
+            .collect();
+        let start = Instant::now();
+        let library = build_library(&specs, &growth.library)
+            .map_err(|e| EcosystemError::Preset(e.to_string()))?;
+        let first = self.forest.library.len();
+        let index = |s: &Sapling| {
+            first
+                + keys
+                    .binary_search(&(usize::from(s.species), usize::from(s.band)))
+                    .unwrap_or(0)
+        };
+        let mut counts = vec![0; keys.len()];
+        for plant in saplings {
+            counts[index(plant) - first] += 1;
+        }
+        self.forest.library.extend(library);
+        self.forest.library_time += start.elapsed();
+        let instances: Vec<Instance> = saplings
+            .par_iter()
+            .map(|s| sapling_instance(s, index(s), &self.forest, terrain))
+            .collect();
+        self.forest.instances.extend(instances);
+        self.forest
+            .rules
+            .extend(specs.iter().map(|_| SpeciesRule::default()));
+        let placed = counts.iter().map(|kept| SpeciesCounts {
+            kept: *kept,
+            ..SpeciesCounts::default()
+        });
+        self.forest.placement.species.extend(placed);
+        self.forest.specs.extend(specs);
+        self.sapling_groups = keys.len();
+        Ok(())
+    }
+}
+
+/// The instance of a young plant: a variant of its group by a hash of its position,
+/// turned by another, scaled to its height.
+fn sapling_instance(plant: &Sapling, group: usize, forest: &Forest, terrain: &Terrain) -> Instance {
+    let (cx, cy) = (
+        (plant.position[0] * 100.0) as i32,
+        (plant.position[1] * 100.0) as i32,
+    );
+    let variants = &forest.library[group].variants;
+    let unit = f64::midpoint(jitter(cx, cy, 3), 1.0);
+    let k = ((unit * variants.len() as f64) as usize).min(variants.len() - 1);
+    let half_yaw = jitter(cx, cy, 2) * std::f64::consts::FRAC_PI_2;
+    let [ox, oz] = terrain.origin();
+    let (x, z) = (ox + plant.position[0], oz + plant.position[1]);
+    Instance {
+        position: [x, terrain.height(x, z), z],
+        rotation: [0.0, half_yaw.sin() as f32, 0.0, half_yaw.cos() as f32],
+        scale: plant.height / variants[k].height,
+        species: group as u16,
+        variant: k as u16,
+        tint: [128; 4],
+    }
 }
 
 #[cfg(test)]
