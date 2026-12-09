@@ -199,8 +199,8 @@ mod tests {
         let params = GenParams::new(9, 5).with_quality(0.5);
         assert_eq!(params.mesh.seed, 9);
         assert_eq!(
-            params.mesh.tolerance,
-            MeshOptions::with_quality(0.5).tolerance
+            params.mesh.tolerance.to_bits(),
+            MeshOptions::with_quality(0.5).tolerance.to_bits()
         );
         params.validate().unwrap();
     }

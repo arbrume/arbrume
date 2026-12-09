@@ -103,7 +103,10 @@ mod tests {
             species_with_overrides(text, &overrides("foliage = { length = 0.2 }")).unwrap();
         assert_eq!(dotted, nested);
         assert!((dotted.foliage.length - 0.2).abs() < 1e-6);
-        assert_eq!(dotted.foliage.width_ratio, base.foliage.width_ratio);
+        assert_eq!(
+            dotted.foliage.width_ratio.to_bits(),
+            base.foliage.width_ratio.to_bits()
+        );
         assert_eq!(dotted.growth, base.growth);
     }
 

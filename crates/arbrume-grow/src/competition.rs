@@ -346,8 +346,14 @@ mod tests {
         for d in [0.0, 0.3, 0.75, 1.0] {
             assert!((gravimorphism_factor(Vec3::X * 2.0, d) - d).abs() < 1e-6);
             assert!((gravimorphism_factor(-Vec3::Z, d) - d).abs() < 1e-6);
-            assert_eq!(gravimorphism_factor(Vec3::Y * 0.5, d), 1.0);
-            assert_eq!(gravimorphism_factor(-Vec3::Y, d), 1.0);
+            assert_eq!(
+                gravimorphism_factor(Vec3::Y * 0.5, d).to_bits(),
+                1.0_f32.to_bits()
+            );
+            assert_eq!(
+                gravimorphism_factor(-Vec3::Y, d).to_bits(),
+                1.0_f32.to_bits()
+            );
             let slanted = gravimorphism_factor(Vec3::new(1.0, 1.0, 0.0), d);
             assert!((slanted - f32::midpoint(1.0, d)).abs() < 1e-6);
         }
@@ -383,9 +389,9 @@ mod tests {
     #[test]
     fn horizontal_buds_sense_d_times_the_light_of_vertical_ones() {
         let [vertical, horizontal] = exposures(1.0);
-        assert_eq!(vertical, horizontal);
+        assert_eq!(vertical.to_bits(), horizontal.to_bits());
         let [vertical_d, horizontal_d] = exposures(0.4);
-        assert_eq!(vertical_d, vertical);
+        assert_eq!(vertical_d.to_bits(), vertical.to_bits());
         assert!((horizontal_d - 0.4 * horizontal).abs() < 1e-6);
     }
 }

@@ -607,7 +607,8 @@ mod tests {
         for sides in 3..=16 {
             let unit = circles.of(sides);
             assert_eq!(unit.len(), sides as usize + 1);
-            assert_eq!(unit[0], unit[sides as usize]);
+            let bits = |p: [f32; 2]| p.map(f32::to_bits);
+            assert_eq!(bits(unit[0]), bits(unit[sides as usize]));
             assert!(
                 unit.iter()
                     .all(|[cos, sin]| (cos * cos + sin * sin - 1.0).abs() < 1e-6)
@@ -646,7 +647,7 @@ mod tests {
         let foot = &closed.indices[closed.indices.len() - 3..];
         let [a, b, c] = [0, 1, 2].map(|i| Vec3::from(closed.positions[foot[i] as usize]));
         assert!((b - a).cross(c - a).dot(rings[0].tangent) < 0.0);
-        assert_eq!(closed.colors[0], [1.0; 4]);
+        assert_eq!(closed.colors[0].map(f32::to_bits), [1.0_f32.to_bits(); 4]);
         let tip = closed.colors[open.positions.len() - 1];
         assert!(tip[0] < 0.9 && tip[1] < tip[0]);
         assert_eq!(open.colors.len(), 0);
@@ -685,9 +686,13 @@ mod tests {
         for ring in 0..rings.len() {
             let seam = tube.positions[ring * 7];
             assert!(seam[2].abs() < 1e-6, "seam left the plane of the bend");
-            assert_eq!(tube.uvs[ring * 7][0], 0.0);
+            assert_eq!(tube.uvs[ring * 7][0].abs().to_bits(), 0);
             assert!((tube.uvs[ring * 7 + 6][0] - 2.0).abs() < 1e-6);
-            assert_eq!(tube.positions[ring * 7], tube.positions[ring * 7 + 6]);
+            let bits = |p: [f32; 3]| p.map(f32::to_bits);
+            assert_eq!(
+                bits(tube.positions[ring * 7]),
+                bits(tube.positions[ring * 7 + 6])
+            );
         }
     }
 

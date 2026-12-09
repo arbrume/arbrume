@@ -147,8 +147,10 @@ fn check_bounds(primitive: &gltf::Primitive, positions: &[[f32; 3]]) {
     let max = to_vec(accessor.max().expect("POSITION max"));
     for axis in 0..3 {
         let values = positions.iter().map(|p| p[axis]);
-        assert_eq!(min[axis], values.clone().fold(f32::INFINITY, f32::min));
-        assert_eq!(max[axis], values.fold(f32::NEG_INFINITY, f32::max));
+        let low = values.clone().fold(f32::INFINITY, f32::min);
+        assert_eq!(min[axis].to_bits(), low.to_bits());
+        let high = values.fold(f32::NEG_INFINITY, f32::max);
+        assert_eq!(max[axis].to_bits(), high.to_bits());
     }
 }
 
@@ -157,9 +159,13 @@ fn check_materials(gltf: &gltf::Gltf, mesh: &TreeMesh) {
         let expected = &part.material;
         let pbr = material.pbr_metallic_roughness();
         assert_eq!(material.name(), Some(expected.name.as_str()));
-        assert_eq!(pbr.base_color_factor(), expected.base_color);
-        assert_eq!(pbr.roughness_factor(), expected.roughness);
-        assert_eq!(pbr.metallic_factor(), 0.0);
+        let bits = |color: [f32; 4]| color.map(f32::to_bits);
+        assert_eq!(bits(pbr.base_color_factor()), bits(expected.base_color));
+        assert_eq!(
+            pbr.roughness_factor().to_bits(),
+            expected.roughness.to_bits()
+        );
+        assert_eq!(pbr.metallic_factor().abs().to_bits(), 0);
         assert_eq!(material.double_sided(), expected.double_sided);
         assert_eq!(material.alpha_cutoff(), expected.alpha_cutoff);
         let mode = if expected.alpha_cutoff.is_some() {
@@ -361,7 +367,7 @@ fn roughness_texture_is_the_metallic_roughness_texture_and_images_are_shared() {
     let material = gltf.materials().nth(1).unwrap();
     let pbr = material.pbr_metallic_roughness();
     assert!(pbr.metallic_roughness_texture().is_some());
-    assert_eq!(pbr.metallic_factor(), 0.0);
+    assert_eq!(pbr.metallic_factor().abs().to_bits(), 0);
     assert!(material.normal_texture().is_some());
 }
 
