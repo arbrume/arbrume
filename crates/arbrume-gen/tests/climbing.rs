@@ -191,7 +191,8 @@ fn climber_files_round_trip_and_export_cleanly() {
         let text = species.to_toml_string().unwrap();
         assert_eq!(Species::from_toml_str(&text).unwrap(), species, "{name}");
         assert_eq!(
-            species.variation.weight, 0.0,
+            species.variation.weight.abs().to_bits(),
+            0,
             "{name} is not drawn at random"
         );
         let params = GenParams::new(2, 7).with_surroundings(Arc::new(around(wall())));

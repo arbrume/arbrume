@@ -583,7 +583,7 @@ fn lower_quality_keeps_every_axis_under_its_leaves() {
     let species = Species::default();
     let full = mesh_counts(&graph, &species, &MeshOptions::default()).unwrap();
     let coarse = MeshOptions::with_quality(0.2);
-    assert_eq!(coarse.min_radius, 0.0);
+    assert_eq!(coarse.min_radius.abs().to_bits(), 0);
     let counts = mesh_counts(&graph, &species, &coarse).unwrap();
     assert!(counts.bark_triangles < full.bark_triangles);
     let mesh = checked(&graph, &species, &coarse);

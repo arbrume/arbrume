@@ -194,7 +194,7 @@ fn a_coarser_species_casts_its_own_pyramid_into_a_finer_grid() {
     assert!((grid.shadow(cell) - 0.3).abs() < 1e-6);
     let below = cell - glam::IVec3::Y * 8;
     assert!((grid.shadow(below) - 0.3 / 16.0).abs() < 1e-6);
-    assert_eq!(grid.shadow(below - glam::IVec3::Y), 0.0);
+    assert_eq!(grid.shadow(below - glam::IVec3::Y).abs().to_bits(), 0);
     grid.set_coefficients(&fine);
     assert_eq!(grid.params(), &fine);
     grid.set_coefficients(&coarse);

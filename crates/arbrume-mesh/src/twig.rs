@@ -404,8 +404,15 @@ mod tests {
         );
         assert_ne!(set.variants[0].uvs, set.variants[1].uvs);
         assert_eq!(set.instance_counts(), (8 + 3, 24 + 3));
-        assert_eq!(set.variants[0].tints, vec![[1.0; 3]; 11]);
-        assert_eq!(set.base_color, Species::default().foliage.color);
+        let bits = |color: [f32; 3]| color.map(f32::to_bits);
+        assert!(
+            set.variants[0]
+                .tints
+                .iter()
+                .all(|&t| bits(t) == bits([1.0; 3]))
+        );
+        assert_eq!(set.variants[0].tints.len(), 11);
+        assert_eq!(bits(set.base_color), bits(Species::default().foliage.color));
     }
 
     #[test]
@@ -485,7 +492,10 @@ texture_variants = 3
         )
         .unwrap();
         let set = TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 1, 1.0);
-        assert_eq!(set.base_color, [0.2, 0.3, 0.05]);
+        assert_eq!(
+            set.base_color.map(f32::to_bits),
+            [0.2_f32, 0.3, 0.05].map(f32::to_bits)
+        );
         let stem = set.variants[0].tints[0];
         assert!((stem[0] - 1.0).abs() < 1e-6 && (stem[1] - 1.0 / 3.0).abs() < 1e-6);
     }

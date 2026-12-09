@@ -272,7 +272,7 @@ mod tests {
         let guides: Guides = serde_json::from_str(text).unwrap();
         guides.validate().unwrap();
         assert_eq!(guides.strokes[0].points, vec![Vec3::new(1.0, 2.0, 3.0)]);
-        assert_eq!(guides.strokes[0].density, 1.0);
+        assert_eq!(guides.strokes[0].density.to_bits(), 1.0_f32.to_bits());
         assert_eq!(guides.strokes[1].kind, StrokeKind::Limb);
         assert_eq!(guides.strokes[1].cycle, 4);
         assert_eq!(guides.freeze_at(3), None);

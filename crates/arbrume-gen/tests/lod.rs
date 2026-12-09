@@ -179,7 +179,7 @@ fn check_wind(name: &str, mesh: &TreeMesh, graph: &PlantGraph) {
                 "{name}: above own level"
             );
             if part.kind == PartKind::Bark {
-                assert_eq!(wind[5], 0.0, "{name}: bark flutters");
+                assert_eq!(wind[5].abs().to_bits(), 0, "{name}: bark flutters");
             }
         }
     }

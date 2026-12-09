@@ -96,8 +96,8 @@ fn varied_individuals_share_the_textures_of_their_species() {
         leaf(&meshes[1]).base_color_texture
     );
     assert_ne!(
-        leaf(&meshes[0]).base_color,
-        leaf(&meshes[1]).base_color,
+        leaf(&meshes[0]).base_color.map(f32::to_bits),
+        leaf(&meshes[1]).base_color.map(f32::to_bits),
         "own colours"
     );
     let atlas = cache.get(&species).unwrap().atlas.unwrap();

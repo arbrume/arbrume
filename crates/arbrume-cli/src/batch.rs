@@ -1159,7 +1159,7 @@ mod tests {
 
     #[test]
     fn lod_quality_halves() {
-        assert_eq!(lod_quality(1.0, 0), 1.0);
-        assert_eq!(lod_quality(0.8, 2), 0.2);
+        assert_eq!(lod_quality(1.0, 0).to_bits(), 1.0_f32.to_bits());
+        assert_eq!(lod_quality(0.8, 2).to_bits(), 0.2_f32.to_bits());
     }
 }
