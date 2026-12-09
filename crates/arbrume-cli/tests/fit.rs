@@ -131,3 +131,65 @@ fn fit_writes_species_and_report_and_resumes() {
     let species = path(dir.path(), "one.toml");
     ok(&["info", &species]);
 }
+
+/// Writes a white triangle on black, a conifer seen from the side, as a PNG mask.
+fn conifer_mask(path: &Path) {
+    let (width, height) = (60_u32, 90_u32);
+    let mut pixels = Vec::new();
+    for y in 0..height {
+        for x in 0..width {
+            let half = (y * width / height / 2).max(1);
+            let inside = x.abs_diff(width / 2) <= half;
+            pixels.extend(if inside { [255; 4] } else { [0, 0, 0, 255] });
+        }
+    }
+    let image = arbrume_raster::Image {
+        width,
+        height,
+        pixels,
+    };
+    image.write_png(path).unwrap();
+}
+
+#[test]
+fn fit_image_screens_fits_and_writes_its_outputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let mask = path(dir.path(), "mask.png");
+    conifer_mask(Path::new(&mask));
+    let (out, report) = (path(dir.path(), "f.toml"), path(dir.path(), "r.json"));
+    let sheet = path(dir.path(), "s.png");
+    let output = ok(&[
+        "fit-image",
+        "--mask",
+        &mask,
+        "--from",
+        "spruce_like,sapling,shrub",
+        "--top",
+        "1",
+        "--mask-kind",
+        "outline",
+        "--budget",
+        "30",
+        "--seeds",
+        "2",
+        "--holdout",
+        "2",
+        "--out",
+        &out,
+        "--report",
+        &report,
+        "--sheet",
+        &sheet,
+    ]);
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.starts_with("screened spruce_like"), "{text}");
+    assert!(fs::read_to_string(&out).unwrap().contains("(fitted)"));
+    ok(&["info", &out]);
+    let report: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&report).unwrap()).unwrap();
+    assert_eq!(report["ranking"].as_array().unwrap().len(), 3);
+    assert_eq!(report["best"]["base"], "spruce_like");
+    assert!(fs::metadata(&sheet).unwrap().len() > 0);
+    let missing = run(&["fit-image", "--mask", "nothing.png"]);
+    assert_eq!(missing.status.code(), Some(2));
+}

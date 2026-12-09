@@ -26,6 +26,7 @@ cli
 forest
 annotations
 fitting
+image-fitting
 python
 blender
 research

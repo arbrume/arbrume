@@ -11,7 +11,8 @@
 //!   table;
 //! * `metrics`: the `ICTree` features of skeletons, summarised per species;
 //! * `fit`: fit species parameters to a target skeleton; `distance`: compare two
-//!   skeletons;
+//!   skeletons; `fit-image`: fit a species, chosen among several, to the mask of a
+//!   plant in an image;
 //! * `forest`: place a forest of a config file over a terrain and write its variant
 //!   library, an instanced file and instance tables;
 //! * `pack`: author, validate, build, install and list species packs; their species
@@ -28,6 +29,7 @@ mod bench;
 mod config;
 mod error;
 mod fit_cmd;
+mod fit_image_cmd;
 mod forest_cmd;
 mod lods;
 mod metrics_cmd;
@@ -78,6 +80,8 @@ enum Command {
     Metrics(metrics_cmd::MetricsArgs),
     /// Fit the parameters of a species to a target skeleton.
     Fit(Box<fit_cmd::FitArgs>),
+    /// Fit a species to the mask of a plant in an image.
+    FitImage(Box<fit_image_cmd::FitImageArgs>),
     /// Distance between two tree skeletons.
     Distance(fit_cmd::DistanceCmdArgs),
     /// Species packs: author, validate, build, install, list.
@@ -121,6 +125,7 @@ fn run(cli: Cli) -> Result<(), CliError> {
         Command::Bench(args) => bench::run(&args),
         Command::Metrics(args) => metrics_cmd::run(&args),
         Command::Fit(args) => fit_cmd::run_fit(&args),
+        Command::FitImage(args) => fit_image_cmd::run(&args),
         Command::Distance(args) => fit_cmd::run_distance(&args),
         Command::Pack(command) => pack_cmd::run(&command),
         Command::Sheet(args) => sheet::run(&args),

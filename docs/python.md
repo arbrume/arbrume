@@ -377,6 +377,23 @@ tree = arbrume.generate(result["toml"], seed=1, age=result["age"], scale=result[
 arbrume.distance("scan.csv", tree, up="z", min_radius=0.02)["total"]
 ```
 
+## Fitting to an image
+
+`arbrume.fit_image(mask, species=None, **settings)` fits a species to the mask of one
+plant in a photograph: it screens `species` (every preset but the rooted copies by
+default, or a preset name, a species file, TOML text or a list of them), fits the `top`
+closest and returns the best: `toml`, `species` (its base), `age`, `scale`, `leaves`,
+`factors`, `report`, `ranking`, `fits` and `sheet` (PNG bytes to check the fit by eye).
+`mask` is a path to a PNG or a 2D array of coverages, with an optional `wood` array.
+Settings and method are those of `arbrume fit-image`
+([Fitting to an image](image-fitting.md)); the call runs without the GIL and gives the
+same result whatever `threads`.
+
+```python
+result = arbrume.fit_image("oak_mask.png", height=14.0)
+tree = arbrume.generate(result["toml"], seed=1, age=result["age"], scale=result["scale"])
+```
+
 ## Species packs
 
 Species of packs ([Species packs](packs.md)) are named `"pack_id/name"`, which

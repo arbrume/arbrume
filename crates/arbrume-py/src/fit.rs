@@ -52,12 +52,12 @@ fn skeleton(value: &Bound<'_, PyAny>, up: Up) -> PyResult<TreeSkeleton> {
     TreeSkeleton::read(&path, up).map_err(|e| value_error(&e))
 }
 
-fn value_error(error: &FitError) -> PyErr {
+pub(crate) fn value_error(error: &FitError) -> PyErr {
     PyValueError::new_err(error.to_string())
 }
 
 /// The TOML text and label of a base species: a preset name, a path or TOML text.
-fn base_species(species: &Bound<'_, PyAny>) -> PyResult<(String, String)> {
+pub(crate) fn base_species(species: &Bound<'_, PyAny>) -> PyResult<(String, String)> {
     if let Ok(text) = species.cast::<PyString>() {
         let text = text.to_cow()?;
         if let Some(preset) = arbrume_gen::preset_toml(&text) {
@@ -80,7 +80,10 @@ fn base_species(species: &Bound<'_, PyAny>) -> PyResult<(String, String)> {
 }
 
 /// A JSON value as a Python object.
-fn to_python<'py>(py: Python<'py>, value: &serde_json::Value) -> PyResult<Bound<'py, PyAny>> {
+pub(crate) fn to_python<'py>(
+    py: Python<'py>,
+    value: &serde_json::Value,
+) -> PyResult<Bound<'py, PyAny>> {
     let text = serde_json::to_string(value).map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
     py.import("json")?.call_method1("loads", (text,))
 }
