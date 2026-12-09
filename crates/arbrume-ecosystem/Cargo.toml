@@ -29,8 +29,14 @@ wgpu = { version = "31.0", optional = true, default-features = false, features =
 pollster = { version = "1.0", optional = true }
 
 [dev-dependencies]
+arbrume-raster.workspace = true
+glam = "0.34.3"
 tempfile = "3"
 
 [[example]]
 name = "bench"
+required-features = ["gpu"]
+
+[[example]]
+name = "render_patch"
 required-features = ["gpu"]

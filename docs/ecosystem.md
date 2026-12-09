@@ -133,6 +133,51 @@ East is to the right of the heightmap and north to its top.
 A tree stands at the center of its cell, moved by up to one meter and turned by a fixed
 hash of the cell, so that the grid does not show.
 
+## Arbrume trees for the simulated trees
+
+With `--grow` (`variants::grouped_forest` in Rust), the mature trees become Arbrume trees
+shaped by the stand they grew in, and `arbrume ecosystem` also writes the files of
+[`arbrume forest`](forest.md): one `.glb` per variant, `forest_instanced.glb` with every
+tree as an instance of its variant at each level of detail, the instance tables
+`forest_instances.csv` and `.bin`, and the manifest `forest.json`.
+
+```sh
+arbrume ecosystem --species fixSun_v18.json --lips Lips --env Pyrennees_2km --years 700 \
+    --grow --variants 2 --model Fir=spruce_like --model Beech=forest_grown_broadleaf ... \
+    --out out/pyrenees
+```
+
+1. **Groups.** The trees of each species are cut into `--age-bands` bands of height and
+   `--vigor-bands` bands of carbon pool, at the quantiles of that species, so that the
+   bands hold as many trees each. A group is a species, a height band and a vigor band.
+2. **Age.** The `model` of an ecosystem species (or `--model KEY=SPECIES`) names its
+   Arbrume preset or species file. It is grown once, and a group's variants are grown to
+   the cycle at which the Arbrume tree reaches the share of its final height that the
+   group's median tree reaches of `hmax`.
+3. **Stand.** Each variant is a real tree of the group, the one closest to the median
+   height, grown with [`grow_coupled`](forest.md) together with the mature trees that
+   surround it in the simulation within `--stand-radius` meters, at their positions and
+   heights. Its crown takes the room its actual neighbours leave it; this is how the
+   distance to the neighbours sets the crown (the upstream paper does it with a crown
+   radius from the mean distance to the neighbours).
+4. **Instances.** Every tree takes a variant of its group, by a hash of its cell, scaled
+   to its own height.
+
+The number of meshes is bounded by `species x age bands x vigor bands x variants`,
+whatever the size of the landscape. On the three upstream scenes, with five species and
+the defaults (4 height bands, 2 vigor bands) and 2 variants per group:
+
+| Scene | Mature trees | Groups | Meshes | Trees grown in stands | Grouping and calibration | Growing | Writing the files | `forest_instanced.glb` |
+|---|---|---|---|---|---|---|---|---|
+| 2 km | 0.30 M | 39 | 76 | 1 245 | 0.16 s | 0.67 s | 1.8 s | 443 MB |
+| 4 km | 1.36 M | 39 | 77 | 1 408 | 0.47 s | 0.72 s | 5.1 s | 619 MB |
+| 8 km | 5.03 M | 40 | 80 | 1 276 | 1.5 s | 2.5 s | 17 s | 1.26 GB |
+
+Growing costs the same at every size, since it grows a sample of stands; the instanced
+file grows with the number of trees, one transform per tree and level of detail. The
+small trees under 4 m, which the simulation keeps as mean trees per cell, are not
+instanced yet (section 7.2 of the paper).
+
 ## Backends and equivalence
 
 Both backends work on `Buffers`, which holds every grid in the layout of the upstream

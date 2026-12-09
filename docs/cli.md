@@ -399,7 +399,14 @@ processor, and writes the mature trees as a table and as instance tables
 | `--years N` | 100 | years to simulate |
 | `--backend auto\|gpu\|cpu` | `auto` | the graphics card when there is one, else the processor |
 | `--min-height M` | 0 | leave out trees under this height |
-| `--variants N` | 1 | variants per species to spread the instances over |
+| `--variants N` | 1 | variants per species to spread the instances over; with `--grow`, per group |
+| `--grow` | off | grow Arbrume variants for groups of similar trees in their real stands and write the forest files ([Ecosystems](ecosystem.md#arbrume-trees-for-the-simulated-trees)) |
+| `--model KEY=SPECIES` | the preset's `model` | with `--grow`: the Arbrume preset or species file of the ecosystem species `KEY` |
+| `--age-bands N` | 4 | with `--grow`: bands of height per species |
+| `--vigor-bands N` | 2 | with `--grow`: bands of carbon pool per species |
+| `--stand-radius M` | 6 | with `--grow`: neighbours within this distance grow with a variant |
+| `--quality Q` | 1 | with `--grow`: mesh quality of level 0 |
+| `--lods N` | 3 | with `--grow`: levels of detail per variant |
 | `--out DIR` | required | output directory, created if missing |
 
 One of `--env`, `--heightmap` and `--hills` gives the terrain. It prints the device, the
