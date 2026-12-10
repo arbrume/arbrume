@@ -191,8 +191,10 @@ broadleaf crown at 150 to 400 m kept 40 % of its pixels (the reduced levels them
 their area). The viewer builds coverage-preserving mipmaps (Castaño 2010), each level's
 alpha scaled so that the share of texels above the cutoff stays that of level 0; the
 crowns then cover 0.8 to 1.3 times the reference. Engines have such an option at import
-(Unity's "mip maps preserve coverage"). The impostor frames are scaled by a variant that
-keeps their mean coverage under bilinear magnification. Alpha to coverage, with the
+(Unity's "mip maps preserve coverage"). The impostor frames dither their coverage instead,
+and so do the mipmaps of their atlas: their texels mix leaves and bark, and scaling the
+alpha would keep the bark. The viewer also refills the colour of transparent texels, which
+the browser's canvas returns black, so that bilinear filtering does not darken the edges. Alpha to coverage, with the
 cutoff 0.5 as the reference, lowered the coverage by another quarter and is not used.
 
 On the 300 m tile at (1200, 60) of the Pyrenees 2 km run (10 188 mature trees, 70 342

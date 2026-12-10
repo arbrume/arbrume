@@ -215,7 +215,7 @@ fn store(target: &mut RenderTarget, (px, py): (u32, u32), acc: &Accumulator, sam
     target.color[i] = (acc.color / samples).to_array();
     if acc.covered > 0 {
         target.albedo[i] = (acc.albedo / acc.covered as f32).to_array();
-        target.normal[i] = acc.normal.normalize_or_zero().to_array();
+        target.normal[i] = (acc.normal / acc.covered as f32).to_array();
         target.depth[i] = acc.depth;
         target.coverage[i] = acc.covered as f32 / samples;
     }

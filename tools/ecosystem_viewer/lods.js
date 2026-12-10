@@ -29,6 +29,31 @@ function pixelsOf(image) {
   return g.getImageData(0, 0, image.width, image.height);
 }
 
+// Gives the empty texels of `level` the mean colour of their filled neighbours, `passes`
+// times outwards: a 2D canvas returns them black (it premultiplies alpha), which would
+// darken the edges of alpha-tested texels under bilinear filtering.
+function fillEmpty(level, passes = 4) {
+  const { width: w, height: h, data } = level;
+  let filled = Uint8Array.from({ length: w * h }, (_, i) => (data[4 * i + 3] > 0 ? 1 : 0));
+  for (let pass = 0; pass < passes; pass++) {
+    const next = filled.slice();
+    for (let i = 0; i < w * h; i++) {
+      if (filled[i]) continue;
+      const x = i % w, y = (i - x) / w, sum = [0, 0, 0, 0];
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || !filled[j]) continue;
+        for (let c = 0; c < 3; c++) sum[c] += data[4 * j + c];
+        sum[3]++;
+      }
+      if (sum[3] === 0) continue;
+      for (let c = 0; c < 3; c++) data[4 * i + c] = Math.round(sum[c] / sum[3]);
+      next[i] = 1;
+    }
+    filled = next;
+  }
+}
+
 const LINEAR = Float32Array.from({ length: 256 }, (_, c) => (c / 255) ** 2.2);
 const toLinear = (c) => LINEAR[c];
 const toCode = (l) => Math.round(255 * Math.min(1, l) ** (1 / 2.2));
@@ -80,18 +105,32 @@ function keepCoverage(level, cutoff, target) {
   for (let i = 3; i < level.data.length; i += 4) level.data[i] = Math.min(255, Math.round(level.data[i] * hi));
 }
 
+// Makes each alpha of `level` 255 with probability alpha / 255 and 0 otherwise, by a
+// threshold of interleaved gradient noise: unlike scaling, it keeps the alpha-weighted
+// colour, as the impostor bake does for its frames.
+function ditherAlpha(level) {
+  for (let i = 0; i < level.width * level.height; i++) {
+    const x = i % level.width, y = (i - x) / level.width;
+    const noise = (52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1)) % 1;
+    level.data[4 * i + 3] = level.data[4 * i + 3] / 255 > noise ? 255 : 0;
+  }
+}
+
 // Gives the base colour texture of an alpha-masked material a mipmap chain whose alpha
 // keeps the coverage of the full-size image, so a far crown does not thin out or fill in.
-// Levels halve aligned blocks, so the frames of an impostor atlas stay apart.
-export function preserveCoverage(material) {
+// Levels halve aligned blocks, so the frames of an impostor atlas stay apart. `dither`
+// (for impostors, whose texels mix leaves and bark) dithers each level instead.
+export function preserveCoverage(material, dither = false) {
   const map = material.map;
   if (!material.alphaTest || !map || !map.image || done.has(map)) return;
   done.add(map);
   const levels = [pixelsOf(map.image)];
+  fillEmpty(levels[0]);
   const target = coverageAt(histogram(levels[0]), levels[0].width * levels[0].height, material.alphaTest, 1);
   while (levels.at(-1).width > 1 || levels.at(-1).height > 1) {
     const next = half(levels.at(-1));
-    keepCoverage(next, material.alphaTest, target);
+    if (dither) ditherAlpha(next);
+    else keepCoverage(next, material.alphaTest, target);
     levels.push(next);
   }
   map.mipmaps = levels;
@@ -106,6 +145,7 @@ uniform float frames;
 varying vec3 frameA, frameB, frameC;
 varying vec3 weights;
 varying vec2 uvA, uvB, uvC;
+varying vec2 shiftA, shiftB, shiftC;
 varying mat3 rotation;
 
 vec2 gridPoint(vec3 d) {
@@ -120,12 +160,16 @@ vec3 direction(vec2 g) {
   return normalize(vec3(x, max(1.0 - abs(x) - abs(z), 0.0), z));
 }
 
-vec2 frameUv(vec2 cell, vec3 p, vec3 view) {
+// Where the view ray through p meets the plane of frame cell, in units of the
+// radius; shift moves it to a surface at height h (in radii) above that plane.
+vec2 frameUv(vec2 cell, vec3 p, vec3 view, out vec2 shift) {
   vec3 d = direction(2.0 * cell / (frames - 1.0) - 1.0);
   vec3 right = cross(vec3(0.0, 1.0, 0.0), d);
   right = dot(right, right) < 1e-8 ? cross(vec3(0.0, 0.0, -1.0), d) : normalize(right);
   vec3 up = cross(d, right);
-  vec3 q = p - view * (dot(p, d) / max(dot(view, d), 0.05));
+  float facing = max(dot(view, d), 0.05);
+  vec3 q = p - view * (dot(p, d) / facing);
+  shift = vec2(dot(view, right), dot(view, up)) / facing;
   return vec2(dot(q, right), dot(q, up)) / radius;
 }
 
@@ -151,9 +195,9 @@ void main() {
     frameA = vec3(base + 1.0, 0.0); frameB = vec3(base + vec2(0.0, 1.0), 0.0); frameC = vec3(base + vec2(1.0, 0.0), 0.0);
     weights = vec3(f.x + f.y - 1.0, 1.0 - f.x, 1.0 - f.y);
   }
-  uvA = frameUv(frameA.xy, local, view);
-  uvB = frameUv(frameB.xy, local, view);
-  uvC = frameUv(frameC.xy, local, view);
+  uvA = frameUv(frameA.xy, local, view, shiftA);
+  uvB = frameUv(frameB.xy, local, view, shiftB);
+  uvC = frameUv(frameC.xy, local, view, shiftC);
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }`;
 
@@ -168,6 +212,7 @@ uniform float unlit;
 varying vec3 frameA, frameB, frameC;
 varying vec3 weights;
 varying vec2 uvA, uvB, uvC;
+varying vec2 shiftA, shiftB, shiftC;
 varying mat3 rotation;
 
 vec2 atlasUv(vec3 frame, vec2 uv) {
@@ -175,8 +220,15 @@ vec2 atlasUv(vec3 frame, vec2 uv) {
   return (frame.xy + inFrame) / frames;
 }
 
+// One parallax step (Brucks 2018): the frame point under the view ray at the height
+// stored in the normal alpha.
+vec2 parallaxUv(vec3 frame, vec2 uv, vec2 shift) {
+  float height = texture2D(normals, atlasUv(frame, uv)).a * 2.0 - 1.0;
+  return atlasUv(frame, uv + height * shift);
+}
+
 void main() {
-  vec2 a = atlasUv(frameA, uvA), b = atlasUv(frameB, uvB), c = atlasUv(frameC, uvC);
+  vec2 a = parallaxUv(frameA, uvA, shiftA), b = parallaxUv(frameB, uvB, shiftB), c = parallaxUv(frameC, uvC, shiftC);
   vec4 ca = texture2D(albedo, a), cb = texture2D(albedo, b), cc = texture2D(albedo, c);
   vec3 kept = weights * step(vec3(cutoff), vec3(ca.a, cb.a, cc.a));
   float covered = kept.x + kept.y + kept.z;
@@ -185,7 +237,7 @@ void main() {
   kept /= covered;
   vec3 color = ca.rgb * kept.x + cb.rgb * kept.y + cc.rgb * kept.z;
   vec3 n = texture2D(normals, a).xyz * kept.x + texture2D(normals, b).xyz * kept.y + texture2D(normals, c).xyz * kept.z;
-  n = normalize(rotation * (n * 2.0 - 1.0));
+  n = rotation * (n * 2.0 - 1.0);
   vec3 irradiance = mix(groundColor, skyColor, 0.5 * n.y + 0.5) + sunColor * max(dot(n, sunDirection), 0.0);
   gl_FragColor = vec4(color * tint * mix(irradiance * RECIPROCAL_PI, vec3(1.0), unlit), 1.0);
   #include <colorspace_fragment>
@@ -233,7 +285,7 @@ export function drawable(lod) {
   if (lod.extras.lod_kind === 'impostor') {
     const fallback = lod.parts[0].material;
     const layout = lod.extras.impostor;
-    preserveCoverage(fallback);
+    preserveCoverage(fallback, true);
     fallback.map.minFilter = THREE.NearestMipmapLinearFilter;
     return [{ geometry: impostorQuad(), material: impostorMaterial(fallback, layout, LIGHTS), impostor: true }];
   }

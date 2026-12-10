@@ -219,7 +219,7 @@ impl Images {
                 let at = ((tile.y + y) * self.side + tile.x + x) as usize;
                 let c = target.color[source];
                 self.color[at] = [c[0] / alpha, c[1] / alpha, c[2] / alpha, alpha];
-                let n = Vec3::from(target.normal[source]);
+                let n = Vec3::from(target.normal[source]).normalize_or_zero();
                 let local = Vec3::new(n.dot(plane.right), n.dot(plane.up), n.dot(plane.normal));
                 let height = distance - (scene.camera.near + target.depth[source] * depth_span);
                 let depth = 0.5 + 0.5 * (height / range).clamp(-1.0, 1.0);

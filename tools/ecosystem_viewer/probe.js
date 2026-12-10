@@ -33,7 +33,7 @@ function sceneOf(parts, lit = false) {
   }
   for (const p of parts) {
     let material = p.material;
-    if (window.unlit && material.uniforms) material.uniforms.unlit.value = 1;
+    if (material.uniforms) material.uniforms.unlit.value = window.unlit ? 1 : 0;
     else if (window.unlit) material = new THREE.MeshBasicMaterial({ map: material.map, color: material.color, vertexColors: material.vertexColors, alphaTest: material.alphaTest, side: material.side });
     const mesh = new THREE.InstancedMesh(p.geometry, material, 1);
     mesh.setMatrixAt(0, new THREE.Matrix4());
@@ -95,7 +95,8 @@ async function measure(file, distance, elevation = 10) {
   maps.forEach((map) => { map.minFilter = THREE.LinearFilter; map.needsUpdate = true; });
   const coverage2c = lods[0].parts.map((p) => p.material.alphaToCoverage);
   lods[0].parts.forEach((p) => { p.material.alphaToCoverage = false; p.material.needsUpdate = true; });
-  const reference = coverage(sceneOf(lods[0].parts), box, distance, elevation, FRAME * REFERENCE) / REFERENCE ** 2;
+  const reference = coverage(sceneOf(lods[0].parts, true), box, distance, elevation, FRAME * REFERENCE) / REFERENCE ** 2;
+  const referenceColor = lastColor;
   maps.forEach((map, k) => { map.minFilter = filters[k]; map.needsUpdate = true; });
   lods[0].parts.forEach((p, k) => { p.material.alphaToCoverage = coverage2c[k]; p.material.needsUpdate = true; });
   const levels = [];
@@ -104,7 +105,7 @@ async function measure(file, distance, elevation = 10) {
     levels.push(coverage(sceneOf(lod.parts, true), box, distance, elevation, FRAME) / reference);
     colors.push(lastColor);
   }
-  return { reference, levels, colors };
+  return { reference, referenceColor, levels, colors };
 }
 
 window.probe = { measure };

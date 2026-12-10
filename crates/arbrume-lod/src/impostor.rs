@@ -18,6 +18,16 @@
 //! (`x, y, z` mapped from `[-1, 1]` to `[0, 255]`) and in alpha the height of the surface
 //! above the plane of the frame through `c`, `0.5 + 0.5 h / r`.
 //!
+//! Coverage is dithered: a texel is opaque where its coverage exceeds a threshold drawn
+//! from interleaved gradient noise, else empty. Each texel then passes the alpha test
+//! with probability equal to its coverage, whatever its colour, so the alpha-weighted
+//! colour of the frame is kept; scaling alpha before a threshold would keep the most
+//! covered texels, the solid limbs of a conifer rather than its sparse needles (van
+//! Antwerpen et al. 2026 dither the opacity of far foliage for the same reason). The
+//! normal is the mean of the unit normals of the covered samples, not renormalized: its
+//! length measures their spread, and the hemisphere lighting of a renderer, linear in the
+//! normal, stays exact for the texel (Zhou et al. 2025 make the same point for aggregates).
+//!
 //! A renderer that knows the layout draws a camera-facing quad of side `2 r` at `c` and
 //! blends the three frames nearest to the view direction. A glTF reader that does not
 //! still gets a usable level: the part is one vertical quad facing `+Z` textured with the
@@ -29,12 +39,6 @@ use arbrume_core::mesh::{Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
 use arbrume_raster::camera::{Camera, Projection};
 use arbrume_raster::{Background, Lighting, Renderer, Scene};
 use glam::{Vec2, Vec3};
-
-/// Steps of the search of the alpha scale of a frame.
-const SCALE_STEPS: usize = 24;
-
-/// Largest alpha scale of a frame.
-const MAX_SCALE: f32 = 64.0;
 
 /// Controls of [`bake_impostor`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -182,67 +186,26 @@ fn bake_frame(
             ];
         }
     }
-    keep_coverage(images, (column, row), side, options.alpha_cutoff);
+    dither_coverage(images, (column, row), side);
 }
 
-/// Scales the alpha of frame `(i, j)` so that, drawn magnified with bilinear filtering
-/// and alpha-tested at `cutoff`, it covers its mean alpha: thin needles, single texels
-/// of low alpha, would otherwise fall under the cutoff (after Castaño 2010).
-fn keep_coverage(images: &mut Images, (i, j): (u32, u32), s: u32, cutoff: f32) {
+/// Threshold in `[0, 1)` of texel `(x, y)` of a frame: interleaved gradient noise
+/// (Jimenez 2014), which spreads the opaque texels of a uniform coverage evenly.
+fn threshold(x: u32, y: u32) -> f32 {
+    let v = 0.067_110_56 * x as f32 + 0.005_837_15 * y as f32;
+    (52.982_918 * v.fract()).fract()
+}
+
+/// Replaces the coverage of each texel of frame `(i, j)` (of `s` by `s` texels) by 1
+/// where it exceeds the texel's [`threshold`], 0 elsewhere.
+fn dither_coverage(images: &mut Images, (i, j): (u32, u32), s: u32) {
     let side = images.side;
-    let at = |x: u32, y: u32| ((j * s + y) * side + i * s + x) as usize;
-    let alphas: Vec<f32> = (0..s)
-        .flat_map(|y| (0..s).map(move |x| (x, y)))
-        .map(|(x, y)| images.color[at(x, y)][3])
-        .collect();
-    let mean = alphas.iter().sum::<f32>() / alphas.len() as f32;
-    if mean <= 0.0 {
-        return;
-    }
-    let (mut low, mut high) = (0.0, MAX_SCALE);
-    for _ in 0..SCALE_STEPS {
-        let middle = f32::midpoint(low, high);
-        if filtered_coverage(&alphas, s, middle, cutoff) < mean {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
     for y in 0..s {
         for x in 0..s {
-            let texel = &mut images.color[at(x, y)][3];
-            *texel = (*texel * high).min(1.0);
+            let texel = &mut images.color[((j * s + y) * side + i * s + x) as usize][3];
+            *texel = if *texel > threshold(x, y) { 1.0 } else { 0.0 };
         }
     }
-}
-
-/// Share of the area of a frame of `s` by `s` alphas, each scaled by `scale` and capped
-/// at 1, where their bilinear interpolation reaches `cutoff`, sampled at four points
-/// per texel.
-fn filtered_coverage(alphas: &[f32], s: u32, scale: f32, cutoff: f32) -> f32 {
-    let n = i64::from(s);
-    let alpha = |x: i64, y: i64| {
-        if x < 0 || y < 0 || x >= n || y >= n {
-            0.0
-        } else {
-            (alphas[(y * n + x) as usize] * scale).min(1.0)
-        }
-    };
-    let mut passing = 0_u32;
-    for y in 0..n {
-        for x in 0..n {
-            for (left, up) in [(true, true), (false, true), (true, false), (false, false)] {
-                let (ox, fx) = if left { (x - 1, 0.75) } else { (x, 0.25) };
-                let (oy, fy) = if up { (y - 1, 0.75) } else { (y, 0.25) };
-                let top = alpha(ox, oy) * (1.0 - fx) + alpha(ox + 1, oy) * fx;
-                let bottom = alpha(ox, oy + 1) * (1.0 - fx) + alpha(ox + 1, oy + 1) * fx;
-                if top * (1.0 - fy) + bottom * fy >= cutoff {
-                    passing += 1;
-                }
-            }
-        }
-    }
-    passing as f32 / (4 * s * s) as f32
 }
 
 /// The vertical quad facing `+Z`, textured with the frame seen from `+Z`.
