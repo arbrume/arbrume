@@ -148,19 +148,23 @@ corners are the four horizontal views along +X, +Z, -X, -Z and the centre looks 
 down. Each frame frames the bounding sphere of the plant (`center`, `radius`), its right
 axis `Y x d` and up axis `d x right`. Two PNG textures are embedded, as for billboards:
 albedo with coverage in alpha, and the normal in the plant frame with the height above
-the frame plane, `0.5 + 0.5 h / radius`, in alpha.
+the frame plane, `0.5 + 0.5 h / radius`, in alpha. The height is there for parallax
+between frames (Brucks 2018; Bruneton and Neyret 2012 use two steps); the viewer does
+not use it yet.
 
 A runtime draws the quad facing the camera, finds the three frames nearest the view
 direction on the grid and blends them by their barycentric weights, each sampled where
 the ray meets that frame's plane. `tools/ecosystem_viewer/lods.js` has a three.js shader
-that does this, with a dithered choice between frames so that alpha testing keeps the
-coverage of the blend.
+that does this: each frame is tested against the cutoff, a dithered threshold on the
+blended coverage decides whether the pixel is drawn, and the colours of the frames that
+pass are blended.
 
 **Coverage.** A frame is shaded at `supersampling^2` samples per texel, so a thin crown
 has many partly covered texels; tested against the cutoff they would lose most of the
 crown. The alpha of each frame is scaled so that the share of covered texels after
-bilinear magnification matches the mean coverage of the frame, as for coverage-preserving
-mipmaps (Castaño 2010). Measured against level 0 rendered at four times the resolution,
+bilinear magnification matches the mean coverage of the frame. This is a variant of
+coverage-preserving mipmaps (Castaño 2010), whose target is instead the thresholded
+coverage of the finest level. Measured against level 0 rendered at four times the resolution,
 the impostors of the Pyrenees variants cover 0.78 to 1.03 times its pixels from 50 to
 400 m.
 
@@ -274,6 +278,12 @@ thread and a batch runs plants in parallel.
   ordinary mipmaps (broadleaf crowns kept 40 % of their pixels at 150 m); renderers should
   build coverage-preserving mipmaps (Castaño 2010), as `tools/ecosystem_viewer/lods.js`
   does, or use the "preserve coverage" option of their texture import.
-- Impostor frames are baked with flat lighting and lit at runtime from their normals; seen
-  from above, conifer impostors come out slightly browner than their meshes.
+- Seen from above, conifer impostors come out slightly browner than their meshes, in the
+  albedo itself (the same probe without lighting shows it). One factor scales the alpha of
+  a frame before the threshold, so the texels that pass are those with the highest
+  coverage, which favours solid limbs over sparse needles; dithering the coverage instead,
+  as van Antwerpen et al. (2026) do for the opacity of far foliage, should remove the bias.
+- Baked normals are averaged and renormalized, which tilts them towards the viewer where
+  the needles spread widely; far-field lighting depends on the spread of normals (Zhou et
+  al. 2025, Wu et al. 2025).
 - Impostors cover the upper hemisphere only; views from below use the horizontal frames.

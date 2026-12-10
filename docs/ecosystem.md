@@ -173,15 +173,27 @@ distance in the same spirit; Bruneton and Neyret (2012) go further for whole for
 prefiltering the canopy into a shader that keeps its reflectance at any distance, which a
 renderer could add beyond the impostors.
 
+Later work points to what the chain still lacks. Reshadable impostors (Wu et al. 2025)
+store a G-buffer per view, as our frames do, and filter the normals instead of
+renormalizing them. Neural billboards (Olajos and Doggett 2026) fit the ambient term of a
+diffuse billboard to path-traced references and learn a residual. Appearance aggregation
+(Zhou et al. 2025), neural prefiltering (Bako et al. 2023, Weier et al. 2023) and
+directional voxels (Dos Santos Brito et al. 2023) replace far trees with filtered volumes,
+like the voxels of Nanite Foliage. Hasselgren et al. (2021) fit meshes and textures to
+reference images by differentiable rendering. Van Antwerpen et al. (2026) path-trace
+forests and dither the opacity of far foliage: thresholding it had raised
+coverage by 11 % and dimmed the trees. These papers are in the paper library with a
+summary of each under level of detail in its trees topic.
+
 Far trees first lost their leaves because of filtering, not geometry: alpha-tested leaf
 cards with ordinary mipmaps average the alpha of small leaves under the cutoff, and a
 broadleaf crown at 150 to 400 m kept 40 % of its pixels (the reduced levels themselves kept
 their area). The viewer builds coverage-preserving mipmaps (Castaño 2010), each level's
 alpha scaled so that the share of texels above the cutoff stays that of level 0; the
-crowns then cover 0.8 to 1.3 times the reference. Engines have the same option at import
-(Unreal's "preserve coverage", Unity's "mip maps preserve coverage"). The impostor frames
-are scaled the same way when baked. Alpha to coverage lowered the coverage by another
-quarter and is not used.
+crowns then cover 0.8 to 1.3 times the reference. Engines have such an option at import
+(Unity's "mip maps preserve coverage"). The impostor frames are scaled by a variant that
+keeps their mean coverage under bilinear magnification. Alpha to coverage, with the
+cutoff 0.5 as the reference, lowered the coverage by another quarter and is not used.
 
 On the 300 m tile at (1200, 60) of the Pyrenees 2 km run (10 188 mature trees, 70 342
 young plants), the median frame in Chrome on a desktop graphics card went from 115 to 135
