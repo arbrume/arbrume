@@ -178,7 +178,9 @@ Measured against level 0 rendered at four times the resolution without mipmaps, 
 impostors of the Pyrenees pine, fir, beech and oak cover 0.79 to 1.21 times its pixels
 from 50 to 400 m, and their unlit colour is within 2 of 255 of it per channel at 50 m,
 where the reference resolves the branches. The price is grain: in a still frame the edge
-of a crown is a dither of isolated texels, which temporal antialiasing would smooth.
+of a crown is a dither of isolated texels. Dithering stays the default on purpose: an
+engine with temporal antialiasing averages the grain away over a few frames, and colour
+and coverage stay exact; only a viewer without it, like ours, shows the grain.
 
 Without a shader the level still draws: the quad is a vertical plane facing +Z whose UVs
 are the +Z frame, a single billboard. `max_screen_height` is the plant height times
