@@ -355,6 +355,11 @@ table does not change the others. The names accepted are those of
 `twig.length`, `twig.bend_deg`; `bark.color`; `growth.self_organization.axis_bias`,
 `resource_coefficient`, `shedding_threshold`. Any other name is an error.
 
+A factor is only given to what the plant reads. `branching_angle` is read at the order of
+the lateral, which is never 0: when the curve stores several orders, its order 0 keeps
+its value and is not a slot of the jitter. `geometry.radius_ratio` only acts under the
+`tapered` radius model, so the presets on the `pipe` model do not list it.
+
 The draws can be made explicit, for code that treats an individual as a vector (inverse
 modelling, optimization): `species.jitter_slots()` counts the factors of each parameter
 (the orders of its curve, 3 for a colour, 4 for `bark.color`: the shade, then the
