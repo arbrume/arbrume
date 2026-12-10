@@ -137,6 +137,48 @@ plants and for engines that want a fixed, small plane count (6 triangles against
 A path tracer needs enough transparency bounces for the overlapping planes of a cloud
 (Blender Cycles shows black where its default of 8 is exceeded).
 
+## Octahedral impostors
+
+`bake_impostor` (`arbrume-lod`, `LodSettings::impostor`, `--impostor`) adds a last level
+that changes with the view direction: one quad whose texture holds `frames x frames`
+orthographic views of level 0 over the upper hemisphere, laid out on a hemi-octahedral
+grid (Brucks 2018). Grid point `(u, v)` of `[-1, 1]^2` looks along
+`d = normalize(x, 1 - |x| - |z|, z)` with `x = (u + v) / 2`, `z = (u - v) / 2`: the
+corners are the four horizontal views along +X, +Z, -X, -Z and the centre looks straight
+down. Each frame frames the bounding sphere of the plant (`center`, `radius`), its right
+axis `Y x d` and up axis `d x right`. Two PNG textures are embedded, as for billboards:
+albedo with coverage in alpha, and the normal in the plant frame with the height above
+the frame plane, `0.5 + 0.5 h / radius`, in alpha.
+
+A runtime draws the quad facing the camera, finds the three frames nearest the view
+direction on the grid and blends them by their barycentric weights, each sampled where
+the ray meets that frame's plane. `tools/ecosystem_viewer/lods.js` has a three.js shader
+that does this, with a dithered choice between frames so that alpha testing keeps the
+coverage of the blend.
+
+**Coverage.** A frame is shaded at `supersampling^2` samples per texel, so a thin crown
+has many partly covered texels; tested against the cutoff they would lose most of the
+crown. The alpha of each frame is scaled so that the share of covered texels after
+bilinear magnification matches the mean coverage of the frame, as for coverage-preserving
+mipmaps (Castaño 2010). Measured against level 0 rendered at four times the resolution,
+the impostors of the Pyrenees variants cover 0.78 to 1.03 times its pixels from 50 to
+400 m.
+
+Without a shader the level still draws: the quad is a vertical plane facing +Z whose UVs
+are the +Z frame, a single billboard. `max_screen_height` is the plant height times
+`frame_size / (2 radius)`, the frame magnification limit. The `extras` of the level carry
+`lod_kind: "impostor"` and `impostor: {layout: "hemi-octahedral", frames, frame_size,
+center, radius}`.
+
+### `ImpostorOptions`
+
+| Field | Default | Meaning |
+|---|---|---|
+| `frames` | 8 | frames per side of the grid |
+| `frame_size` | 128 | texels per side of a frame |
+| `supersampling` | 3 | samples per texel side |
+| `alpha_cutoff` | 0.5 | alpha-test threshold of the material |
+
 ### `BillboardOptions`
 
 | Field | Default | Meaning |
@@ -165,7 +207,7 @@ rasterize.
 With `--lods N`, `--billboard` or `--wind`, `arbrume gen` writes one file per level,
 `<name>_lod<k>.glb`, the billboard last; with `--lod-file`, one file whose root node has a
 child per level, `<name>_LOD0`, `<name>_LOD1`, ... Each file or level node records
-`lod`, `lod_kind` (`mesh` or `billboard`), `lod_budget`, `lod_triangles`,
+`lod`, `lod_kind` (`mesh`, `billboard` or `impostor`), `lod_budget`, `lod_triangles`,
 `max_screen_height` and `quality` in its `extras`. `MSFT_lod` is not written: the
 importers we tried do not keep it ([Wind](wind.md#gltf-carriage-trial) has the trial).
 With `--instance-leaves` (and `--lod-file`) the leaves of each mesh level are written as
@@ -228,5 +270,10 @@ thread and a batch runs plants in parallel.
   it moves them by up to `reach_factor` tolerances.
 - Billboard clouds miss the bin refinement of Décoret et al., so planes are those of the
   bin centres; sparse crowns and planes seen edge on are their weak cases.
-- The atlas is not mipmapped and the billboard does not change with the view direction
-  (no octahedral impostor yet).
+- The atlases are not mipmapped. Alpha-tested leaves and planes lose coverage with
+  ordinary mipmaps (broadleaf crowns kept 40 % of their pixels at 150 m); renderers should
+  build coverage-preserving mipmaps (Castaño 2010), as `tools/ecosystem_viewer/lods.js`
+  does, or use the "preserve coverage" option of their texture import.
+- Impostor frames are baked with flat lighting and lit at runtime from their normals; seen
+  from above, conifer impostors come out slightly browner than their meshes.
+- Impostors cover the upper hemisphere only; views from below use the horizontal frames.

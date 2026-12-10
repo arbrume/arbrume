@@ -33,7 +33,9 @@ use arbrume_forest::{
     CoupledSettings, Exclusions, Forest, Instance, LibrarySettings, PlaceReport, SpeciesCounts,
     SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, build_library, grow_coupled,
 };
-use arbrume_gen::{GenParams, Generator, TextureCache, TextureOptions, plant_seed, preset};
+use arbrume_gen::{
+    GenParams, Generator, ImpostorOptions, TextureCache, TextureOptions, plant_seed, preset,
+};
 use rayon::prelude::*;
 
 use crate::ecosystem_data::EcosystemData;
@@ -63,13 +65,15 @@ pub struct GroupSettings {
 
 impl Default for GroupSettings {
     /// Four height bands, two vigor bands, two variants per group, neighbours within
-    /// 6 m, a calibration over 120 cycles, three textured levels of detail.
+    /// 6 m, a calibration over 120 cycles, three textured mesh levels and an octahedral
+    /// impostor.
     fn default() -> Self {
         let mut library = LibrarySettings {
             quality: 1.0,
             ..LibrarySettings::default()
         };
         library.lod.lod.levels = 3;
+        library.lod.impostor = Some(ImpostorOptions::default());
         library.textures = true;
         Self {
             age_bands: 4,

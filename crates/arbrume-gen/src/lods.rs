@@ -1,11 +1,11 @@
-//! Level-of-detail chains of a generated plant: mesh levels from the graph and an
-//! optional billboard, with the wind data baked in when asked.
+//! Level-of-detail chains of a generated plant: mesh levels from the graph, an optional
+//! billboard and an optional octahedral impostor, with the wind data baked in when asked.
 
 use std::time::{Duration, Instant};
 
 use arbrume_core::mesh::TreeMesh;
 use arbrume_core::species::Species;
-use arbrume_lod::{BillboardOptions, bake_billboard};
+use arbrume_lod::{BillboardOptions, ImpostorOptions, bake_billboard, bake_impostor};
 use arbrume_mesh::{LeafInstances, LodOptions, MeshOptions};
 
 use crate::batch::Generator;
@@ -22,6 +22,8 @@ pub struct LodSettings {
     pub billboard: Option<BillboardOptions>,
     /// Mesh level the billboard is baked from (clamped to the last mesh level).
     pub billboard_source: usize,
+    /// Add an octahedral impostor as the last level, baked from mesh level 0.
+    pub impostor: Option<ImpostorOptions>,
     /// Bake the wind data into every level.
     pub wind: bool,
     /// Also give the foliage of every mesh level as instances of its templates
@@ -36,6 +38,22 @@ pub enum LodKind {
     Mesh,
     /// Textured planes.
     Billboard,
+    /// An octahedral impostor: views of the plant from many directions in one atlas.
+    Impostor,
+}
+
+/// Where the frames of an impostor level are, for a renderer that draws it
+/// (`arbrume_lod::impostor` describes the layout).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ImpostorLayout {
+    /// Frames along each side of the grid.
+    pub frames: u32,
+    /// Side of a frame in texels.
+    pub frame_size: u32,
+    /// Centre of the bounding sphere the frames show.
+    pub center: [f32; 3],
+    /// Radius of that sphere.
+    pub radius: f32,
 }
 
 /// One level of a chain.
@@ -59,6 +77,8 @@ pub struct LodMesh {
     pub time: Duration,
     /// The foliage as instances, when asked and the level is a mesh.
     pub leaves: Option<LeafInstances>,
+    /// The layout of the frames, for an impostor level.
+    pub impostor: Option<ImpostorLayout>,
 }
 
 impl Generator {
@@ -100,6 +120,7 @@ impl Generator {
                 self.remap_templates(textured, leaves)?;
             }
             out.push(LodMesh {
+                impostor: None,
                 leaves,
                 kind: LodKind::Mesh,
                 triangles: mesh.triangle_count(),
@@ -120,6 +141,7 @@ impl Generator {
                     wind: source.mesh.wind.clone(),
                 };
                 out.push(LodMesh {
+                    impostor: None,
                     leaves: None,
                     kind: LodKind::Billboard,
                     triangles: mesh.triangle_count(),
@@ -132,6 +154,36 @@ impl Generator {
                 });
             }
         }
+        if let Some(options) = &settings.impostor {
+            out.extend(impostor_level(&out[0], options));
+        }
         Ok(out)
     }
+}
+
+/// The impostor level baked from `source`; `None` for an empty mesh.
+fn impostor_level(source: &LodMesh, options: &ImpostorOptions) -> Option<LodMesh> {
+    let start = Instant::now();
+    let impostor = bake_impostor(&source.mesh, options)?;
+    let mesh = TreeMesh {
+        parts: vec![impostor.part],
+        wind: source.mesh.wind.clone(),
+    };
+    Some(LodMesh {
+        impostor: Some(ImpostorLayout {
+            frames: impostor.frames,
+            frame_size: impostor.frame_size,
+            center: impostor.center,
+            radius: impostor.radius,
+        }),
+        leaves: None,
+        kind: LodKind::Impostor,
+        triangles: mesh.triangle_count(),
+        budget: mesh.triangle_count(),
+        mesh,
+        options: source.options,
+        quality: 0.0,
+        max_screen_height: impostor.max_screen_height,
+        time: start.elapsed(),
+    })
 }

@@ -99,9 +99,12 @@ pub struct EcosystemArgs {
     /// With --grow: mesh quality of level 0, 1 being full detail.
     #[arg(long, default_value_t = 1.0)]
     quality: f32,
-    /// With --grow: levels of detail per variant.
+    /// With --grow: mesh levels of detail per variant.
     #[arg(long, default_value_t = 3)]
     lods: usize,
+    /// With --grow: no octahedral impostor after the mesh levels.
+    #[arg(long)]
+    no_impostor: bool,
     /// Output directory.
     #[arg(long)]
     out: PathBuf,
@@ -385,6 +388,9 @@ fn add_saplings(
     let drawn = start.elapsed().as_secs_f64();
     let mut library = grouped_library(args);
     library.lod.lod.levels = 1;
+    if let Some(impostor) = &mut library.lod.impostor {
+        impostor.frame_size = YOUNG_FRAME;
+    }
     let growth = SaplingGrowth {
         saplings,
         limit,
@@ -409,8 +415,14 @@ fn grouped_library(args: &EcosystemArgs) -> LibrarySettings {
     let mut library = GroupSettings::default().library;
     library.quality = args.quality;
     library.lod.lod.levels = args.lods.max(1);
+    if args.no_impostor {
+        library.lod.impostor = None;
+    }
     library
 }
+
+/// Side in texels of an impostor frame of a young plant, which is a few meters tall.
+const YOUNG_FRAME: u32 = 64;
 
 /// Writes the heights of `terrain` for viewers: `terrain.f32`, the heights as little-endian
 /// `f32` row by row, and `terrain.json`, its origin, size and samples.

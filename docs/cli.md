@@ -64,6 +64,7 @@ configuration or species files.
 | `--thumb-format F` | `jpg` | `jpg` or `png` |
 | `--lods N` | 1 | mesh levels of detail per plant, each within a triangle budget ([Levels of detail](lod.md)) |
 | `--billboard [METHOD]` | `cloud` when given | add a billboard as the last level: `cloud` or `cross` |
+| `--impostor [FRAMES]` | 8 when given | add an octahedral impostor of `FRAMES` x `FRAMES` views, baked from level 0, as the last level ([Levels of detail](lod.md#octahedral-impostors)) |
 | `--wind [LAYOUT]` | `texcoord` when given | bake wind data into every level: `texcoord` or `custom` ([Wind](wind.md)) |
 | `--skin` | | add a skeleton with skin weights following the wind data; needs `--wind` |
 | `--lod-file` | | write all levels of a plant in one file, one child node per level |
@@ -100,7 +101,7 @@ preset name or the file stem of the species file (or the `name` of a config entr
 budget `0.3^k` times that of level 0, then the billboard
 ([Levels of detail](lod.md)). With `--lod-file` they are all in
 `<species>_<seed>_<i>.glb`, one child node per level. The metadata of each level adds
-`lod_kind` (`mesh` or `billboard`), `lod_budget`, `lod_triangles`, `max_screen_height`
+`lod_kind` (`mesh`, `billboard` or `impostor`), `lod_budget`, `lod_triangles`, `max_screen_height`
 (the plant height on screen, in pixels, up to which the level is meant) and `quality`;
 the manifest lists each level with its triangles (with `--lod-file`, every level names
 the one file). With `--wind` every level carries the [wind data](wind.md). Each worker thread writes its own files and reuses its buffers, so memory stays at
@@ -408,7 +409,8 @@ processor, and writes the mature trees as a table and as instance tables
 | `--vigor-bands N` | 2 | with `--grow`: bands of carbon pool per species |
 | `--stand-radius M` | 6 | with `--grow`: neighbours within this distance grow with a variant |
 | `--quality Q` | 1 | with `--grow`: mesh quality of level 0 |
-| `--lods N` | 3 | with `--grow`: levels of detail per variant |
+| `--lods N` | 3 | with `--grow`: mesh levels of detail per variant |
+| `--no-impostor` | | with `--grow`: leave out the octahedral impostor that ends each chain |
 | `--out DIR` | required | output directory, created if missing |
 
 One of `--env`, `--heightmap` and `--hills` gives the terrain. It prints the device, the

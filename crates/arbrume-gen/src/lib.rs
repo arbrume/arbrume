@@ -63,12 +63,12 @@ pub use arbrume_grow::{
     GuideReport, Guides, Occluder, Shape, Stroke, StrokeKind, StrokeReport, Surroundings,
     VoxelMask, Water,
 };
-pub use arbrume_lod::{BillboardMethod, BillboardOptions};
+pub use arbrume_lod::{BillboardMethod, BillboardOptions, ImpostorOptions};
 pub use arbrume_mesh::{Junctions, LeafInstance, LeafInstances, LodOptions};
 pub use arbrume_texture::{SpeciesTextures, TextureCache, TextureOptions};
 pub use batch::{Budget, Generator, generate, generate_many, run_batch};
 pub use group::GroupEntry;
-pub use lods::{LodKind, LodMesh, LodSettings};
+pub use lods::{ImpostorLayout, LodKind, LodMesh, LodSettings};
 pub use metadata::{GENERATOR, VERSION, metadata};
 pub use overrides::species_with_overrides;
 pub use params::{GenError, GenParams};

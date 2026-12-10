@@ -193,10 +193,10 @@ fn tile_scene(
 }
 
 /// The atlas images being filled, linear, `side * side` texels each.
-struct Images {
-    side: u32,
-    color: Vec<[f32; 4]>,
-    normal: Vec<[f32; 4]>,
+pub(crate) struct Images {
+    pub(crate) side: u32,
+    pub(crate) color: Vec<[f32; 4]>,
+    pub(crate) normal: Vec<[f32; 4]>,
 }
 
 impl Images {
@@ -234,7 +234,7 @@ impl Images {
     }
 
     /// Spreads colour and normal of covered texels into empty neighbours.
-    fn dilate(&mut self) {
+    pub(crate) fn dilate(&mut self) {
         let side = self.side as usize;
         let mut filled: Vec<bool> = self.color.iter().map(|c| c[3] > 0.0).collect();
         for _ in 0..DILATE {
@@ -272,7 +272,7 @@ fn covered_neighbour(filled: &[bool], at: usize, side: usize) -> Option<usize> {
 
 /// Encodes `texels` (linear, in `[0, 1]`) as an RGBA PNG, colour channels in sRGB when
 /// `srgb`.
-fn encode(texels: &[[f32; 4]], side: u32, srgb: bool) -> Vec<u8> {
+pub(crate) fn encode(texels: &[[f32; 4]], side: u32, srgb: bool) -> Vec<u8> {
     let code = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
     let bytes: Vec<u8> = texels
         .iter()
@@ -405,7 +405,7 @@ pub fn bake(
 
 /// Gives the quads the wind data of the first root branch of `mesh`, when it has wind
 /// data: `x0` by height along it, nothing above level 0.
-fn add_wind(mesh: &TreeMesh, buffers: &mut MeshBuffers) {
+pub(crate) fn add_wind(mesh: &TreeMesh, buffers: &mut MeshBuffers) {
     let Some(root) = mesh.wind.as_ref().and_then(|table| table.branches.first()) else {
         return;
     };

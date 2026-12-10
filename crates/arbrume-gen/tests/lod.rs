@@ -10,8 +10,8 @@ use arbrume_export::{
     ExportOptions, GlbLevel, GlbOptions, SkinOptions, WindLayout, write_glb_levels,
 };
 use arbrume_gen::{
-    BillboardMethod, BillboardOptions, GenParams, Generator, LodKind, LodMesh, LodSettings, Plant,
-    preset,
+    BillboardMethod, BillboardOptions, GenParams, Generator, ImpostorOptions, LodKind, LodMesh,
+    LodSettings, Plant, preset,
 };
 use arbrume_mesh::{LodOptions, MeshOptions, Mesher};
 use arbrume_raster::{Renderer, Texture, ThumbnailOptions};
@@ -46,6 +46,7 @@ fn chain(species: &Species, plant: &Plant, billboard: Option<BillboardMethod>) -
         },
         billboard: billboard.map(test_billboard),
         billboard_source: 1,
+        impostor: None,
         wind: true,
         leaf_instances: false,
     };
@@ -268,6 +269,50 @@ fn billboard_atlas_covers_the_plant() {
             );
         }
     }
+}
+
+#[test]
+fn every_impostor_frame_shows_the_plant() {
+    let (species, plant) = grow("broadleaf", 10);
+    let options = ImpostorOptions {
+        frames: 4,
+        frame_size: 32,
+        supersampling: 2,
+        ..ImpostorOptions::default()
+    };
+    let settings = LodSettings {
+        impostor: Some(options),
+        ..LodSettings::default()
+    };
+    let levels = Generator::new()
+        .lod_chain(&plant, &species, &settings)
+        .unwrap();
+    let impostor = levels.last().unwrap();
+    assert_eq!(impostor.kind, LodKind::Impostor);
+    assert_eq!(impostor.triangles, 2);
+    let layout = impostor.impostor.unwrap();
+    assert_eq!((layout.frames, layout.frame_size), (4, 32));
+    let part = &impostor.mesh.parts[0];
+    let bytes = part.material.base_color_texture.as_ref().unwrap();
+    let texture = Texture::from_png(bytes, true).unwrap();
+    assert_eq!((texture.width, texture.height), (128, 128));
+    let cutoff = part.material.alpha_cutoff.unwrap();
+    for row in 0..4 {
+        for column in 0..4 {
+            let covered = (0..32 * 32)
+                .map(|t| {
+                    texture.texels[((row * 32 + t / 32) * 128 + column * 32 + t % 32) as usize]
+                })
+                .filter(|t| t.w >= cutoff)
+                .count();
+            assert!(covered > 20, "frame {column},{row}: {covered} texels");
+        }
+    }
+    let [u, v] = part.buffers.uvs[0];
+    assert!(
+        (0.75..=1.0).contains(&u) && (0.0..=0.25).contains(&v),
+        "the +Z frame"
+    );
 }
 
 /// The texels of `texture` inside the texture rectangle of a quad.

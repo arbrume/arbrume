@@ -22,6 +22,9 @@
 pub mod atlas;
 pub mod cloud;
 pub mod cross;
+pub mod impostor;
+
+pub use impostor::{Impostor, ImpostorOptions, bake_impostor};
 
 use arbrume_core::mesh::{MeshPart, PartKind, TreeMesh};
 use glam::Vec3;

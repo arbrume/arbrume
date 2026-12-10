@@ -137,16 +137,60 @@ hash of the cell, so that the grid does not show.
 ## Viewing the output
 
 `tools/ecosystem_viewer` shows one tile of a `--grow` output in a browser with three.js:
-the terrain with a 10 m grid, every tree and young plant as an instance of its variant with
-three levels of detail, a red 1.8 m figure and a 10 m pole banded every meter, and a scale
-bar. A small local server cuts the tile out of the instance table and the heightmap:
+the terrain with a 10 m grid, every tree and young plant as an instance of its variant at
+the level of detail its screen height calls for, a red 1.8 m figure and a 10 m pole banded
+every meter, and a scale bar. A small local server cuts the tile out of the instance table
+and the heightmap:
 
     uv run --no-project --with numpy python tools/ecosystem_viewer/serve.py OUT --open
 
 then `http://127.0.0.1:8765/?x=1260&z=100&size=100` shows the 100 m tile whose corner is
 1260 m east and 100 m south of the terrain origin; `&view=overview|edge|ground` picks the
-camera, and keys 1, 2, 3 switch it. `screenshots.py URL DIR` saves the three views with
-headless Chrome (Playwright).
+camera, and keys 1, 2, 3 switch it. Key L colours the trees by level (blue level 0,
+yellow reduced meshes, magenta impostors; `&lodcolors=1` starts with it), and `[` `]`
+scale the switch distances. `screenshots.py URL DIR` saves the three views with headless
+Chrome (Playwright). `lods.js` holds what an engine needs to draw the levels and can be
+reused alone: loading the levels of a variant with their `extras`, coverage-preserving
+mipmaps for the alpha-tested leaves, and the impostor shader. `probe.html` measures the
+coverage and mean colour of each level of one variant against level 0 rendered at four
+times the resolution, from a given distance.
+
+## Levels of detail
+
+Each variant carries three mesh levels and an octahedral impostor
+([Levels of detail](lod.md)). Level 0 is the full tree. Levels 1 and 2 keep the
+branches that matter at their distance and a random share of the leaves, the kept leaves
+enlarged so that the leaf area is unchanged: the stochastic simplification of Cook et al.
+(2007), which keeps the density and the silhouette of the crown where fewer, larger cards
+would. The impostor is baked from level 0 with the CPU rasterizer as `frames x frames`
+views over the hemisphere (Brucks 2018) and drawn as one quad; billboard clouds (Décoret
+et al. 2003, adapted to trees by Fuhrmann et al. 2005) remain available with
+`[library] billboard`. Each level records `max_screen_height` in its `extras` and in the
+manifest: the viewer draws the coarsest level whose limit is at least the tree's height
+on screen in pixels, switching back to a finer one only at 1.15 times the limit, so trees
+do not flicker on a boundary. Weber and Penn (1995) degrade leaves and branches with
+distance in the same spirit; Bruneton and Neyret (2012) go further for whole forests,
+prefiltering the canopy into a shader that keeps its reflectance at any distance, which a
+renderer could add beyond the impostors.
+
+Far trees first lost their leaves because of filtering, not geometry: alpha-tested leaf
+cards with ordinary mipmaps average the alpha of small leaves under the cutoff, and a
+broadleaf crown at 150 to 400 m kept 40 % of its pixels (the reduced levels themselves kept
+their area). The viewer builds coverage-preserving mipmaps (Castaño 2010), each level's
+alpha scaled so that the share of texels above the cutoff stays that of level 0; the
+crowns then cover 0.8 to 1.3 times the reference. Engines have the same option at import
+(Unreal's "preserve coverage", Unity's "mip maps preserve coverage"). The impostor frames
+are scaled the same way when baked. Alpha to coverage lowered the coverage by another
+quarter and is not used.
+
+On the 300 m tile at (1200, 60) of the Pyrenees 2 km run (10 188 mature trees, 70 342
+young plants), the median frame in Chrome on a desktop graphics card went from 115 to 135
+ms with three mesh levels to 8 to 21 ms with the impostors, and the overview draws 0.7
+million triangles. The 106 variant files grow from 831 to 917 MB.
+
+The files stay usable in engines that do their own levels: level 0 is an ordinary
+alpha-masked mesh that Nanite (Unreal 5.7) can take with its foliage voxelization for far
+views, and the impostor level without its shader is a single billboard.
 
 ## Arbrume trees for the simulated trees
 
