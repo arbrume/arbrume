@@ -10,7 +10,8 @@
 //! * A `Tree` exposes its mesh parts, skeleton and organ sites as read-only `NumPy`
 //!   arrays over the Rust memory, through the buffer protocol (see [`buffer`]).
 //! * `fit` fits species parameters to a target skeleton and `distance` compares two
-//!   skeletons, without the GIL (see [`fit`]).
+//!   skeletons, without the GIL (see [`fit`]); `fit_image` fits a species to the mask of
+//!   a plant in an image (see [`fit_image`]).
 //! * `load_pack`, `packs`, `install_pack`, `remove_pack` and `packs_dir` handle species
 //!   packs, whose species `generate` accepts as `"pack_id/name"` (see [`packs`]).
 //! * `voxel_mask` builds a voxel volume, the `surroundings` keyword places a plant in an
@@ -18,14 +19,22 @@
 //!   (see [`surroundings`]).
 //! * The `guides` keyword steers the growth with painted strokes, and `Tree.guides`
 //!   reports what each stroke did (see [`guides`]).
+//! * `Ecosystem` simulates forest succession over a terrain on the processor or the
+//!   graphics card, exposes its grids and trees as arrays, and groups and grows the trees
+//!   into a forest (see [`ecosystem`]).
 //!
 //! The module is tested from Python (`tests/`, pytest) and documented in
 //! `docs/python.md`.
 
+mod arrays;
 mod buffer;
 mod convert;
 mod data;
+mod ecosystem;
+mod ecosystem_arrays;
+mod ecosystem_grow;
 mod fit;
+mod fit_image;
 mod forest;
 mod guides;
 mod job;
@@ -282,6 +291,7 @@ fn arbrume_module(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(plant_seed, module)?)?;
     module.add_function(wrap_pyfunction!(fit::fit, module)?)?;
     module.add_function(wrap_pyfunction!(fit::distance, module)?)?;
+    module.add_function(wrap_pyfunction!(fit_image::fit_image, module)?)?;
     module.add_function(wrap_pyfunction!(packs::load_pack, module)?)?;
     module.add_function(wrap_pyfunction!(packs::packs, module)?)?;
     module.add_function(wrap_pyfunction!(packs::install_pack, module)?)?;
@@ -295,5 +305,8 @@ fn arbrume_module(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Skeleton>()?;
     module.add_class::<Organs>()?;
     module.add_class::<Buffer>()?;
+    module.add_class::<ecosystem::Ecosystem>()?;
+    module.add_class::<ecosystem_arrays::EcosystemMaps>()?;
+    module.add_class::<ecosystem_arrays::EcosystemTrees>()?;
     Ok(())
 }

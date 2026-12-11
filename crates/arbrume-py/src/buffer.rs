@@ -13,6 +13,9 @@
 //!
 //! The same objects work without `NumPy`: `memoryview(buffer)` and Blender's
 //! `foreach_set` accept them directly.
+//!
+//! A buffer views one array of a tree ([`TreeData`]) or one array of a table of named
+//! arrays ([`Arrays`]: the grids and the trees of an ecosystem), with one to three axes.
 
 use std::ffi::c_int;
 use std::sync::Arc;
@@ -21,47 +24,94 @@ use pyo3::exceptions::PyBufferError;
 use pyo3::ffi;
 use pyo3::prelude::*;
 
-use crate::data::{Field, TreeData};
+use crate::arrays::Arrays;
+use crate::data::{Field, TreeData, View};
 
-/// Read-only buffer over one array of a tree.
+/// Most axes of an exported array.
+const MAX_AXES: usize = 3;
+
+/// The data a buffer views.
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// One array of a tree.
+    Tree(Arc<TreeData>, Field),
+    /// The array with this index in a table.
+    Table(Arc<Arrays>, usize),
+}
+
+impl Source {
+    /// The bytes of the array.
+    fn view(&self) -> View<'_> {
+        match self {
+            Self::Tree(owner, field) => owner.view(*field),
+            Self::Table(owner, index) => owner.view(*index),
+        }
+    }
+
+    /// The extent of each axis.
+    fn axes(&self) -> Vec<usize> {
+        match self {
+            Self::Tree(..) => {
+                let view = self.view();
+                if view.columns == 1 {
+                    vec![view.rows()]
+                } else {
+                    vec![view.rows(), view.columns]
+                }
+            }
+            Self::Table(owner, index) => owner.shape(*index).to_vec(),
+        }
+    }
+}
+
+/// Read-only buffer over one array of a tree or of an ecosystem.
 ///
-/// Implements the buffer protocol: C-contiguous, shape `(rows,)` or `(rows, columns)`,
-/// native byte order. Get one from the `buffer` method of `MeshPart`, `Skeleton` or
-/// `Organs`; the array properties of those classes are `numpy.asarray` of it.
+/// Implements the buffer protocol: C-contiguous, one to three axes, native byte order.
+/// Get one from the `buffer` method of `MeshPart`, `Skeleton`, `Organs`, `EcosystemMaps`
+/// or `EcosystemTrees`; the array properties of those classes are `numpy.asarray` of it.
 #[pyclass(frozen, module = "arbrume._arbrume")]
 #[derive(Debug)]
 pub struct Buffer {
-    owner: Arc<TreeData>,
-    field: Field,
+    source: Source,
     ndim: c_int,
-    shape: [ffi::Py_ssize_t; 2],
-    strides: [ffi::Py_ssize_t; 2],
+    shape: [ffi::Py_ssize_t; MAX_AXES],
+    strides: [ffi::Py_ssize_t; MAX_AXES],
 }
 
 impl Buffer {
     /// A buffer over `field` of `owner`.
     pub fn new(owner: Arc<TreeData>, field: Field) -> Self {
-        let view = owner.view(field);
-        let item = view.element.size().cast_signed();
-        let rows = view.rows().cast_signed();
-        let columns = view.columns.cast_signed();
-        let (ndim, shape, strides) = if view.columns == 1 {
-            (1, [rows, 0], [item, 0])
-        } else {
-            (2, [rows, columns], [item * columns, item])
-        };
+        Self::of(Source::Tree(owner, field))
+    }
+
+    /// A buffer over `source`.
+    pub fn of(source: Source) -> Self {
+        let item = source.view().element.size().cast_signed();
+        let axes = source.axes();
+        let mut shape = [0; MAX_AXES];
+        let mut strides = [0; MAX_AXES];
+        let mut stride = item;
+        for (axis, extent) in axes.iter().enumerate().rev() {
+            shape[axis] = extent.cast_signed();
+            strides[axis] = stride;
+            stride *= extent.cast_signed();
+        }
         Self {
-            owner,
-            field,
-            ndim,
+            source,
+            ndim: axes.len().try_into().unwrap_or(0),
             shape,
             strides,
         }
     }
 
+    /// The extents of the axes in use.
+    fn axes(&self) -> &[ffi::Py_ssize_t] {
+        &self.shape[..self.ndim as usize]
+    }
+
     /// Whether the layout is also Fortran-contiguous (at most one non-trivial axis).
-    const fn is_fortran_contiguous(&self) -> bool {
-        self.ndim == 1 || self.shape[0] <= 1 || self.shape[1] <= 1
+    fn is_fortran_contiguous(&self) -> bool {
+        self.axes().iter().filter(|extent| **extent > 1).count() <= 1
     }
 }
 
@@ -96,7 +146,7 @@ impl Buffer {
         if wants(flags, ffi::PyBUF_F_CONTIGUOUS) && !this.is_fortran_contiguous() {
             return Err(PyBufferError::new_err("arbrume arrays are C-contiguous"));
         }
-        let data = this.owner.view(this.field);
+        let data = this.source.view();
         let format = if wants(flags, ffi::PyBUF_FORMAT) {
             data.element.format().as_ptr().cast_mut()
         } else {
@@ -130,16 +180,16 @@ impl Buffer {
         Ok(())
     }
 
-    /// Shape of the array: `(rows,)` or `(rows, columns)`.
+    /// Shape of the array: `(rows,)`, `(rows, columns)` or three axes.
     #[getter]
     fn shape(&self) -> Vec<isize> {
-        self.shape[..self.ndim as usize].to_vec()
+        self.axes().to_vec()
     }
 
     /// Struct-module format character of the elements.
     #[getter]
     fn format(&self) -> String {
-        let view = self.owner.view(self.field);
+        let view = self.source.view();
         view.element.format().to_string_lossy().into_owned()
     }
 
@@ -148,6 +198,10 @@ impl Buffer {
     }
 
     fn __repr__(&self) -> String {
-        format!("<arbrume.Buffer {:?} shape={:?}>", self.field, self.shape())
+        let name = match &self.source {
+            Source::Tree(_, field) => format!("{field:?}"),
+            Source::Table(owner, index) => owner.name(*index).to_owned(),
+        };
+        format!("<arbrume.Buffer {name} shape={:?}>", self.shape())
     }
 }

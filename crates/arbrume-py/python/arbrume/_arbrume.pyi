@@ -2,10 +2,13 @@
 
 import os
 from collections.abc import Iterable, Sequence
-from typing import Any, Literal, final
+from typing import TYPE_CHECKING, Any, Literal, final
 
 import numpy as np
 import numpy.typing as npt
+
+if TYPE_CHECKING:
+    from arbrume.forest import Forest
 
 __version__: str
 ORGAN_KINDS: tuple[str, ...]
@@ -182,12 +185,35 @@ def fit(
     """Fit species parameters to a target skeleton: ``toml``, ``age``, ``scale``,
     ``factors`` and ``report``."""
 
+def fit_image(
+    mask: str | os.PathLike[str] | Sequence[Sequence[float]] | Any,
+    species: _Species | Sequence[_Species] | None = None,
+    *,
+    wood: Sequence[Sequence[float]] | Any | None = None,
+    top: int = 3,
+    leaves: Literal["auto", "on", "off"] = "auto",
+    mask_kind: Literal["fine", "outline"] = "fine",
+    elevation: float = 0.0,
+    height: float | None = None,
+    params: Sequence[str] | None = None,
+    seeds: int = 4,
+    budget: int = 600,
+    seed: int = 0,
+    holdout: int = 16,
+    max_factor: float = 1.5,
+    quality: float = 1.0,
+    threads: int | None = None,
+) -> dict[str, Any]:
+    """Fit a species to the mask of a plant in an image: ``toml``, ``species``,
+    ``age``, ``scale``, ``leaves``, ``factors``, ``report``, ``ranking``, ``fits`` and
+    ``sheet``."""
+
 def packs_dir() -> str:
     """The user pack directory."""
 
 @final
 class Buffer:
-    """Read-only buffer-protocol view of one array of a tree."""
+    """Read-only buffer-protocol view of one array of a tree or of an ecosystem."""
 
     @property
     def shape(self) -> list[int]: ...
@@ -295,3 +321,111 @@ class Tree:
         name: str | None = None,
         extras: dict[str, Any] | None = None,
     ) -> None: ...
+
+_Terrain = float | dict[str, Any] | str | os.PathLike[str]
+
+@final
+class EcosystemMaps:
+    """The grids of an ecosystem at one year; 2 m grids are ``(rows, columns)``."""
+
+    @property
+    def species(self) -> npt.NDArray[np.uint8]: ...
+    @property
+    def height(self) -> _Float32: ...
+    @property
+    def age(self) -> _Float32: ...
+    @property
+    def carbon(self) -> _Float32: ...
+    @property
+    def light(self) -> _Float32: ...
+    @property
+    def canopy(self) -> _Float32: ...
+    @property
+    def regeneration(self) -> _Float32: ...
+    @property
+    def seed_probability(self) -> _Float32: ...
+    @property
+    def resources(self) -> _Float32: ...
+    def buffer(self, name: str) -> Buffer: ...
+    def keys(self) -> list[str]: ...
+
+@final
+class EcosystemTrees:
+    """The mature trees of an ecosystem at one year, one row per tree."""
+
+    @property
+    def species(self) -> npt.NDArray[np.uint16]: ...
+    @property
+    def positions(self) -> _Float32: ...
+    @property
+    def yaws(self) -> _Float32: ...
+    @property
+    def heights(self) -> _Float32: ...
+    @property
+    def dbh(self) -> _Float32: ...
+    @property
+    def ages(self) -> _Float32: ...
+    @property
+    def carbon(self) -> _Float32: ...
+    @property
+    def cells(self) -> npt.NDArray[np.int32]: ...
+    def buffer(self, name: str) -> Buffer: ...
+    def __len__(self) -> int: ...
+
+@final
+class Ecosystem:
+    """Forest succession over a terrain, on the processor or the graphics card."""
+
+    def __init__(
+        self,
+        species: str | os.PathLike[str],
+        terrain: _Terrain,
+        *,
+        latitude: float = 45.0,
+        lips: str | os.PathLike[str] | None = None,
+        models: dict[str, str] | None = None,
+        backend: Literal["auto", "gpu", "cpu"] = "auto",
+        threads: int | None = None,
+    ) -> None:
+        """Load a species preset and a terrain and start a simulation at year 0."""
+
+    def simulate(self, years: int) -> None:
+        """Simulate ``years`` more years without the GIL."""
+
+    @property
+    def year(self) -> int: ...
+    @property
+    def device(self) -> str: ...
+    @property
+    def species(self) -> list[dict[str, Any]]: ...
+    @property
+    def terrain(self) -> dict[str, Any]: ...
+    def maps(self) -> EcosystemMaps:
+        """The grids of the current year."""
+
+    def trees(self, *, min_height: float = 0.0) -> EcosystemTrees:
+        """The mature trees of the current year at least ``min_height`` meters tall."""
+
+    def write(
+        self, out: str | os.PathLike[str], *, min_height: float = 0.0, variants: int = 1
+    ) -> None:
+        """Write ``trees.csv``, the instance tables, ``ecosystem.json`` and the terrain."""
+
+    def grow(
+        self,
+        out: str | os.PathLike[str] | None = None,
+        *,
+        min_height: float = 0.0,
+        variants: int = 1,
+        age_bands: int = 4,
+        vigor_bands: int = 2,
+        stand_radius: float = 6.0,
+        quality: float = 1.0,
+        lods: int = 3,
+        impostor: bool = True,
+        saplings: bool = False,
+        sapling_bands: int = 3,
+        tile: float = 256.0,
+        whole_files: bool = False,
+    ) -> Forest:
+        """Group and grow the trees into a forest; write its files into ``out``."""

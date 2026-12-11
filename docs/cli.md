@@ -36,6 +36,7 @@ arbrume bench
 | `arbrume bench` | time each stage of the pipeline and the batch throughput, print a Markdown table |
 | `arbrume metrics <dir>` or `arbrume metrics --presets all` | summarise the ICTree realism features of skeletons per species ([ML annotations](annotations.md#realism-metric-v0)) |
 | `arbrume fit --target FILE --from PRESET ...` | fit the parameters of a species to a target skeleton and write a species file ([Parameter fitting](fitting.md)) |
+| `arbrume fit-image --mask PNG ...` | pick the closest preset for the mask of a plant in a photograph, fit it and write a species file ([Fitting to an image](image-fitting.md)) |
 | `arbrume distance A B` | the distance between two tree skeletons, term by term ([Parameter fitting](fitting.md#the-distance)) |
 | `arbrume pack new/add-species/validate/thumbs/build/install/list/remove` | author, check, package and install species packs ([Species packs](packs.md)) |
 | `arbrume forest --config forest.toml --out DIR` | place a forest over a terrain and write its variants, instanced file and instance tables ([Forests](forest.md)) |

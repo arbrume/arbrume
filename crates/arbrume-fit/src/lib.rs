@@ -10,18 +10,23 @@
 //! * [`Cmaes`] is the covariance matrix adaptation evolution strategy of Hansen (2016);
 //! * [`fit`] searches the factors of chosen species parameters, the age and the scale
 //!   that minimise the mean distance over several plant seeds, with checkpoints, and
-//!   [`FitResult`] gives the fitted species file and a report.
+//!   [`FitResult`] gives the fitted species file and a report;
+//! * [`fit_image`] does the same from the mask of a plant in a photograph, comparing
+//!   [`Silhouette`]s of the candidates drawn on the CPU ([`ImageTerms`]), and
+//!   [`fit_image_auto`] also picks the base species among several.
 //!
 //! Everything is deterministic: a fit depends on the target, the base species, the
 //! options and the fit seed, never on the number of threads. The user guide is
-//! `docs/fitting.md`.
+//! `docs/fitting.md`, and `docs/image-fitting.md` for images.
 
 #![forbid(unsafe_code)]
 
 mod cmaes;
 mod distance;
 mod fit;
+mod image_fit;
 mod linalg;
+mod silhouette;
 mod skeleton;
 mod space;
 
@@ -33,6 +38,14 @@ pub use distance::{
 pub use fit::{
     CHECKPOINT_FORMAT, Candidate, Checkpoint, FitOptions, FitResult, Generation, fit,
     fit_with_checkpoint,
+};
+pub use image_fit::{
+    IMAGE_REPORT_FORMAT, ImageAutoFit, ImageCandidate, ImageFitOptions, ImageFitResult, Leaves,
+    Screening, fit_image, fit_image_auto, rank_species, view_of,
+};
+pub use silhouette::{
+    ImageTerms, ImageWeights, Silhouette, SilhouetteDescriptor, SilhouetteOptions,
+    SilhouetteRenderer, View, silhouette_distance, silhouette_sheet,
 };
 pub use skeleton::{TreeSkeleton, Up};
 pub use space::{Decoded, PROBE_FACTORS, Parameter, Space, grow_skeleton, skeleton_parameters};

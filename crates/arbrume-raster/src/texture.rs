@@ -69,6 +69,12 @@ impl Texture {
         })
     }
 
+    /// The texels as `(r, g, b, a)`, row-major, first row at the top.
+    #[must_use]
+    pub fn texels(&self) -> &[Vec4] {
+        &self.texels
+    }
+
     /// The texel at column `x`, row `y`, wrapped around the image.
     fn texel(&self, x: i64, y: i64) -> Vec4 {
         let x = x.rem_euclid(i64::from(self.width)) as usize;

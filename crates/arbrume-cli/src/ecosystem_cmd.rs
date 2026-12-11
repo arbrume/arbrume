@@ -1,24 +1,18 @@
 //! `arbrume ecosystem`: years of forest succession over a terrain, written as a table of
 //! trees and as instance tables for the forest tools (`docs/ecosystem.md`).
 
-use std::fs::{self, File};
-use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
-use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
-use arbrume_ecosystem::stand::{instances, write_trees_csv};
-use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
+use arbrume_ecosystem::pipeline::{grow_forest, load_scene, set_model, write_outputs};
 use arbrume_ecosystem::{
-    Backend, Buffers, Climate, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation,
-    ResourceData, Settings, Site, StandOptions, TreeInfo,
+    Backend, Buffers, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation, Ground,
+    GrowOptions, ResourceData, StandOptions, TreeInfo,
 };
 use arbrume_export::ExportOptions;
-use arbrume_forest::tiles::TileGrid;
-use arbrume_forest::{Hills, LibrarySettings, OutputConfig, Terrain, table, write_forest};
+use arbrume_forest::{Terrain, write_forest};
 use clap::{Args, ValueEnum};
-use serde_json::json;
 
 use crate::error::CliError;
 
@@ -145,43 +139,25 @@ fn parse_tile(text: &str) -> Result<f32, String> {
 
 /// The terrain and the abiotic maps of the arguments.
 fn scene(args: &EcosystemArgs) -> Result<(Terrain, ResourceData), CliError> {
-    let site = Site {
-        latitude: args.latitude,
-        ..Site::default()
-    };
     let pair = |values: &Option<Vec<f32>>| values.as_ref().map(|v| [v[0], v[1]]);
-    if let Some(env) = &args.env {
-        let resources =
-            ResourceData::load_env(env, &Climate::default()).map_err(CliError::usage)?;
-        let hf = &resources.height_field;
-        let size = [resources.size[0] as f32, resources.size[1] as f32];
-        let terrain = Terrain::from_grid([0.0, 0.0], size, hf.nx, hf.ny, hf.field.clone());
-        return Ok((terrain.map_err(CliError::usage)?, resources));
-    }
-    let terrain = if let Some(path) = &args.heightmap {
-        let (size, range) = (pair(&args.size), pair(&args.heights));
-        let size = size.ok_or_else(|| CliError::usage("--heightmap needs --size"))?;
-        let range = range.ok_or_else(|| CliError::usage("--heightmap needs --heights"))?;
-        Terrain::from_png(path, [0.0, 0.0], size, range)
+    let ground = if let Some(env) = &args.env {
+        Ground::Env(env.clone())
+    } else if let Some(path) = &args.heightmap {
+        let size = pair(&args.size).ok_or_else(|| CliError::usage("--heightmap needs --size"))?;
+        let heights =
+            pair(&args.heights).ok_or_else(|| CliError::usage("--heightmap needs --heights"))?;
+        Ground::Heightmap {
+            path: path.clone(),
+            size,
+            heights,
+        }
     } else {
         let side = args
             .hills
             .ok_or_else(|| CliError::usage("a terrain is needed: --env, --heightmap or --hills"))?;
-        let hills = Hills {
-            amplitude: 300.0,
-            wavelength: 600.0,
-            octaves: 4,
-            resolution: 4.0,
-            seed: 1,
-        };
-        Terrain::hills([0.0, 0.0], [side, side], &hills).map(|mut terrain| {
-            terrain.heights_mut().iter_mut().for_each(|h| *h += 1200.0);
-            terrain
-        })
+        Ground::Hills(side)
     };
-    let terrain = terrain.map_err(CliError::usage)?;
-    let resources = ResourceData::from_terrain(&terrain, &site).map_err(CliError::usage)?;
-    Ok((terrain, resources))
+    load_scene(&ground, args.latitude).map_err(CliError::usage)
 }
 
 /// What a simulation run gives.
@@ -251,8 +227,8 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     set_models(&mut ecosystem, &args.models)?;
     let (terrain, resources) = scene(args)?;
     if args.grow {
-        let tile = args.files.tile;
-        TileGrid::covering(terrain.origin(), terrain.size(), tile, &[]).map_err(CliError::usage)?;
+        let options = grow_options(args);
+        options.check_tiles(&terrain).map_err(CliError::usage)?;
     }
     let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
     let cells = [buffers.dims.nx2, buffers.dims.ny2];
@@ -294,8 +270,8 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     Ok(())
 }
 
-/// Writes `trees.csv`, `instances.bin`, `instances.csv` and `ecosystem.json` to the output
-/// directory.
+/// Writes `trees.csv`, `instances.bin`, `instances.csv`, `ecosystem.json` and the
+/// terrain files to the output directory.
 fn write(
     args: &EcosystemArgs,
     ecosystem: &EcosystemData,
@@ -303,44 +279,24 @@ fn write(
     trees: &[TreeInfo],
     options: &StandOptions,
 ) -> std::io::Result<()> {
-    fs::create_dir_all(&args.out)?;
-    let file = |name: &str| File::create(args.out.join(name)).map(BufWriter::new);
-    write_trees_csv(trees, ecosystem, terrain, options, file("trees.csv")?)?;
-    let placed = instances(trees, ecosystem, terrain, options);
-    table::write_table(&placed, &args.out.join("instances.bin"))?;
-    table::write_table(&placed, &args.out.join("instances.csv"))?;
-    write_terrain(terrain, &args.out)?;
-    let count = |s: usize| {
-        placed
-            .iter()
-            .filter(|i| usize::from(i.species) == s)
-            .count()
-    };
-    let species = ecosystem.plants.iter().enumerate().map(|(s, plant)| {
-        json!({
-            "name": plant.name,
-            "species": plant.species,
-            "model": plant.model,
-            "model_height": plant.h_model,
-            "trees": count(s),
-        })
-    });
-    let species: Vec<_> = species.collect();
-    let manifest = json!({
-        "years": args.years,
-        "size": terrain.size(),
-        "origin": terrain.origin(),
-        "variants": options.variants,
-        "species": species,
-        "files": ["trees.csv", "instances.bin", "instances.csv", "terrain.json", "terrain.f32"],
-    });
-    write_manifest(&args.out.join("ecosystem.json"), &manifest)
+    write_outputs(&args.out, args.years, ecosystem, terrain, trees, options)
 }
 
-/// Writes the manifest as indented JSON.
-fn write_manifest(path: &Path, manifest: &serde_json::Value) -> std::io::Result<()> {
-    let text = serde_json::to_string_pretty(manifest).map_err(std::io::Error::other)?;
-    fs::write(path, text + "\n")
+/// The grow options of the arguments.
+fn grow_options(args: &EcosystemArgs) -> GrowOptions {
+    GrowOptions {
+        min_height: args.min_height,
+        variants: args.variants.max(1),
+        age_bands: args.age_bands,
+        vigor_bands: args.vigor_bands,
+        stand_radius: args.stand_radius,
+        quality: args.quality,
+        lods: args.lods,
+        impostor: !args.no_impostor,
+        saplings: args.saplings.then_some(args.sapling_bands),
+        tile: args.files.tile,
+        whole_files: args.files.whole_files,
+    }
 }
 
 /// Groups the trees, grows the variants of each group and writes the forest files.
@@ -351,35 +307,20 @@ fn grow(
     trees: &[TreeInfo],
     state: &Buffers,
 ) -> Result<(), CliError> {
-    let mut settings = GroupSettings {
-        age_bands: args.age_bands,
-        vigor_bands: args.vigor_bands,
-        variants: args.variants.max(1),
-        stand_radius: args.stand_radius,
-        ..GroupSettings::default()
-    };
-    settings.library = grouped_library(args);
-    let kept: Vec<TreeInfo> = trees
-        .iter()
-        .filter(|t| t.h >= args.min_height)
-        .copied()
-        .collect();
     let base = args.species.parent().unwrap_or(Path::new("."));
-    let mut grouped =
-        grouped_forest(&kept, ecosystem, terrain, base, &settings).map_err(CliError::usage)?;
+    let options = grow_options(args);
+    let (grouped, report) =
+        grow_forest(trees, ecosystem, terrain, state, base, &options).map_err(CliError::usage)?;
     if args.saplings {
-        add_saplings(args, &mut grouped, ecosystem, terrain, state)?;
+        println!(
+            "{} young plants drawn in {:.2} s, {} groups, added in {:.2} s",
+            report.saplings,
+            report.sapling_draw.as_secs_f64(),
+            grouped.sapling_groups,
+            report.sapling_total.as_secs_f64()
+        );
     }
-    let output = OutputConfig {
-        instanced: args.files.whole_files,
-        tables: if args.files.whole_files {
-            OutputConfig::default().tables
-        } else {
-            Vec::new()
-        },
-        tile: Some(args.files.tile),
-        ..OutputConfig::default()
-    };
+    let output = options.output();
     let writing = Instant::now();
     let written = write_forest(
         &grouped.forest,
@@ -409,83 +350,7 @@ fn set_models(ecosystem: &mut EcosystemData, models: &[String]) -> Result<(), Cl
         let (key, model) = entry
             .split_once('=')
             .ok_or_else(|| CliError::usage(format!("--model {entry}: expected KEY=SPECIES")))?;
-        let plant = ecosystem.plants.iter_mut().find(|p| p.species == key);
-        let plant = plant.ok_or_else(|| CliError::usage(format!("--model: no species {key}")))?;
-        model.clone_into(&mut plant.model);
+        set_model(ecosystem, key, model).map_err(|e| CliError::usage(format!("--model: {e}")))?;
     }
     Ok(())
-}
-
-/// Draws the young plants of `state`, grows their variants and adds them to `grouped`.
-fn add_saplings(
-    args: &EcosystemArgs,
-    grouped: &mut GroupedForest,
-    ecosystem: &EcosystemData,
-    terrain: &Terrain,
-    state: &Buffers,
-) -> Result<(), CliError> {
-    let start = Instant::now();
-    let saplings = SaplingSettings {
-        height_bands: args.sapling_bands.max(1),
-        ..SaplingSettings::default()
-    };
-    let limit = f64::from(Settings::default().limit);
-    let plants = instantiate_saplings(state, ecosystem, limit, &saplings);
-    let drawn = start.elapsed().as_secs_f64();
-    let mut library = grouped_library(args);
-    library.lod.lod.levels = 1;
-    if let Some(impostor) = &mut library.lod.impostor {
-        impostor.frame_size = YOUNG_FRAME;
-    }
-    let growth = SaplingGrowth {
-        saplings,
-        limit,
-        variants: args.variants.max(1),
-        seed: 1,
-        library,
-    };
-    grouped
-        .add_saplings(&plants, ecosystem, terrain, &growth)
-        .map_err(CliError::usage)?;
-    println!(
-        "{} young plants drawn in {drawn:.2} s, {} groups, added in {:.2} s",
-        plants.len(),
-        grouped.sapling_groups,
-        start.elapsed().as_secs_f64()
-    );
-    Ok(())
-}
-
-/// The library settings of the arguments.
-fn grouped_library(args: &EcosystemArgs) -> LibrarySettings {
-    let mut library = GroupSettings::default().library;
-    library.quality = args.quality;
-    library.lod.lod.levels = args.lods.max(1);
-    if args.no_impostor {
-        library.lod.impostor = None;
-    }
-    library
-}
-
-/// Side in texels of an impostor frame of a young plant, which is a few meters tall.
-const YOUNG_FRAME: u32 = 64;
-
-/// Writes the heights of `terrain` for viewers: `terrain.f32`, the heights as little-endian
-/// `f32` row by row, and `terrain.json`, its origin, size and samples.
-fn write_terrain(terrain: &Terrain, out: &Path) -> std::io::Result<()> {
-    let bytes: Vec<u8> = terrain
-        .heights()
-        .iter()
-        .flat_map(|h| h.to_le_bytes())
-        .collect();
-    fs::write(out.join("terrain.f32"), bytes)?;
-    let [columns, rows] = terrain.samples();
-    let info = json!({
-        "origin": terrain.origin(),
-        "size": terrain.size(),
-        "columns": columns,
-        "rows": rows,
-        "heights": "terrain.f32",
-    });
-    write_manifest(&out.join("terrain.json"), &info)
 }
