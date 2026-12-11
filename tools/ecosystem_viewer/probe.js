@@ -1,6 +1,8 @@
-// Coverage probe: how much of the screen one variant covers at each level of detail and
-// distance, against level 0 rendered without mipmaps at `REFERENCE` times the resolution. A pixel's
-// coverage is 1 - (white background - black background), so antialiasing counts.
+/**
+ * Coverage probe: how much of the screen one variant covers at each level of detail and
+ * distance, against level 0 rendered without mipmaps at `REFERENCE` times the resolution.
+ * A pixel's coverage is 1 - (white background - black background), so antialiasing counts.
+ */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LIGHTS, drawable, variantLods } from './lods.js';

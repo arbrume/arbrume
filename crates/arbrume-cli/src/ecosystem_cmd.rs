@@ -49,10 +49,16 @@ pub struct EcosystemArgs {
     #[arg(long, requires_all = ["size", "heights"], conflicts_with = "hills")]
     heightmap: Option<PathBuf>,
     /// Width and depth of the terrain, in meters.
-    #[arg(long, num_args = 2, value_names = ["X", "Z"])]
+    #[arg(long, num_args = 2, value_names = ["X", "Z"], requires = "heightmap")]
     size: Option<Vec<f32>>,
     /// Altitude of black and of white in the heightmap, in meters.
-    #[arg(long, num_args = 2, value_names = ["LOW", "HIGH"], allow_negative_numbers = true)]
+    #[arg(
+        long,
+        num_args = 2,
+        value_names = ["LOW", "HIGH"],
+        allow_negative_numbers = true,
+        requires = "heightmap"
+    )]
     heights: Option<Vec<f32>>,
     /// Procedural hills over a square of this many meters, to try the command.
     #[arg(long)]
@@ -78,32 +84,32 @@ pub struct EcosystemArgs {
     grow: bool,
     /// With --grow: the Arbrume species of an ecosystem species, `KEY=PRESET` or
     /// `KEY=file.toml`, where KEY is the `species` of the preset; replaces its `model`.
-    #[arg(long = "model", value_name = "KEY=SPECIES")]
+    #[arg(long = "model", value_name = "KEY=SPECIES", requires = "grow")]
     models: Vec<String>,
     /// With --grow: also the young plants under 4 m, drawn from the mean trees of each
     /// cell (section 7.2 of the upstream paper).
     #[arg(long, requires = "grow")]
     saplings: bool,
     /// With --saplings: bands of height per species for their variants.
-    #[arg(long, default_value_t = 3)]
+    #[arg(long, default_value_t = 3, requires = "saplings")]
     sapling_bands: usize,
     /// With --grow: bands of height per species.
-    #[arg(long, default_value_t = 4)]
+    #[arg(long, default_value_t = 4, requires = "grow")]
     age_bands: usize,
     /// With --grow: bands of carbon pool per species.
-    #[arg(long, default_value_t = 2)]
+    #[arg(long, default_value_t = 2, requires = "grow")]
     vigor_bands: usize,
     /// With --grow: neighbours within this distance shade a variant, in meters.
-    #[arg(long, default_value_t = 6.0)]
+    #[arg(long, default_value_t = 6.0, requires = "grow")]
     stand_radius: f32,
     /// With --grow: mesh quality of level 0, 1 being full detail.
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, requires = "grow")]
     quality: f32,
     /// With --grow: mesh levels of detail per variant.
-    #[arg(long, default_value_t = 3)]
+    #[arg(long, default_value_t = 3, requires = "grow")]
     lods: usize,
     /// With --grow: no octahedral impostor after the mesh levels.
-    #[arg(long)]
+    #[arg(long, requires = "grow")]
     no_impostor: bool,
     /// Output directory.
     #[arg(long)]

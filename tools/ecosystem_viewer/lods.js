@@ -29,9 +29,11 @@ function pixelsOf(image) {
   return g.getImageData(0, 0, image.width, image.height);
 }
 
-// Gives the empty texels of `level` the mean colour of their filled neighbours, `passes`
-// times outwards: a 2D canvas returns them black (it premultiplies alpha), which would
-// darken the edges of alpha-tested texels under bilinear filtering.
+/**
+ * Gives the empty texels of `level` the mean colour of their filled neighbours, `passes`
+ * times outwards: a 2D canvas returns them black (it premultiplies alpha), which would
+ * darken the edges of alpha-tested texels under bilinear filtering.
+ */
 function fillEmpty(level, passes = 4) {
   const { width: w, height: h, data } = level;
   let filled = Uint8Array.from({ length: w * h }, (_, i) => (data[4 * i + 3] > 0 ? 1 : 0));
@@ -105,9 +107,11 @@ function keepCoverage(level, cutoff, target) {
   for (let i = 3; i < level.data.length; i += 4) level.data[i] = Math.min(255, Math.round(level.data[i] * hi));
 }
 
-// Makes each alpha of `level` 255 with probability alpha / 255 and 0 otherwise, by a
-// threshold of interleaved gradient noise: unlike scaling, it keeps the alpha-weighted
-// colour, as the impostor bake does for its frames.
+/**
+ * Makes each alpha of `level` 255 with probability alpha / 255 and 0 otherwise, by a
+ * threshold of interleaved gradient noise: unlike scaling, it keeps the alpha-weighted
+ * colour, as the impostor bake does for its frames.
+ */
 function ditherAlpha(level) {
   for (let i = 0; i < level.width * level.height; i++) {
     const x = i % level.width, y = (i - x) / level.width;
@@ -116,10 +120,12 @@ function ditherAlpha(level) {
   }
 }
 
-// Gives the base colour texture of an alpha-masked material a mipmap chain whose alpha
-// keeps the coverage of the full-size image, so a far crown does not thin out or fill in.
-// Levels halve aligned blocks, so the frames of an impostor atlas stay apart. `dither`
-// (for impostors, whose texels mix leaves and bark) dithers each level instead.
+/**
+ * Gives the base colour texture of an alpha-masked material a mipmap chain whose alpha
+ * keeps the coverage of the full-size image, so a far crown does not thin out or fill in.
+ * Levels halve aligned blocks, so the frames of an impostor atlas stay apart. `dither`
+ * (for impostors, whose texels mix leaves and bark) dithers each level instead.
+ */
 export function preserveCoverage(material, dither = false) {
   const map = material.map;
   if (!material.alphaTest || !map || !map.image || done.has(map)) return;

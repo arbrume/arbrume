@@ -182,8 +182,7 @@ directional voxels (Dos Santos Brito et al. 2023) replace far trees with filtere
 like the voxels of Nanite Foliage. Hasselgren et al. (2021) fit meshes and textures to
 reference images by differentiable rendering. Van Antwerpen et al. (2026) path-trace
 forests and dither the opacity of far foliage: thresholding it had raised
-coverage by 11 % and dimmed the trees. These papers are in the paper library with a
-summary of each under level of detail in its trees topic.
+coverage by 11 % and dimmed the trees.
 
 Far trees first lost their leaves because of filtering, not geometry: alpha-tested leaf
 cards with ordinary mipmaps average the alpha of small leaves under the cutoff, and a
@@ -272,7 +271,8 @@ Their variants are grown in the open, one set per species and band of height
 (`--sapling-bands`, 3 by default, between 1.5 m and 4 m), to the calibrated age of the
 middle of the band, with one level of detail. The same three scenes, with the presets
 `Boxwood=thicket_shrub`, `Pine=pine_like`, `Fir=excurrent_conifer`, `Oak=oak_like` and
-`Beech=forest_grown_broadleaf`:
+`Beech=forest_grown_broadleaf` (a choice made by eye for these runs, not a calibrated
+mapping):
 
 | Scene | Young plants | Drawn in | Their groups | All meshes | Writing the files | `forest_instanced.glb` | `forest_instances.bin` |
 |---|---|---|---|---|---|---|---|
@@ -374,7 +374,7 @@ The graphics backend is faster than upstream on every pass but one: `SeedProb` a
 where the two are within 2 % of each other (3 microseconds on a pass of a fifth of a
 millisecond over a grid of 100 x 100 cells).
 
-Two choices account for the difference with a first, slower version of the backend:
+Two choices make the graphics backend this fast:
 
 - The shaders are compiled without the bounds and loop checks wgpu adds by default
   (`GpuOptions::runtime_checks`), as OpenGL runs them. With the checks the light pass is
@@ -388,26 +388,11 @@ the graphics backend is tested against: at 8 km a year takes it 0.85 seconds, 13
 graphics backend. Three passes share most of it, the saplings, the mature trees and the
 seeding, which evaluate the response functions of every species in every cell. (Its
 measured years end at year 108 to 150 instead of 700, hence fewer trees: 4.69 M at 8 km.)
-
 The processor figures were taken with the process at high priority, because another job
-was using most of the cores of the machine. A first version of the backend, a line for
-line transcription of the shaders, took 288, 1 289 and 4 767 ms per year at 2, 4 and 8 km
-in the same conditions:
+was using most of the cores of the machine.
 
-| Pass, 8 km | Transcription | Now |
-|---|---|---|
-| Canopy | 5.9 | 5.8 |
-| Stamp | 6.8 | 6.7 |
-| LIF | 2 864 | 59 |
-| RegenLayers | 933 | 317 |
-| Individuals | 365 | 207 |
-| Seeding | 499 | 228 |
-| SeedSource | 7.6 | 7.9 |
-| SeedProb | 86 | 17 |
-| Total | 4 767 | 849 |
-
-The light pass no longer gathers 41 x 41 cells per cell: it walks the trees that cast
-shade and multiplies one row of each pattern into the cells it reaches. A growth season
-runs cell by cell instead of grid by grid, the terms of the vigor that do not change
-within a year are computed once per cell and species, and the seed kernel is summed along
-rows.
+The processor backend does not transcribe the shaders loop for loop. The light pass walks
+the trees that cast shade and multiplies one row of each pattern into the cells it reaches,
+instead of gathering 41 x 41 cells per cell. A growth season runs cell by cell instead of
+grid by grid, the terms of the vigor that do not change within a year are computed once per
+cell and species, and the seed kernel is summed along rows.

@@ -1,7 +1,9 @@
-// Ecosystem viewer: one tile of the output of `arbrume ecosystem --grow`, with the
-// terrain, every tree and young plant as instances of its variant, a 10 m grid, a 1.8 m
-// figure and a 10 m pole at the middle of the near edge of the tile. Query: ?x=&z=&size=
-// (meters from the terrain origin), &view=overview|edge|ground.
+/**
+ * Ecosystem viewer: one tile of the output of `arbrume ecosystem --grow`, with the
+ * terrain, every tree and young plant as instances of its variant, a 10 m grid, a 1.8 m
+ * figure and a 10 m pole at the middle of the near edge of the tile. Query: ?x=&z=&size=
+ * (meters from the terrain origin), &view=overview|edge|ground.
+ */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

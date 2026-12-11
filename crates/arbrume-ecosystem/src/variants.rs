@@ -303,7 +303,10 @@ fn calibrate(
     };
     for group in groups {
         let (age, height) = age_for_height(&curves[group.species], group.height);
-        let count = settings.variants.min(group.trees.len() as u16).max(1);
+        let count = settings
+            .variants
+            .min(u16::try_from(group.trees.len()).unwrap_or(u16::MAX))
+            .max(1);
         calibrated.specs.push(VariantSpec {
             name: group.name(ecosystem),
             species: species[group.species].clone(),

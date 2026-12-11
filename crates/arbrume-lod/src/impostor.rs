@@ -49,8 +49,8 @@ pub struct ImpostorOptions {
     pub frame_size: u32,
     /// Samples per texel along each axis when baking.
     pub supersampling: u32,
-    /// Alpha cutoff of the material. The alpha of each frame is scaled so that the
-    /// share of its texels at or above the cutoff is its mean coverage.
+    /// Alpha-test threshold written into the material. The bake does not use it: the
+    /// coverage of each texel is dithered to 0 or 1.
     pub alpha_cutoff: f32,
 }
 
