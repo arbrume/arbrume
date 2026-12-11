@@ -1,7 +1,8 @@
 //! `arbrume fit-image`: fitting a species to the mask of a plant in an image
 //! ([`arbrume_fit::fit_image`], `docs/image-fitting.md`).
 //!
-//! The mask is a PNG: the alpha of a cut-out, or a grey image, white where the plant is.
+//! The mask is a PNG: the alpha of a cut-out, a grey image, white where the plant is, or
+//! labels, red for wood and green for foliage on black or transparent.
 //! `--from` names one base species, several separated by commas, or `auto` for every
 //! built-in preset but the rooted copies; several are screened against the mask and the
 //! `--top` closest fitted. The command writes the species file of the best fit (`--out`),
@@ -44,7 +45,8 @@ enum MaskKind {
 /// Arguments of `arbrume fit-image`.
 #[derive(Debug, Args)]
 pub struct FitImageArgs {
-    /// Mask of the plant: a PNG, its alpha when it has one, else white on black.
+    /// Mask of the plant: a PNG, its alpha when it has one, else white on black; or
+    /// labels, red wood and green foliage on black or transparent.
     #[arg(long)]
     mask: PathBuf,
     /// Base species: preset names or species files separated by commas, or `auto`.

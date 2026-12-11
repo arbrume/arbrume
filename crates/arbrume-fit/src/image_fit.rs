@@ -318,7 +318,8 @@ fn measure(
                 .map(|t| (t.total - mean.total).powi(2))
                 .sum::<f64>()
                 / count;
-            let height = results.iter().map(|r| r.1).sum::<f32>() / count as f32;
+            let grown = results.iter().filter(|r| r.1 > 0.0).count().max(1);
+            let height = results.iter().map(|r| r.1).sum::<f32>() / grown as f32;
             (mean, var.sqrt(), height)
         })
         .collect()
@@ -732,7 +733,8 @@ pub fn rank_species(
 ///
 /// # Errors
 ///
-/// As [`fit_image`], and [`FitError::Invalid`] when `bases` is empty or `top` is 0.
+/// As [`fit_image`], and [`FitError::Invalid`] when `bases` is empty, `top` is 0 or two
+/// bases share a label.
 pub fn fit_image_auto(
     target: &Silhouette,
     bases: &[(String, String)],
@@ -741,6 +743,12 @@ pub fn fit_image_auto(
 ) -> Result<ImageAutoFit, FitError> {
     if bases.is_empty() || top == 0 {
         return Err(FitError::invalid("no base species to fit"));
+    }
+    let repeated = |(at, (label, _)): (usize, &(String, String))| {
+        bases[..at].iter().any(|(other, _)| other == label)
+    };
+    if bases.iter().enumerate().any(repeated) {
+        return Err(FitError::invalid("two base species share a label"));
     }
     let ranking = rank_species(target, bases, options)?;
     let target = SilhouetteDescriptor::new(target, &options.silhouette);

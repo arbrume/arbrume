@@ -40,9 +40,9 @@
 //! The total is the weighted mean of the terms ([`ImageWeights`]).
 //!
 //! **Labels.** A plain mask says where the plant is. A label image also says what shows:
-//! a PNG whose plant pixels are red (red at least one half, green below) for wood and
-//! green (the reverse) for foliage. A mesh is drawn with its depth, and a sample shows
-//! wood when the nearest surface is bark.
+//! a PNG whose plant pixels are red (red at least one half, green and blue below) for
+//! wood and green (the reverse) for foliage, on black or transparent. A mesh is drawn
+//! with its depth, and a sample shows wood when the nearest surface is bark.
 //!
 //! **Coarse masks.** A segmentation model outlines a crown without the gaps between its
 //! leaves. [`SilhouetteOptions::outline`] makes both sides comparable: every silhouette is
@@ -179,8 +179,11 @@ impl SilhouetteOptions {
     pub fn validate(&self) -> Result<(), FitError> {
         let w = &self.weights;
         let weights = [w.overlap, w.profile, w.density, w.detail, w.wood];
-        if self.size == 0 || self.supersampling == 0 || self.size > 4096 {
+        if self.size == 0 || self.size > 4096 {
             return Err(FitError::invalid("silhouette size must be in 1..=4096"));
+        }
+        if self.supersampling == 0 || self.supersampling > 64 {
+            return Err(FitError::invalid("supersampling must be in 1..=64"));
         }
         if self.cells == 0 || self.bands == 0 || self.cells > self.size || self.bands > self.size {
             return Err(FitError::invalid(
@@ -207,8 +210,8 @@ pub struct Silhouette {
     pub coverage: Vec<f32>,
     /// The part of the coverage that shows wood, when the source tells wood from foliage.
     pub wood: Option<Vec<f32>>,
-    /// The coverage before closing and hole filling, kept when they changed it and `wood`
-    /// is known: the share of wood is taken of it, not of the filled outline.
+    /// The coverage before closing and hole filling, kept when the options ask for either
+    /// and `wood` is known: the share of wood is taken of it, not of the filled outline.
     pub labelled: Option<Vec<f32>>,
 }
 
@@ -323,9 +326,10 @@ impl Silhouette {
         Ok(silhouette)
     }
 
-    /// Frames the mask in 8-bit or 16-bit PNG bytes. A label image, whose pixels are red
-    /// for wood, green for foliage and never both (a channel counts from one half), gives
-    /// the coverage and the wood, each times the alpha. Any other image is a plain mask:
+    /// Frames the mask in 8-bit or 16-bit PNG bytes. A label image gives the coverage and
+    /// the wood, each times the alpha: among its pixels of alpha one half or more, every one
+    /// that is not black is red (wood) or green (foliage), never both and never blue (a
+    /// channel counts from one half), and there is one at least. Any other image is a plain mask:
     /// its alpha channel when it is not opaque everywhere, else its luminance.
     ///
     /// # Errors
@@ -337,9 +341,10 @@ impl Silhouette {
             .ok_or_else(|| FitError::format("the mask is not a PNG image"))?;
         let (width, height) = (texture.width as usize, texture.height as usize);
         let texels = texture.texels();
-        let both = texels.iter().any(|t| t.x >= COVERED && t.y >= COVERED);
-        let any = texels.iter().any(|t| t.x >= COVERED || t.y >= COVERED);
-        if any && !both {
+        let lit = |t: &&Vec4| t.w >= COVERED && t.x.max(t.y).max(t.z) >= COVERED;
+        let pure = |t: &Vec4| (t.x >= COVERED) != (t.y >= COVERED) && t.z < COVERED;
+        let mut shown = texels.iter().filter(lit).peekable();
+        if shown.peek().is_some() && shown.all(pure) {
             let mask: Vec<f32> = texels.iter().map(|t| t.x.max(t.y) * t.w).collect();
             let wood: Vec<f32> = texels
                 .iter()

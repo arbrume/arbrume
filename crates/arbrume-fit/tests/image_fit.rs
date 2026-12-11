@@ -112,3 +112,10 @@ fn height_sets_the_scale_and_bad_options_are_errors() {
     assert!(fit_image(&target, "not toml", "x", &quick()).is_err());
     assert!(fit_image_auto(&target, &[], 1, &quick()).is_err());
 }
+
+#[test]
+fn bases_with_one_label_are_refused() {
+    let target = target("sapling", 6, 40.0);
+    let twice = bases(&["sapling", "sapling"]);
+    assert!(fit_image_auto(&target, &twice, 1, &quick()).is_err());
+}

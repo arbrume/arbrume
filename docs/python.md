@@ -384,7 +384,9 @@ plant in a photograph: it screens `species` (every preset but the rooted copies 
 default, or a preset name, a species file, TOML text or a list of them), fits the `top`
 closest and returns the best: `toml`, `species` (its base), `age`, `scale`, `leaves`,
 `factors`, `report`, `ranking`, `fits` and `sheet` (PNG bytes to check the fit by eye).
-`mask` is a path to a PNG or a 2D array of coverages, with an optional `wood` array.
+`mask` is a path to a PNG or a 2D array of coverages, with an optional `wood` array
+(arrays only: a PNG carries its own labels, and `wood` with a path is an error). `species`
+is one base or a list or tuple of them; bases that share a label get a numbered one.
 Settings and method are those of `arbrume fit-image`
 ([Fitting to an image](image-fitting.md)); the call runs without the GIL and gives the
 same result whatever `threads`.

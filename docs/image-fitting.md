@@ -26,7 +26,7 @@ The mask is a PNG, of any size, of one of three kinds:
 |---|---|
 | with an alpha channel that is not opaque everywhere | the alpha is the coverage of the plant: a cut-out |
 | grey or colour, opaque | the luminance is the coverage: white plant on black |
-| labels: red pixels and green pixels, never both in one pixel | red is wood (trunk and branches), green is foliage, the rest is background; the alpha, if any, multiplies both |
+| labels: among the pixels of alpha one half or more, every one that is not black is red or green, never both, never blue | red is wood (trunk and branches), green is foliage, the rest is background; the alpha, if any, multiplies both. This is tested first: the background of a label image must be black or transparent, and a cut-out whose opaque pixels happen to be all dark, red or green is read as labels |
 
 A channel counts from one half. The mask must hold one plant, whole, seen from the side;
 the tool does not segment a photograph. A segmentation model gives such a mask from a
@@ -44,6 +44,23 @@ Nothing else is known of the picture, and three things are assumed:
   of a candidate is drawn from its own azimuth, and left and right may be swapped.
 * **Ground.** Triangles under the ground are not drawn: a rooted preset shows what its
   unrooted one does.
+
+The other options of the command, with their defaults:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--from` | `auto` | base species: preset names or species files separated by commas (labels must differ), or `auto` for every preset but the rooted copies |
+| `--top` | 3 | how many of the closest base species are fitted |
+| `--leaves` | `auto` | `on`, `off`, or `auto` to try both |
+| `--params` | age and the jitterable parameters that change the silhouette | what the search moves |
+| `--seeds` | 4 | plant seeds, and view directions, per candidate |
+| `--budget` | 600 | candidates evaluated per fitted species |
+| `--holdout` | 16 | seeds of the final evaluation, not used by the search |
+| `--max-factor` | 1.5 | factors are searched in `[1/F, F]` |
+| `--quality` | 1.0 | mesh quality of the candidates |
+| `--seed` | 0 | seed of the fit |
+| `--out`, `--report`, `--sheet` | `fitted.toml`, none, none | the species file, the JSON report, the sheet of silhouettes |
+| `--jobs`, `--quiet` | all cores, off | worker threads (the result does not depend on them); no progress lines |
 
 `--mask-kind outline` is for masks that hold the outline of the crown but not the gaps
 between leaves and branches, as segmentation models give them: every silhouette, target

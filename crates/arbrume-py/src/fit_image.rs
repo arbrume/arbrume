@@ -15,7 +15,7 @@ use arbrume_fit::{
 };
 use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyDict, PyList, PyString};
+use pyo3::types::{PyBytes, PyDict, PyList, PyString, PyTuple};
 
 use crate::fit::{base_species, to_python, value_error};
 
@@ -147,6 +147,11 @@ fn silhouette(
             .transpose()?
     };
     if let Some(path) = path {
+        if wood.is_some() {
+            return Err(PyValueError::new_err(
+                "wood goes with an array mask; a PNG carries its labels",
+            ));
+        }
         let bytes = std::fs::read(&path)
             .map_err(|e| PyValueError::new_err(format!("{}: {e}", path.display())))?;
         return Silhouette::from_png(&bytes, options).map_err(|e| value_error(&e));
@@ -178,8 +183,18 @@ fn bases(species: Option<&Bound<'_, PyAny>>) -> PyResult<Vec<(String, String)>> 
         return Ok(auto());
     }
     let one = |item: &Bound<'_, PyAny>| base_species(item).map(|(text, label)| (label, text));
-    if let Ok(list) = species.cast::<PyList>() {
-        return list.iter().map(|item| one(&item)).collect();
+    let many: Option<Vec<Bound<'_, PyAny>>> = match species.cast::<PyList>() {
+        Ok(list) => Some(list.iter().collect()),
+        Err(_) => species.cast::<PyTuple>().ok().map(|t| t.iter().collect()),
+    };
+    if let Some(items) = many {
+        let mut bases = items.iter().map(one).collect::<PyResult<Vec<_>>>()?;
+        for at in 0..bases.len() {
+            if bases[..at].iter().any(|(label, _)| *label == bases[at].0) {
+                bases[at].0 = format!("{}_{}", bases[at].0, at + 1);
+            }
+        }
+        return Ok(bases);
     }
     Ok(vec![one(species)?])
 }
