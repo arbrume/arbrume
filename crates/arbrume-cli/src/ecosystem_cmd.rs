@@ -9,7 +9,8 @@ use std::time::Instant;
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
 use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
 use arbrume_ecosystem::stand::{instances, write_trees_csv};
-use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
+use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, grouped_forest};
+use arbrume_ecosystem::young::SaplingGrowth;
 use arbrume_ecosystem::{
     Backend, Buffers, Climate, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation,
     ResourceData, Settings, Site, StandOptions, TreeInfo,
@@ -93,6 +94,10 @@ pub struct EcosystemArgs {
     /// With --saplings: bands of height per species for their variants.
     #[arg(long, default_value_t = 3, requires = "saplings")]
     sapling_bands: usize,
+    /// With --saplings: bands of light per species, at the quantiles of the light their
+    /// cells receive under the canopy; 0 grows them in the open.
+    #[arg(long, default_value_t = 2, requires = "saplings")]
+    sapling_light_bands: usize,
     /// With --grow: bands of height per species.
     #[arg(long, default_value_t = 4, requires = "grow")]
     age_bands: usize,
@@ -400,6 +405,7 @@ fn add_saplings(
     let growth = SaplingGrowth {
         saplings,
         limit,
+        light_bands: args.sapling_light_bands,
         variants: args.variants.max(1),
         seed: 1,
         library,
@@ -413,6 +419,18 @@ fn add_saplings(
         grouped.sapling_groups,
         start.elapsed().as_secs_f64()
     );
+    let first = grouped.forest.library.len() - grouped.sapling_groups;
+    for (group, light) in grouped.forest.library[first..]
+        .iter()
+        .zip(&grouped.sapling_light)
+    {
+        let light = light.map_or("open".to_owned(), |l| format!("light {l:.3}"));
+        let age = grouped.forest.specs[first..]
+            .iter()
+            .find(|spec| spec.name == group.name)
+            .map_or(0, |spec| spec.age);
+        println!("  {}: {light}, age {age}", group.name);
+    }
     Ok(())
 }
 

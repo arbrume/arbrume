@@ -169,7 +169,8 @@ impl<'a> ResourceFate<'a> {
     fn gather(&mut self, plant: &Plant) {
         let count = plant.meristems.len();
         let exposures = plant.graph.bud_exposures();
-        let full = self.cx.species.growth.self_organization.full_exposure;
+        let model = &self.cx.species.growth.self_organization;
+        let full = model.full_exposure * self.surroundings.exposure_factor(model);
         self.light.clear();
         self.buds.clear();
         for meristem in &plant.meristems {

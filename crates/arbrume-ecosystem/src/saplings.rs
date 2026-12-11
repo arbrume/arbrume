@@ -17,6 +17,9 @@
 //!    plant than the crown radius of either is rejected; after `attempts` rejections in a
 //!    row, the cell is full.
 //!
+//! Each plant records the light of its cell, the light interference field of the
+//! simulation, from which [`crate::young`] grows it under the canopy.
+//!
 //! Every draw is a hash of the cell and a draw index ([`jitter`]), so a cell whose mean
 //! trees do not change keeps its plants, and the result does not depend on the thread
 //! count.
@@ -64,6 +67,9 @@ pub struct Sapling {
     pub position: [f32; 2],
     /// Height, in meters.
     pub height: f32,
+    /// Share of the open-sky light that reaches its cell under the crowns of the mature
+    /// trees: the light interference field of the last year simulated, in `[0, 1]`.
+    pub light: f32,
 }
 
 /// A uniform draw in `[0, 1)` of the cell `(cx, cy)`.
@@ -116,7 +122,9 @@ fn plants_in_cell(
     settings: &SaplingSettings,
     out: &mut Vec<Sapling>,
 ) {
-    let trees = mean_trees(b, ecosystem, b.cell(cx, cy), settings.min_height);
+    let cell = b.cell(cx, cy);
+    let trees = mean_trees(b, ecosystem, cell, settings.min_height);
+    let light = b.lif[cell].clamp(0.0, 1.0);
     let largest = trees.iter().map(|t| t.count).fold(0.0, f64::max);
     if largest <= 0.0 {
         return;
@@ -159,6 +167,7 @@ fn plants_in_cell(
             band: 0,
             position: [position[0] as f32, position[1] as f32],
             height: tree.height as f32,
+            light,
         });
     }
 }

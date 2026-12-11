@@ -31,17 +31,17 @@ use arbrume_core::graph::{NodeId, PlantGraph};
 use arbrume_core::species::Species;
 use arbrume_forest::{
     CoupledSettings, Exclusions, Forest, Instance, LibrarySettings, PlaceReport, SpeciesCounts,
-    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, build_library, grow_coupled,
+    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, grow_coupled,
 };
 use arbrume_gen::{
-    GenParams, Generator, ImpostorOptions, TextureCache, TextureOptions, plant_seed, preset,
+    GenParams, Generator, ImpostorOptions, Surroundings, TextureCache, TextureOptions, plant_seed,
+    preset,
 };
 use rayon::prelude::*;
 
 use crate::ecosystem_data::EcosystemData;
 use crate::ecosystem_simulation::{TreeInfo, jitter};
 use crate::error::EcosystemError;
-use crate::saplings::{Sapling, SaplingSettings};
 use crate::stand::{StandOptions, ground_position};
 
 /// How the trees are grouped and their variants grown.
@@ -112,14 +112,14 @@ impl Group {
 }
 
 /// Upper edges of `bands` bands of equal count over `values`, the last one excluded.
-fn band_edges(mut values: Vec<f64>, bands: usize) -> Vec<f64> {
+pub(crate) fn band_edges(mut values: Vec<f64>, bands: usize) -> Vec<f64> {
     values.sort_by(f64::total_cmp);
     let edge = |b: usize| values[(b * values.len() / bands).min(values.len() - 1)];
     (1..bands).map(edge).collect()
 }
 
 /// Band of `value` under the upper `edges`.
-fn band(value: f64, edges: &[f64]) -> usize {
+pub(crate) fn band(value: f64, edges: &[f64]) -> usize {
     edges.iter().filter(|edge| value >= **edge).count()
 }
 
@@ -206,8 +206,8 @@ pub fn arbrume_species(model: &str, base: &Path) -> Result<Species, EcosystemErr
 }
 
 /// Height at scale 1 at the end of each cycle of the first individual of `species` with
-/// the seed `seed`: the highest node born by then, the axes keeping their place as they
-/// grow.
+/// the seed `seed`, grown in `surroundings` (in the open for `None`): the highest node
+/// born by then, the axes keeping their place as they grow.
 ///
 /// # Errors
 /// [`EcosystemError::Preset`] when the species cannot be grown.
@@ -215,9 +215,13 @@ pub fn height_curve(
     species: &Species,
     seed: u64,
     max_age: u16,
+    surroundings: Option<Arc<Surroundings>>,
 ) -> Result<Vec<f32>, EcosystemError> {
     let fail = |e: &dyn std::fmt::Display| EcosystemError::Preset(e.to_string());
-    let params = GenParams::new(plant_seed(seed, 0), max_age);
+    let mut params = GenParams::new(plant_seed(seed, 0), max_age);
+    if let Some(surroundings) = surroundings {
+        params = params.with_surroundings(surroundings);
+    }
     let individual = species.varied(seed, 0);
     let timeline = Generator::new()
         .timeline(&individual, &params)
@@ -294,7 +298,10 @@ fn calibrate(
     let curves: Vec<Vec<f32>> = species
         .par_iter()
         .enumerate()
-        .map(|(s, sp)| height_curve(sp, plant_seed(settings.seed, s as u32), settings.max_age))
+        .map(|(s, sp)| {
+            let seed = plant_seed(settings.seed, s as u32);
+            height_curve(sp, seed, settings.max_age, None)
+        })
         .collect::<Result<_, _>>()?;
     let mut calibrated = Calibrated {
         specs: Vec::new(),
@@ -453,9 +460,12 @@ pub struct GroupedForest {
     pub curves: Vec<Vec<f32>>,
     /// The Arbrume species of each ecosystem species.
     pub species: Vec<Species>,
-    /// Groups of young plants added by [`GroupedForest::add_saplings`], after the groups
+    /// Groups of young plants added by [`GroupedForest::add_saplings`] (in
+    /// [`crate::young`]), after the groups
     /// of mature trees in the library.
     pub sapling_groups: usize,
+    /// Light each group of young plants is grown under, `None` for the open.
+    pub sapling_light: Vec<Option<f32>>,
     /// Trees grown in all the stands, variants included.
     pub stand_trees: usize,
 }
@@ -554,6 +564,7 @@ pub fn grouped_forest(
         curves: Vec::new(),
         species,
         sapling_groups: 0,
+        sapling_light: Vec::new(),
     };
     grouped.forest.instances = place(trees, &group_of, &grouped.forest, terrain);
     grouped.curves = calibrated.curves;
@@ -585,115 +596,6 @@ fn place(
         }
     };
     trees.iter().zip(group_of).map(instance).collect()
-}
-
-/// How the young plants of [`crate::saplings`] are grown and instanced.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SaplingGrowth {
-    /// The settings the plants were drawn with: their bands of height.
-    pub saplings: SaplingSettings,
-    /// Height at which a sapling becomes a mature tree, in meters (`limit`).
-    pub limit: f64,
-    /// Variants per species and band.
-    pub variants: u16,
-    /// Seed of the variants.
-    pub seed: u64,
-    /// Levels of detail, textures and quality of their meshes.
-    pub library: LibrarySettings,
-}
-
-impl GroupedForest {
-    /// Adds the young plants: one species of the forest per species and band of height,
-    /// whose variants are grown in the open to the calibrated age of the middle of the
-    /// band, and one instance per plant, scaled to its height.
-    ///
-    /// # Errors
-    /// [`EcosystemError::Preset`] when a variant cannot be grown or meshed.
-    pub fn add_saplings(
-        &mut self,
-        saplings: &[Sapling],
-        ecosystem: &EcosystemData,
-        terrain: &Terrain,
-        growth: &SaplingGrowth,
-    ) -> Result<(), EcosystemError> {
-        let bands = growth.saplings.height_bands.max(1);
-        let (low, high) = (growth.saplings.min_height, growth.limit);
-        let mut keys: Vec<(usize, usize)> = saplings
-            .iter()
-            .map(|s| (usize::from(s.species), usize::from(s.band)))
-            .collect();
-        keys.sort_unstable();
-        keys.dedup();
-        let specs: Vec<VariantSpec> = keys
-            .iter()
-            .map(|&(s, band)| {
-                let middle = low + (band as f64 + 0.5) * (high - low) / bands as f64;
-                let (age, _) = age_for_height(&self.curves[s], middle);
-                VariantSpec {
-                    name: format!("{}_young{band}", ecosystem.plants[s].species),
-                    species: self.species[s].clone(),
-                    age,
-                    count: growth.variants.max(1),
-                    seed: plant_seed(growth.seed, (s * bands + band) as u32),
-                }
-            })
-            .collect();
-        let start = Instant::now();
-        let library = build_library(&specs, &growth.library)
-            .map_err(|e| EcosystemError::Preset(e.to_string()))?;
-        let first = self.forest.library.len();
-        let index = |s: &Sapling| {
-            first
-                + keys
-                    .binary_search(&(usize::from(s.species), usize::from(s.band)))
-                    .unwrap_or(0)
-        };
-        let mut counts = vec![0; keys.len()];
-        for plant in saplings {
-            counts[index(plant) - first] += 1;
-        }
-        self.forest.library.extend(library);
-        self.forest.library_time += start.elapsed();
-        let instances: Vec<Instance> = saplings
-            .par_iter()
-            .map(|s| sapling_instance(s, index(s), &self.forest, terrain))
-            .collect();
-        self.forest.instances.extend(instances);
-        self.forest
-            .rules
-            .extend(specs.iter().map(|_| SpeciesRule::default()));
-        let placed = counts.iter().map(|kept| SpeciesCounts {
-            kept: *kept,
-            ..SpeciesCounts::default()
-        });
-        self.forest.placement.species.extend(placed);
-        self.forest.specs.extend(specs);
-        self.sapling_groups = keys.len();
-        Ok(())
-    }
-}
-
-/// The instance of a young plant: a variant of its group by a hash of its position,
-/// turned by another, scaled to its height.
-fn sapling_instance(plant: &Sapling, group: usize, forest: &Forest, terrain: &Terrain) -> Instance {
-    let (cx, cy) = (
-        (plant.position[0] * 100.0) as i32,
-        (plant.position[1] * 100.0) as i32,
-    );
-    let variants = &forest.library[group].variants;
-    let unit = f64::midpoint(jitter(cx, cy, 3), 1.0);
-    let k = ((unit * variants.len() as f64) as usize).min(variants.len() - 1);
-    let half_yaw = jitter(cx, cy, 2) * std::f64::consts::FRAC_PI_2;
-    let [ox, oz] = terrain.origin();
-    let (x, z) = (ox + plant.position[0], oz + plant.position[1]);
-    Instance {
-        position: [x, terrain.height(x, z), z],
-        rotation: [0.0, half_yaw.sin() as f32, 0.0, half_yaw.cos() as f32],
-        scale: plant.height / variants[k].height,
-        species: group as u16,
-        variant: k as u16,
-        tint: [128; 4],
-    }
 }
 
 #[cfg(test)]

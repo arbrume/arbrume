@@ -63,7 +63,9 @@ pub use error::ForestError;
 pub use exclude::{Exclusion, Exclusions, RasterMask, Shape};
 pub use export::{COUPLED_VARIANT, Written, impostor_extras, write_forest};
 pub use forest::Forest;
-pub use library::{LibrarySettings, SpeciesVariants, Variant, VariantSpec, build_library};
+pub use library::{
+    LibrarySettings, SpeciesVariants, Variant, VariantSpec, build_library, build_library_in,
+};
 pub use place::{Instance, Mode, PlaceReport, PlaceSettings, SpeciesCounts, place};
 pub use rules::SpeciesRule;
 pub use terrain::{Hills, Terrain};

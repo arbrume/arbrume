@@ -223,6 +223,7 @@ fn a_tree_grows_away_from_a_wall() {
         envelope: None,
         occluders: vec![Occluder::obstacle(wall.clone())],
         water: None,
+        canopy_light: None,
     };
     let mut shift = 0.0;
     for seed in 0..4 {
@@ -265,10 +266,38 @@ fn shaded_lower_branches_are_shed() {
         envelope: None,
         occluders: vec![Occluder::neighbour(canopy, 3.0)],
         water: None,
+        canopy_light: None,
     };
     let shaded = grow_in(&species, &params(3, 14), &under);
     let live_count = |graph: &PlantGraph| graph.flags().iter().filter(|f| !f.is_shed()).count();
     assert!(live_count(&shaded) < live_count(&graph) / 2);
+}
+
+#[test]
+fn less_light_under_a_canopy_grows_a_smaller_plant() {
+    let species = fixture();
+    let canopy = |light: Option<f32>| Surroundings {
+        canopy_light: light,
+        ..Surroundings::none()
+    };
+    let open = grow(&species, &params(3, 14));
+    let full = grow_in(&species, &params(3, 14), &canopy(Some(1.0)));
+    assert_eq!(fingerprint(&full), fingerprint(&open));
+    let live = |graph: &PlantGraph| graph.flags().iter().filter(|f| !f.is_shed()).count();
+    let top = |graph: &PlantGraph| graph.positions().iter().map(|p| p.y).fold(0.0, f32::max);
+    let mut previous = open;
+    for light in [0.6, 0.3, 0.2] {
+        let shaded = grow_in(&species, &params(3, 14), &canopy(Some(light)));
+        shaded.check_invariants().unwrap();
+        assert!(live(&shaded) < live(&previous), "light {light}");
+        assert!(top(&shaded) <= top(&previous), "light {light}");
+        previous = shaded;
+    }
+    let dark = grow_in(&species, &params(3, 14), &canopy(Some(0.0)));
+    assert!(dark.node_count() > 0);
+    assert!(canopy(Some(-0.1)).validate().is_err());
+    assert!(canopy(Some(1.5)).validate().is_err());
+    assert!(canopy(Some(0.0)).validate().is_ok());
 }
 
 /// Largest distance by which a node of `graph` lies outside `envelope`.
@@ -297,6 +326,7 @@ fn an_envelope_is_respected() {
                 envelope: Some(envelope.clone()),
                 occluders: Vec::new(),
                 water: None,
+                canopy_light: None,
             };
             let graph = grow_in(&species, &params(5, 12), &surroundings);
             graph.check_invariants().unwrap();
@@ -315,6 +345,7 @@ fn an_envelope_is_respected() {
         envelope: Some(voxels.clone()),
         occluders: Vec::new(),
         water: None,
+        canopy_light: None,
     };
     let graph = grow_in(&fixture(), &params(5, 12), &surroundings);
     let centre = Vec3::new(0.0, 2.0, 0.0);
@@ -421,6 +452,7 @@ fn parametric_species_ignore_their_surroundings() {
         envelope: None,
         occluders: vec![Occluder::obstacle(wall)],
         water: None,
+        canopy_light: None,
     };
     let params = params(1, 8);
     let plain = grow(&species, &params);
@@ -453,6 +485,7 @@ fn a_crown_leans_away_from_a_shading_wall() {
         envelope: None,
         occluders: vec![Occluder::neighbour(wall, 2.0)],
         water: None,
+        canopy_light: None,
     };
     for (seed, before) in (1..=3).zip(LEAN_FROM_EXPOSURE_ALONE) {
         let open = lean_towards_minus_x(&grow(&species, &params(seed, 14)));
@@ -491,6 +524,7 @@ fn a_trunk_rises_into_a_floating_voxel_envelope_as_into_an_analytic_one() {
             envelope: Some(envelope.clone()),
             occluders: Vec::new(),
             water: None,
+            canopy_light: None,
         };
         let graph = grow_in(&fixture(), &params(5, 16), &surroundings);
         graph.check_invariants().unwrap();

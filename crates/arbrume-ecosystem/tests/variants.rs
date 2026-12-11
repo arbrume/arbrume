@@ -3,7 +3,8 @@
 use std::path::Path;
 
 use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
-use arbrume_ecosystem::variants::{GroupSettings, SaplingGrowth, grouped_forest};
+use arbrume_ecosystem::variants::{GroupSettings, grouped_forest};
+use arbrume_ecosystem::young::SaplingGrowth;
 use arbrume_ecosystem::{CpuBackend, EcosystemSimulation, example};
 
 #[test]
@@ -86,6 +87,7 @@ fn young_plants_join_the_forest_at_their_height() {
     let growth = SaplingGrowth {
         saplings,
         limit: 4.0,
+        light_bands: 2,
         variants: 2,
         seed: 1,
         library: settings.library,
@@ -97,7 +99,16 @@ fn young_plants_join_the_forest_at_their_height() {
     let forest = &grouped.forest;
     assert_eq!(forest.instances.len(), trees.len() + plants.len());
     assert_eq!(forest.library.len(), mature_groups + grouped.sapling_groups);
-    assert!(grouped.sapling_groups <= ecosystem.size() * saplings.height_bands);
+    let most = ecosystem.size() * saplings.height_bands * growth.light_bands;
+    assert!(grouped.sapling_groups <= most);
+    assert_eq!(grouped.sapling_light.len(), grouped.sapling_groups);
+    assert!(
+        grouped
+            .sapling_light
+            .iter()
+            .flatten()
+            .all(|l| (0.0..=1.0).contains(l))
+    );
     assert_eq!(forest.specs.len(), forest.library.len());
     assert_eq!(forest.placement.species.len(), forest.library.len());
     for (plant, instance) in plants.iter().zip(&forest.instances[trees.len()..]) {

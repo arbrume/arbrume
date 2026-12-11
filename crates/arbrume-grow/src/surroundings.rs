@@ -20,11 +20,38 @@
 //! such that the volume comes within `q` voxels of the point lifted by `q` voxels. This
 //! is a coarse rule of this crate with one strength per occluder, not a light
 //! simulation.
+//!
+//! # Light under a canopy
+//!
+//! The shadow pyramid reaches `q_max` voxels below a metamer, a few meters: the crowns of
+//! trees far above a plant cast no shade on it in this model. `canopy_light` stands for
+//! such a canopy: the share `I` of the open-sky light that it lets through. Every bud
+//! exposure `Q` is multiplied by a factor `L` before `light_exponent` applies, as the
+//! canopy takes the same share of the light from every bud and the plant's own shadow
+//! the rest.
+//!
+//! `L` is not `I`. The model has a compensation point: a bud flushes `floor(v)` metamers
+//! of its resource `v`, and a seedling, whose one bud sees `Q = C` (`full_exposure`),
+//! gets `v = alpha * C^e` (`resource_coefficient`, `light_exponent`). With the usual
+//! `alpha = 2`, `C = 1`, a factor under 0.5 grows nothing at all: `forest_grown_broadleaf`
+//! makes 7 060 metamers in 30 cycles in the open, 273 at `L = 0.6`, a bare stem of 30 at
+//! 0.5 and none at 0.45, where real shade-tolerant saplings grow at a few percent of the
+//! open-sky light. `L` is therefore set so that the resource of the seedling above the
+//! one metamer it needs is the share `I` of that in the open:
+//! `alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual
+//! grown ([`Surroundings::exposure_factor`]). `I = 1` is the open; `I = 0` grows one
+//! metamer a cycle on the main axis, the least the model grows.
+//!
+//! Near the compensation point growth is irregular, since a bud whose share falls under
+//! one metamer stops: the self-organizing test fixture at 14 cycles makes 28, 19, 56, 8
+//! and 161 metamers at `I` = 0, 0.02, 0.05, 0.1 and 0.2, then 290, 551 and 1 101 at 0.3,
+//! 0.5 and 1.
 
 use crate::distance_field::DistanceField;
 use crate::tubes::Tubes;
 use crate::water::Water;
 use arbrume_core::graph::Aabb;
+use arbrume_core::species::SelfOrganization;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
@@ -420,6 +447,10 @@ pub struct Surroundings {
     /// Water the plant stands in, read by aquatic species only; `None` for none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub water: Option<Water>,
+    /// Share of the open-sky light a canopy far above the plant lets through, in
+    /// `[0, 1]`; `None` for open sky. Read by the self-organizing mode only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub canopy_light: Option<f32>,
 }
 
 impl Surroundings {
@@ -430,7 +461,27 @@ impl Surroundings {
             envelope: None,
             occluders: Vec::new(),
             water: None,
+            canopy_light: None,
         }
+    }
+
+    /// Factor `L` of the exposure of every bud of a plant with the coefficients of
+    /// `model` under `canopy_light` (see the [module documentation](self)); 1 under open
+    /// sky, or for a model that would not grow in the open either.
+    #[must_use]
+    pub fn exposure_factor(&self, model: &SelfOrganization) -> f32 {
+        let Some(light) = self.canopy_light else {
+            return 1.0;
+        };
+        let (alpha, full) = (model.resource_coefficient, model.full_exposure);
+        let exponent = model.light_exponent;
+        let open = alpha * full.powf(exponent);
+        if !(open > 1.0 && full > 0.0) {
+            return 1.0;
+        }
+        // The margin keeps a seedling in the dark above one metamer through rounding.
+        let resource = (1.0 + light.clamp(0.0, 1.0) * (open - 1.0)).max(1.0 + 16.0 * f32::EPSILON);
+        ((resource / alpha).powf(exponent.recip()) / full).clamp(0.0, 1.0)
     }
 
     /// `true` when there is neither envelope nor occluder. Water blocks nothing and is
@@ -507,6 +558,11 @@ impl Surroundings {
             if !(occluder.shade >= 0.0 && occluder.shade.is_finite()) {
                 return Err(format!("shade {} is not a positive number", occluder.shade));
             }
+        }
+        if let Some(light) = self.canopy_light
+            && !(0.0..=1.0).contains(&light)
+        {
+            return Err(format!("canopy_light {light} is not in [0, 1]"));
         }
         self.water.as_ref().map_or(Ok(()), Water::validate)
     }
@@ -597,6 +653,7 @@ mod tests {
             }),
             occluders: vec![Occluder::obstacle(wall)],
             water: None,
+            canopy_light: None,
         };
         surroundings.validate().unwrap();
         assert!(surroundings.blocked(Vec3::new(1.2, 1.0, 0.0)));
@@ -642,7 +699,24 @@ mod tests {
             envelope: Some(empty),
             occluders: Vec::new(),
             water: None,
+            canopy_light: None,
         };
         assert!(bad.validate().is_err());
+    }
+
+    #[test]
+    fn the_canopy_shares_the_light_above_the_compensation_point() {
+        let model = arbrume_core::species::SelfOrganization::default();
+        let open = model.resource_coefficient * model.full_exposure;
+        let under = |light: f32| Surroundings {
+            canopy_light: Some(light),
+            ..Surroundings::none()
+        };
+        assert!((Surroundings::none().exposure_factor(&model) - 1.0).abs() < 1e-6);
+        assert!((under(1.0).exposure_factor(&model) - 1.0).abs() < 1e-6);
+        let seedling = |light: f32| open * under(light).exposure_factor(&model);
+        assert!(seedling(0.0) >= 1.0 && seedling(0.0) < 1.0 + 1e-5);
+        assert!((seedling(0.25) - 1.0 - 0.25 * (open - 1.0)).abs() < 1e-5);
+        assert!(seedling(0.1) < seedling(0.3));
     }
 }

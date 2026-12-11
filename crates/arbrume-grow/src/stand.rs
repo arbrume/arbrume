@@ -200,6 +200,7 @@ fn marker_surroundings(standing: &Standing, shared: &Surroundings) -> Option<Sur
         )),
         occluders: shared.occluders.clone(),
         water: None,
+        canopy_light: None,
     })
 }
 
