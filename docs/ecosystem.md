@@ -300,8 +300,9 @@ mechanical edits (include expansion, a uniform block for the loose uniforms, bin
 sets; `UPSTREAM.md` lists them) and keeps the upstream work group sizes and dispatch
 shapes. The state stays on the card from year to year: nothing is read back until the
 trees or the timings are asked for. It needs a card and driver that expose `R8UI`,
-`R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu); without
-one, `--backend auto` uses the processor.
+`R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu), and on
+Direct3D 12 that can also read and write them; without one, `--backend auto` uses the
+processor.
 
 The processor backend computes the same quantities in `f32`, in parallel over rows, and is
 organised for a processor where that pays (`UPSTREAM.md` lists how each module differs
@@ -311,6 +312,74 @@ century (`tests/gpu.rs`); differences can only come from the rounding of `exp`, 
 the trigonometric functions, and from the order of a few sums and products. The fire is the exception, documented in
 `cpu/compute_fire.rs`: the processor reads the state from before the step, the shader
 lets fire run ahead within a step.
+
+### Graphics interfaces
+
+wgpu looks for a card on Vulkan, Direct3D 12 and Metal. The environment variable
+`WGPU_BACKEND` (`vulkan`, `dx12`, `metal`, or a comma list) restricts the search, for the
+command line, the examples and the tests alike; in code, set `GpuOptions::backends`. On
+Direct3D 12, wgpu compiles the shaders with DXC when it finds `dxcompiler.dll` on the
+`PATH` (the Windows SDK ships one in `bin\<version>\x64`), and with the older FXC
+otherwise; `WGPU_DX12_COMPILER=fxc` or `dxc` forces one. OpenGL is not built in.
+
+To test one interface, name it: with `WGPU_BACKEND` set, a missing card fails the tests
+instead of skipping them.
+
+```sh
+WGPU_BACKEND=dx12 cargo test --release -p arbrume-ecosystem --test gpu -- --nocapture
+```
+
+Tested on 2026-12-11 on an NVIDIA GeForce RTX 5070 (driver 610.88), Windows 11 build
+26200, wgpu 31.0.1, with `tests/gpu.rs`:
+
+| Interface | Shader compiler | Texels that differ after each pass | Century: trees per species (processor 4805, 4022, 1) | Cells holding another species | Cells on fire (processor 359) |
+|---|---|---|---|---|---|
+| Vulkan | SPIR-V from naga | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+| Direct3D 12 | FXC | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+| Direct3D 12 | DXC (Windows SDK 10.0.26100) | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+
+Direct3D 12 needs two adaptations, without which the same test failed there (`UPSTREAM.md`
+lists both):
+
+- wgpu 31 puts a barrier between two passes that use the same storage image on Direct3D 12
+  only when the first pass binds it read-write. `compute_seedsource.glsl` writes
+  `seedCount` write-only and `compute_sprob.glsl` reads it read-only, so the seed pass read
+  the counts of the previous year: 65.9 % of the `sProbs` texels differed after the pass,
+  and 1 095 of 11 875 cells held another species after a century. On Direct3D 12 every
+  image is therefore bound read-write; Vulkan and Metal keep the access the shaders declare.
+- FXC loses the first of the two stores that turn a burning cell into a burned, empty one
+  in `compute_fire.glsl`, and the cell stayed burning. One store of the same value
+  replaces them on every interface.
+
+Not tested: Metal, which needs a Mac; Linux, because this machine has no WSL2
+distribution installed. Under Linux the graphics backend uses Vulkan, through the
+vendor driver or a software one such as lavapipe.
+
+Speed on the same card, which another job kept 97 % busy during these runs: the times
+are higher than in the tables below and only compare the interfaces with each other.
+Milliseconds per simulated year, upstream 2 km scene, 100 warm-up years then 100
+measured years, two runs each, interleaved:
+
+| | Vulkan | Direct3D 12, DXC | Direct3D 12, FXC |
+|---|---|---|---|
+| Wall clock | 7.44, 7.54 | 7.84, 8.08 | 16.78, 17.80 |
+| Passes | 7.34, 7.45 | 7.22, 7.44 | 15.98, 16.97 |
+| LIF pass | 5.23, 5.32 | 5.05, 5.38 | 14.12, 15.04 |
+| Mature trees at year 200 | 231 267 | 231 262 | 231 265 |
+
+On the 8 km scene (20 warm-up years, 20 measured, one run) a year takes 76.2 ms on
+Vulkan, 90.0 ms on Direct3D 12 with DXC and 105.2 ms with FXC, the light pass 56.8, 65.5
+and 85.3 ms; the three hold the same 766 026 mature trees. Vulkan is the fastest here,
+and on Direct3D 12 DXC is worth putting on the `PATH`: FXC makes the light pass up to
+2.8 times slower.
+
+### Continuous integration
+
+The GitHub runners of `.github/workflows/ci.yml` have no graphics card. There
+`tests/gpu.rs` prints `skipped` and passes, so CI tests the processor backend and the
+translation of the shaders (they must parse and validate with naga, `src/gpu/shader.rs`),
+not the graphics backend itself. Run `tests/gpu.rs` on a machine with a card, once per
+interface, before changing a shader, `src/gpu/` or the version of wgpu.
 
 ## What it costs
 
