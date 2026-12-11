@@ -361,6 +361,9 @@ pub struct OutputConfig {
     /// Instance tables: `"csv"`, `"bin"`, `"json"`.
     #[serde(default = "default_tables")]
     pub tables: Vec<String>,
+    /// Side of the square tiles of quantized transforms ([`crate::tiles`]), in meters;
+    /// no tiles when absent.
+    pub tile: Option<f32>,
 }
 
 impl Default for OutputConfig {
@@ -370,6 +373,7 @@ impl Default for OutputConfig {
             instanced: true,
             levels: None,
             tables: default_tables(),
+            tile: None,
         }
     }
 }

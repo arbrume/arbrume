@@ -111,9 +111,24 @@ pub struct EcosystemArgs {
     /// With --grow: no octahedral impostor after the mesh levels.
     #[arg(long, requires = "grow")]
     no_impostor: bool,
+    /// Forest files of --grow.
+    #[command(flatten)]
+    files: ForestFiles,
     /// Output directory.
     #[arg(long)]
     out: PathBuf,
+}
+
+/// Which forest files `--grow` writes.
+#[derive(Debug, Args)]
+struct ForestFiles {
+    /// With --grow: side of the square tiles of `forest_tiles/`, in meters.
+    #[arg(long, default_value_t = arbrume_forest::tiles::DEFAULT_TILE_SIZE, requires = "grow")]
+    tile: f32,
+    /// With --grow: also the whole-terrain files `forest_instanced.glb`,
+    /// `forest_instances.bin` and `forest_instances.csv`.
+    #[arg(long, requires = "grow")]
+    whole_files: bool,
 }
 
 /// The terrain and the abiotic maps of the arguments.
@@ -339,7 +354,16 @@ fn grow(
     if args.saplings {
         add_saplings(args, &mut grouped, ecosystem, terrain, state)?;
     }
-    let output = OutputConfig::default();
+    let output = OutputConfig {
+        instanced: args.files.whole_files,
+        tables: if args.files.whole_files {
+            OutputConfig::default().tables
+        } else {
+            Vec::new()
+        },
+        tile: Some(args.files.tile),
+        ..OutputConfig::default()
+    };
     let writing = Instant::now();
     let written = write_forest(
         &grouped.forest,

@@ -25,6 +25,7 @@
 //! * [`grow_coupled`]: the trees of a region grown together in tiles, sharing shade.
 //! * [`modules`]: how much branch-module instancing (Makowski et al. 2019) would save on
 //!   a library, measured.
+//! * [`tiles`]: the trees cut into square tiles of quantized transforms, to stream.
 //! * [`ForestConfig`], [`Forest::build`] and [`write_forest`]: the `forest.toml` file of
 //!   `arbrume forest`, and the files it writes.
 //!
@@ -51,6 +52,7 @@ mod place;
 mod rules;
 pub mod table;
 mod terrain;
+pub mod tiles;
 pub mod underwater;
 
 pub use config::{
