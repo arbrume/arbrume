@@ -5,18 +5,20 @@
 use rayon::prelude::*;
 
 use crate::buffers::Buffers;
-use crate::data::{MAX_SPECIES, SpeciesParams};
+use crate::data::MAX_SPECIES;
 use crate::ecosystem_simulation::Settings;
 use crate::include::common::coord;
 use crate::include::encoding::{decode_species, encode_species};
 use crate::include::random::{hash01_cell, hash01_uvec3, normal_dist};
 use crate::include::species::get_height;
-use crate::include::vigor::{Abiotics, monthly_vigor, shadow, site_vigor};
+use crate::include::vigor::{Abiotics, CellClimate, SpeciesLanes, shadow, vigor_of};
+use crate::response::LANES;
 
 /// What the pass reads besides the cell it writes.
 struct Inputs<'a> {
     abiotics: Abiotics<'a>,
     lif: &'a [f32],
+    lanes: Vec<SpeciesLanes>,
 }
 
 /// The texels of one cell the pass writes.
@@ -27,6 +29,8 @@ struct Cell<'a, 'b> {
     species: &'a mut u8,
     age: &'a mut f32,
     carbon_pool: &'a mut f32,
+    /// The climate of the cell, read for the first species that needs it.
+    climate: Option<CellClimate>,
 }
 
 impl Cell<'_, '_> {
@@ -46,20 +50,28 @@ impl Cell<'_, '_> {
 }
 
 /// Mean vigor of species `s` over its growth season: the month loop of the shader, with
-/// the terms of `ComputeVigor` that do not change over the year computed once.
-fn season_vigor(inputs: &Inputs, uv: [i32; 2], s: usize, sp: &SpeciesParams, rl: f32) -> f32 {
+/// the terms of `ComputeVigor` that do not change over the year computed once, and the
+/// responses of months 0 to 7 in one vector and of month 8 with the site terms.
+fn season_vigor(inputs: &Inputs, climate: &CellClimate, uv: [i32; 2], s: usize, rl: f32) -> f32 {
     let ab = &inputs.abiotics;
+    let sp = &ab.s_params[s];
+    let lanes = &inputs.lanes[s];
     let lif = inputs.lif[(uv[0] + ab.dims.nx2 * uv[1]) as usize];
-    let site = site_vigor(ab, uv, s);
     let shadow = shadow(ab, uv, rl, lif);
     let (start, end, s_length) = if sp.long_growth_season == 1 {
         (0, 9, 9)
     } else {
         (1, 7, 6)
     };
+    let last = climate.site(ab, uv, (s, lanes), LANES, shadow);
+    let (f_t, f_s) = climate.months(lanes, shadow);
     let mut vigor = 0.0;
     for m in start..end {
-        vigor += monthly_vigor(ab, uv, s, m, shadow, &site);
+        vigor += if m < LANES {
+            vigor_of(f_t[m], f_s[m], &last.site)
+        } else {
+            last.vigor()
+        };
     }
     vigor / s_length as f32
 }
@@ -96,7 +108,9 @@ fn step_species(inputs: &Inputs, cell: &mut Cell, s: usize) {
     if rl <= 0.0 || h >= st.limit {
         return;
     }
-    let vigor = season_vigor(inputs, uv, s, sp, rl);
+    let ab = &inputs.abiotics;
+    let climate = *cell.climate.get_or_insert_with(|| CellClimate::new(ab, uv));
+    let vigor = season_vigor(inputs, &climate, uv, s, rl);
     if st.limit < 1.0 {
         if cell.is_free() {
             let a = mature_age(uv, st.year, rl);
@@ -127,8 +141,10 @@ fn step_species(inputs: &Inputs, cell: &mut Cell, s: usize) {
 pub fn compute_regen_layers(b: &mut Buffers, settings: &Settings) {
     let (nx, ny) = (b.dims.nx2 as usize, b.dims.ny2 as usize);
     let nb_species = b.nb_species;
+    let abiotics = super::abiotics!(b, settings);
     let inputs = Inputs {
-        abiotics: super::abiotics!(b, settings),
+        lanes: SpeciesLanes::all(&abiotics),
+        abiotics,
         lif: &b.lif,
     };
     let regen = super::layer_rows(&mut b.regen_layers, nb_species, nx, ny);
@@ -147,6 +163,7 @@ pub fn compute_regen_layers(b: &mut Buffers, settings: &Settings) {
                 species: &mut species[x],
                 age: &mut age[x],
                 carbon_pool: &mut carbon_pool[x],
+                climate: None,
             };
             for s in 0..nb_species {
                 step_species(&inputs, &mut cell, s);

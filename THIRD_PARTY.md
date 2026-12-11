@@ -38,6 +38,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## SIMD vectors and the exponential
+
+`crates/arbrume-ecosystem` evaluates its response functions with the `wide` crate
+(Zlib OR Apache-2.0 OR MIT, compatible with the GPL), fetched by Cargo like the other
+dependencies. The exponential in `crates/arbrume-ecosystem/src/response.rs` uses the
+published polynomial coefficients of `expf` from the Cephes math library by Stephen L.
+Moshier.
+
 ## ruzstd
 
 `crates/arbrume-texture` compresses the levels of its KTX2 mip chains with the Zstandard

@@ -19,6 +19,7 @@ pub mod gpu;
 pub mod include;
 pub mod pipeline;
 pub mod resource_map;
+pub mod response;
 pub mod saplings;
 pub mod stand;
 pub mod variants;

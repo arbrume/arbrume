@@ -7,12 +7,17 @@
 //! runs the months of each cell in a row, which visits the grids once instead of nine
 //! times and lets a cell keep what does not change from month to month: the responses to
 //! slope, moisture and wind, and the light over its crown while the tree has not grown.
+//!
+//! The trees of a row run eight at a time, month by month together, so that the
+//! temperature and sunlight responses of the eight trees in a month take one vector each
+//! (`crate::response`). A tree reads and writes the same values as alone: the grouping
+//! changes nothing in the result.
 
 use std::ops::Range;
 
 use rayon::prelude::*;
 
-use crate::buffers::{Buffers, DIM_LIP};
+use crate::buffers::{Buffers, DIM_LIP, LAYER_SLOPE, LAYER_WIND};
 use crate::data::{MAX_SPECIES, SpeciesParams};
 use crate::ecosystem_simulation::Settings;
 use crate::include::common::coord;
@@ -20,7 +25,8 @@ use crate::include::encoding::{decode_species, encode_species};
 use crate::include::lip::{Lips, patch_index};
 use crate::include::random::hash01_uvec3;
 use crate::include::species::{get_canopy_radius, get_height};
-use crate::include::vigor::{Abiotics, monthly_vigor, shadow, site_vigor};
+use crate::include::vigor::{Abiotics, SiteVigor, shadow, vigor_of};
+use crate::response::{LANES, Terms};
 
 /// What the pass reads besides the cell it writes.
 struct Inputs<'a> {
@@ -91,50 +97,152 @@ fn season(params: &SpeciesParams, month_index: i32) -> Option<(i32, i32, i32)> {
     }
 }
 
-/// `main` of the shader for one cell, once per month of `inputs.months`.
-fn step(inputs: &Inputs, cell: &mut Cell) {
-    let ab = &inputs.abiotics;
-    let sp = decode_species(*cell.species);
-    if sp >= MAX_SPECIES || ab.s_params[sp as usize].enabled != 1 {
-        return;
-    }
-    let params = &ab.s_params[sp as usize];
-    let site = site_vigor(ab, cell.uv, sp as usize);
-    let mut shade: Option<(u32, f32)> = None;
-    for month_index in inputs.months.clone() {
-        let Some((i, s_length, last_month)) = season(params, month_index) else {
-            return;
-        };
-        let mut t = *cell.age;
-        let shadow = match shade {
+/// A mature tree of a row, and what it keeps from month to month.
+struct Tree<'a> {
+    cell: Cell<'a>,
+    sp: u32,
+    /// The age the shade was computed for, as bits, and the shade.
+    shade: Option<(u32, f32)>,
+    site: SiteVigor,
+    /// Whether the tree is still to run the next month.
+    growing: bool,
+}
+
+impl Tree<'_> {
+    /// The shade over the tree at age `t`, kept while the tree does not grow.
+    fn shadow(&mut self, inputs: &Inputs, t: f32) -> f32 {
+        match self.shade {
             Some((age, shadow)) if age == t.to_bits() => shadow,
             _ => {
-                let h = get_height(t, params);
-                let f_light = crown_light(inputs, cell.uv, sp, h);
-                shadow(ab, cell.uv, h, f_light)
+                let ab = &inputs.abiotics;
+                let (uv, sp) = (self.cell.uv, self.sp);
+                let h = get_height(t, &ab.s_params[sp as usize]);
+                let shadow = shadow(ab, uv, h, crown_light(inputs, uv, sp, h));
+                self.shade = Some((t.to_bits(), shadow));
+                shadow
             }
-        };
-        shade = Some((t.to_bits(), shadow));
-        let vigor = monthly_vigor(ab, cell.uv, sp as usize, i, shadow, &site);
+        }
+    }
 
+    /// Carbon, growth and death of a month of vigor `vigor` in month layer `i`.
+    fn grow(&mut self, inputs: &Inputs, vigor: f32, (i, s_length, last_month): (i32, i32, i32)) {
+        let st = inputs.abiotics.settings;
+        let cell = &mut self.cell;
+        let mut t = *cell.age;
         let mut c = *cell.carbon_pool + vigor;
         if c > 1.0 {
             let vitality = (c - 1.0).max(0.0);
             c = 1.0;
             t += vitality.max(0.0) / s_length as f32;
         }
-        let checked = ab.settings.do_death && i == last_month;
-        let dead = checked && dies(ab.settings, cell.uv, inputs.p_death_age[sp as usize], c);
+        let checked = st.do_death && i == last_month;
+        let dead = checked && dies(st, cell.uv, inputs.p_death_age[self.sp as usize], c);
         *cell.age = if dead { 0.0 } else { t };
         *cell.carbon_pool = c;
         if dead {
             *cell.species = encode_species(*cell.species, MAX_SPECIES);
-            return;
+            self.growing = false;
         }
     }
 }
 
-/// Runs the dispatches `months` of the shader, cell by cell.
+/// The site terms of up to eight trees: their moisture, slope and wind responses, one
+/// vector each.
+fn site_terms(ab: &Abiotics, trees: &mut [Tree]) {
+    let mut terms = [Terms::default(); 3];
+    for (lane, tree) in trees.iter().enumerate() {
+        let (p, sp) = (tree.cell.uv, &ab.s_params[tree.sp as usize]);
+        terms[0].set(lane, [ab.moisture(p), sp.c_m, sp.r_m, sp.a]);
+        terms[1].set(lane, [ab.ressource(p, LAYER_SLOPE), sp.c_sl, sp.r_sl, sp.a]);
+        if ab.use_wind {
+            terms[2].set(lane, [ab.ressource(p, LAYER_WIND), 0.0, 0.7, sp.a]);
+        }
+    }
+    let f_m = terms[0].evaluate();
+    let f_sl = terms[1].evaluate();
+    let f_w = if ab.use_wind {
+        terms[2].evaluate()
+    } else {
+        [1.0; LANES]
+    };
+    for (lane, tree) in trees.iter_mut().enumerate() {
+        let f = [f_m[lane], f_sl[lane], f_w[lane]];
+        tree.site = SiteVigor::new(ab, tree.cell.uv, tree.sp as usize, f);
+    }
+}
+
+/// One month `month_index` of up to eight trees: the shade of each, then their temperature
+/// and sunlight responses in one vector each, then the growth of each.
+fn step_month(inputs: &Inputs, trees: &mut [Tree], month_index: i32) {
+    let ab = &inputs.abiotics;
+    let (mut temp, mut sun) = (Terms::default(), Terms::default());
+    let mut months = [None; LANES];
+    for (lane, tree) in trees.iter_mut().enumerate().filter(|(_, t)| t.growing) {
+        let sp = &ab.s_params[tree.sp as usize];
+        let Some(month) = season(sp, month_index) else {
+            tree.growing = false;
+            continue;
+        };
+        let shadow = tree.shadow(inputs, *tree.cell.age);
+        let (p, i) = (tree.cell.uv, month.0);
+        temp.set(lane, [ab.temperature(p, i), sp.c_t, sp.r_t, sp.a]);
+        sun.set(lane, [ab.sunlight(p, i, shadow), sp.c_s, sp.r_s, sp.a]);
+        months[lane] = Some(month);
+    }
+    let (f_t, f_s) = (temp.evaluate(), sun.evaluate());
+    for (lane, tree) in trees.iter_mut().enumerate() {
+        if let Some(month) = months[lane] {
+            tree.grow(inputs, vigor_of(f_t[lane], f_s[lane], &tree.site), month);
+        }
+    }
+}
+
+/// `main` of the shader for up to eight trees, once per month of `inputs.months`.
+fn step(inputs: &Inputs, trees: &mut [Tree]) {
+    site_terms(&inputs.abiotics, trees);
+    for month_index in inputs.months.clone() {
+        if trees.iter().all(|t| !t.growing) {
+            return;
+        }
+        step_month(inputs, trees, month_index);
+    }
+}
+
+/// The trees of row `y`, eight at a time.
+fn run_row(inputs: &Inputs, y: usize, species: &mut [u8], age: &mut [f32], carbon: &mut [f32]) {
+    let ab = &inputs.abiotics;
+    let mut trees = Vec::with_capacity(LANES);
+    let cells = species.iter_mut().zip(age).zip(carbon).enumerate();
+    for (x, ((species, age), carbon_pool)) in cells {
+        let sp = decode_species(*species);
+        if sp >= MAX_SPECIES || ab.s_params[sp as usize].enabled != 1 {
+            continue;
+        }
+        let cell = Cell {
+            uv: [coord(x), coord(y)],
+            species,
+            age,
+            carbon_pool,
+        };
+        trees.push(Tree {
+            cell,
+            sp,
+            shade: None,
+            site: SiteVigor {
+                limit: 0.0,
+                boost: 0.0,
+            },
+            growing: true,
+        });
+        if trees.len() == LANES {
+            step(inputs, &mut trees);
+            trees.clear();
+        }
+    }
+    step(inputs, &mut trees);
+}
+
+/// Runs the dispatches `months` of the shader, eight trees at a time.
 fn run(b: &mut Buffers, settings: &Settings, months: Range<i32>) {
     let nx = b.dims.nx2 as usize;
     let p_death_age = |sp: &SpeciesParams| 1.0 - sp.pa_max.powf(1.0 / sp.a_max);
@@ -151,17 +259,7 @@ fn run(b: &mut Buffers, settings: &Settings, months: Range<i32>) {
         b.carbon_pool.par_chunks_mut(nx),
     );
     let rows = rows.into_par_iter().enumerate();
-    rows.for_each(|(y, (species, age, carbon_pool))| {
-        for (x, species) in species.iter_mut().enumerate() {
-            let mut cell = Cell {
-                uv: [coord(x), coord(y)],
-                species,
-                age: &mut age[x],
-                carbon_pool: &mut carbon_pool[x],
-            };
-            step(&inputs, &mut cell);
-        }
-    });
+    rows.for_each(|(y, (species, age, carbon))| run_row(&inputs, y, species, age, carbon));
 }
 
 /// Updates `age`, `carbonPool` and `species` for month layer `month_index` (0 to 8): one
