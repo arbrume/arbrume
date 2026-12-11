@@ -61,7 +61,7 @@ Two silhouettes in the frame are compared by five terms, each in `[0, 1]` and sy
 | `profile` | per horizontal band (8), the mean over its rows of the span from the first to the last covered pixel, as a share of the frame; one minus the sum of the band-wise minima over the sum of the maxima: the outline by height. |
 | `density` | per band, the coverage divided by the spans: the share of the outline that is filled; the mean absolute difference over the bands either silhouette reaches. |
 | `detail` | the total variation of `c` over `2 sqrt(pi A)`, `A` the summed coverage: how ragged the boundary is for its area; `abs(a - b) / (a + b)`. |
-| `wood` | per band, the share of the coverage that shows wood; the mean absolute difference. Only between two silhouettes that have labels; a candidate always has them, a sample showing wood when the nearest surface is bark. |
+| `wood` | per band, the share of the coverage that shows wood; the mean absolute difference. Only between two silhouettes that have labels; a candidate always has them, a sample showing wood when the nearest surface is bark. With `--mask-kind outline` the share is taken of the coverage before closing and filling, so that a leafless crown stays all wood once its outline is filled. |
 
 The total is the weighted mean, with weights overlap 1, profile 1, density 0.5, detail
 0.5 and wood 1 (`ImageWeights`); they are a choice, not a calibration. `wood` weighs
@@ -79,34 +79,34 @@ Default settings (candidates against candidates, so `wood` counts):
 
 | term | within a preset | between presets | ratio |
 |---|---|---|---|
-| overlap | 0.2806 | 0.6174 | 2.20 |
-| profile | 0.1845 | 0.5526 | 3.00 |
-| density | 0.0943 | 0.2399 | 2.54 |
-| detail | 0.0445 | 0.1295 | 2.91 |
-| wood | 0.0495 | 0.1868 | 3.77 |
-| total | 0.1460 | 0.3854 | 2.64 |
+| overlap | 0.2614 | 0.5983 | 2.29 |
+| profile | 0.1692 | 0.5497 | 3.25 |
+| density | 0.0934 | 0.2148 | 2.30 |
+| detail | 0.0433 | 0.1279 | 2.96 |
+| wood | 0.0468 | 0.1644 | 3.51 |
+| total | 0.1364 | 0.3709 | 2.72 |
 
 Outline settings:
 
 | term | within a preset | between presets | ratio |
 |---|---|---|---|
-| overlap | 0.2412 | 0.5887 | 2.44 |
-| profile | 0.1769 | 0.5395 | 3.05 |
-| density | 0.0802 | 0.2347 | 2.93 |
-| detail | 0.0329 | 0.1068 | 3.25 |
-| wood | 0.0423 | 0.1573 | 3.72 |
-| total | 0.1534 | 0.4285 | 2.79 |
+| overlap | 0.2218 | 0.5744 | 2.59 |
+| profile | 0.1631 | 0.5388 | 3.30 |
+| density | 0.0770 | 0.2133 | 2.77 |
+| detail | 0.0319 | 0.0556 | 1.74 |
+| wood | 0.0468 | 0.1644 | 3.51 |
+| total | 0.1439 | 0.4259 | 2.96 |
 
 Other cell and band counts, default settings (ratios between over within):
 
 | cells | bands | overlap ratio | profile ratio | density ratio | total within | between | ratio |
 |---|---|---|---|---|---|---|---|
-| 4 | 8 | 2.73 | 3.00 | 2.54 | 0.1282 | 0.3742 | 2.92 |
-| 8 | 8 | 2.20 | 3.00 | 2.54 | 0.1460 | 0.3854 | 2.64 |
-| 8 | 16 | 2.20 | 2.73 | 2.21 | 0.1562 | 0.3909 | 2.50 |
-| 16 | 16 | 1.83 | 2.73 | 2.21 | 0.1744 | 0.3985 | 2.29 |
-| 16 | 32 | 1.83 | 2.48 | 2.01 | 0.1838 | 0.4029 | 2.19 |
-| 32 | 32 | 1.59 | 2.48 | 2.01 | 0.2016 | 0.4099 | 2.03 |
+| 4 | 8 | 2.77 | 3.25 | 2.30 | 0.1220 | 0.3624 | 2.97 |
+| 8 | 8 | 2.29 | 3.25 | 2.30 | 0.1364 | 0.3709 | 2.72 |
+| 8 | 16 | 2.29 | 2.98 | 2.06 | 0.1454 | 0.3768 | 2.59 |
+| 16 | 16 | 1.90 | 2.98 | 2.06 | 0.1624 | 0.3838 | 2.36 |
+| 16 | 32 | 1.90 | 2.67 | 1.90 | 0.1718 | 0.3883 | 2.26 |
+| 32 | 32 | 1.65 | 2.67 | 1.90 | 0.1886 | 0.3950 | 2.09 |
 
 The cell and band counts were chosen from the last table: coarser cells separate the
 presets better and say less about the shape; 8 by 8 is the middle of the settings
@@ -182,7 +182,7 @@ From Python ([Python bindings](python.md)):
 ```python
 import arbrume
 
-result = arbrume.fit_image("oak_mask.png")                       # every preset screened
+result = arbrume.fit_image("oak_mask.png")  # every preset screened
 result = arbrume.fit_image(mask, ["oak_like", "maple_like"], wood=trunk, height=14.0)
 open("my_oak.toml", "w").write(result["toml"])
 open("my_oak.png", "wb").write(result["sheet"])
@@ -292,7 +292,7 @@ Medians over the eight targets, also with the `F = 3` of the fit to skeletons:
 
 * **The silhouette gets closer in every fit but one.** On held-out seeds and directions
   the median distance goes from 0.24 to 0.16 from the own preset and to 0.15 when the
-  preset is screened (plain targets). For reference, two plants of one preset are 0.15
+  preset is screened (plain targets). For reference, two plants of one preset are 0.14
   apart (separation table): the fits end at the level of another plant of the species.
 * **The tree behind it gets closer about half the time.** The skeleton distance, which
   the fit never reads, went down in 4 fits of 8, from the own preset and screened alike,

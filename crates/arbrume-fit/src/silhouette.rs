@@ -33,7 +33,9 @@
 //!   and not foliage; the mean absolute difference over the bands either silhouette
 //!   reaches. It reads the height of the bare trunk, the branches seen through the
 //!   crown and whether the plant is in leaf. Only between two silhouettes that tell
-//!   wood from foliage ([`Silhouette::wood`]); else it is 0 and weighs nothing.
+//!   wood from foliage ([`Silhouette::wood`]); else it is 0 and weighs nothing. The
+//!   share is taken of the coverage before closing and hole filling
+//!   ([`Silhouette::labelled`]): a leafless crown is all wood whatever fills its outline.
 //!
 //! The total is the weighted mean of the terms ([`ImageWeights`]).
 //!
@@ -205,6 +207,9 @@ pub struct Silhouette {
     pub coverage: Vec<f32>,
     /// The part of the coverage that shows wood, when the source tells wood from foliage.
     pub wood: Option<Vec<f32>>,
+    /// The coverage before closing and hole filling, kept when they changed it and `wood`
+    /// is known: the share of wood is taken of it, not of the filled outline.
+    pub labelled: Option<Vec<f32>>,
 }
 
 /// Where the frame of a silhouette lies in its source mask.
@@ -312,6 +317,7 @@ impl Silhouette {
             size: options.size,
             coverage: frame.resample(mask),
             wood: wood.map(|wood| frame.resample(wood)),
+            labelled: None,
         };
         silhouette.clean(options);
         Ok(silhouette)
@@ -358,6 +364,9 @@ impl Silhouette {
     /// Applies the closing and the hole filling of `options`.
     fn clean(&mut self, options: &SilhouetteOptions) {
         let size = self.size as usize;
+        if self.wood.is_some() && (options.close > 0 || options.fill_holes) {
+            self.labelled = Some(self.coverage.clone());
+        }
         if options.close > 0 {
             let radius = options.close as usize;
             box_extreme(&mut self.coverage, size, radius, f32::max);
@@ -591,6 +600,7 @@ impl SilhouetteRenderer {
             size: options.size,
             coverage,
             wood: Some(wood),
+            labelled: None,
         }
     }
 }
@@ -733,7 +743,8 @@ impl SilhouetteDescriptor {
             .collect();
         let wood = silhouette.wood.as_ref().map(|wood| {
             let mut sums = vec![[0.0_f32; 2]; bands];
-            for (index, (wood, cover)) in wood.iter().zip(c).enumerate() {
+            let labelled = silhouette.labelled.as_deref().unwrap_or(c);
+            for (index, (wood, cover)) in wood.iter().zip(labelled).enumerate() {
                 let band = index / size * bands / size;
                 sums[band] = [sums[band][0] + wood.min(*cover), sums[band][1] + cover];
             }
@@ -906,6 +917,23 @@ mod tests {
         };
         assert!(distance(&fine) > 0.15);
         assert!(distance(&coarse) < 0.01);
+    }
+
+    #[test]
+    fn a_filled_outline_keeps_its_share_of_wood() {
+        let ring = mask(100, 100, |x, y| {
+            let d = (x as f32 - 49.5).hypot(y as f32 - 49.5);
+            (30.0..=48.0).contains(&d)
+        });
+        let none = vec![0.0; ring.len()];
+        let coarse = SilhouetteOptions::outline();
+        let framed =
+            |wood: &[f32]| Silhouette::from_masks(100, 100, &ring, Some(wood), &coarse).unwrap();
+        let (bare, leafy) = (framed(&ring), framed(&none));
+        let twin = silhouette_distance(&bare, &framed(&ring), &coarse);
+        let other = silhouette_distance(&bare, &leafy, &coarse);
+        assert!(twin.wood < 1e-6);
+        assert!(other.wood > 0.99, "wood term {}", other.wood);
     }
 
     #[test]
