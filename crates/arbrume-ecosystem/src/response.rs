@@ -185,7 +185,16 @@ mod tests {
 
     #[test]
     fn nan_stays_nan() {
-        let lanes = exp(f32x8::new([f32::NAN, 0.0, -f32::NAN, 1.0, 0.0, 0.0, 0.0, 0.0]));
+        let lanes = exp(f32x8::new([
+            f32::NAN,
+            0.0,
+            -f32::NAN,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        ]));
         let [nan, one, neg_nan, e, ..] = lanes.to_array();
         assert!(nan.is_nan() && neg_nan.is_nan());
         assert_eq!(one, 1.0);
