@@ -32,6 +32,7 @@
 use crate::asset::srgb_to_linear;
 use crate::image::{Image, srgb_code};
 use arbrume_core::species::MAX_TEXTURE_RESOLUTION;
+use ruzstd::encoding::{CompressionLevel, compress_to_vec};
 
 /// Passes of colour bleeding into empty texels, per level.
 pub const BLEED_PASSES: usize = 4;
@@ -268,16 +269,17 @@ fn threshold(x: u32, y: u32) -> f32 {
 /// image, with its empty texels bled) down to one texel; `cutoff` is the alpha test of
 /// the material, used by [`MipAlpha::Coverage`].
 ///
+/// # Errors
+///
+/// Returns why the image is not square with a power-of-two side, or why the tile of
+/// [`MipAlpha::Dither`] is not a power of two at most that side.
+///
 /// # Panics
 ///
 /// If `image` is not RGBA ([`crate::decode_image`] always gives RGBA).
-#[must_use]
-pub fn mip_chain(image: &Image, alpha: MipAlpha, cutoff: f32) -> Vec<MipLevel> {
+pub fn mip_chain(image: &Image, alpha: MipAlpha, cutoff: f32) -> Result<Vec<MipLevel>, String> {
     assert_eq!(image.channels, 4, "mip_chain takes an RGBA image");
-    let tile = match alpha {
-        MipAlpha::Coverage => image.width.max(image.height),
-        MipAlpha::Dither { tile } => tile.max(1),
-    };
+    let tile = check_shape(image.width, image.height, alpha)?;
     let mut level = Linear::of(image, tile as usize);
     let bled = level.bleed();
     let mut first = image.data.clone();
@@ -303,7 +305,24 @@ pub fn mip_chain(image: &Image, alpha: MipAlpha, cutoff: f32) -> Vec<MipLevel> {
         level.bleed();
         chain.push(level.encode(alpha, cutoff, target));
     }
-    chain
+    Ok(chain)
+}
+
+/// The tile side of a chain: the image side for [`MipAlpha::Coverage`]. Halving blocks
+/// of two by two loses no texel only on square power-of-two images and tiles.
+fn check_shape(width: u32, height: u32, alpha: MipAlpha) -> Result<u32, String> {
+    if width != height || !width.is_power_of_two() {
+        return Err(format!(
+            "{width} x {height} texels: mipmaps need a square image with a power-of-two side"
+        ));
+    }
+    match alpha {
+        MipAlpha::Coverage => Ok(width),
+        MipAlpha::Dither { tile } if tile.is_power_of_two() && tile <= width => Ok(tile),
+        MipAlpha::Dither { tile } => Err(format!(
+            "dither tile of {tile} texels: must be a power of two at most the side {width}"
+        )),
+    }
 }
 
 /// `VK_FORMAT_R8G8B8A8_SRGB`.
@@ -336,11 +355,19 @@ fn rgba_srgb_descriptor() -> Vec<u8> {
     dfd
 }
 
-/// The chain as a KTX 2.0 file: `VK_FORMAT_R8G8B8A8_SRGB`, no supercompression, the
-/// levels of `chain` (level 0 first, each half the size of the one above). Level data
-/// is stored smallest first, as the format asks.
+/// `supercompressionScheme` of Zstandard.
+const KTX2_ZSTD: u32 = 2;
+
+/// The chain as a KTX 2.0 file: `VK_FORMAT_R8G8B8A8_SRGB`, the levels of `chain` (level
+/// 0 first, each half the size of the one above), each compressed on its own with
+/// Zstandard (supercompression scheme 2, the fastest level of `ruzstd`). Level data is
+/// stored smallest first, as the format asks.
 #[must_use]
 pub fn ktx2(chain: &[MipLevel]) -> Vec<u8> {
+    let packed: Vec<Vec<u8>> = chain
+        .iter()
+        .map(|level| compress_to_vec(level.rgba.as_slice(), CompressionLevel::Fastest))
+        .collect();
     let dfd = rgba_srgb_descriptor();
     let kvd: &[u8] = b"KTXwriter\0arbrume\0";
     let kvd_entry = (4 + kvd.len()).next_multiple_of(4);
@@ -349,9 +376,9 @@ pub fn ktx2(chain: &[MipLevel]) -> Vec<u8> {
     let data_offset = kvd_offset + kvd_entry;
     let mut offsets = vec![0usize; chain.len()];
     let mut at = data_offset;
-    for (index, level) in chain.iter().enumerate().rev() {
+    for (index, level) in packed.iter().enumerate().rev() {
         offsets[index] = at;
-        at += level.rgba.len();
+        at += level.len();
     }
     let mut out = Vec::with_capacity(at);
     out.extend(KTX2_IDENTIFIER);
@@ -360,23 +387,22 @@ pub fn ktx2(chain: &[MipLevel]) -> Vec<u8> {
         out.extend(value.to_le_bytes());
     }
     out.extend((chain.len() as u32).to_le_bytes());
-    out.extend(0u32.to_le_bytes());
+    out.extend(KTX2_ZSTD.to_le_bytes());
     for value in [dfd_offset, dfd.len(), kvd_offset, kvd_entry] {
         out.extend((value as u32).to_le_bytes());
     }
     out.extend([0u8; 16]);
-    for (level, offset) in chain.iter().zip(&offsets) {
-        let length = level.rgba.len() as u64;
+    for ((level, data), offset) in chain.iter().zip(&packed).zip(&offsets) {
         out.extend((*offset as u64).to_le_bytes());
-        out.extend(length.to_le_bytes());
-        out.extend(length.to_le_bytes());
+        out.extend((data.len() as u64).to_le_bytes());
+        out.extend((level.rgba.len() as u64).to_le_bytes());
     }
     out.extend(&dfd);
     out.extend((kvd.len() as u32).to_le_bytes());
     out.extend(kvd);
     out.resize(data_offset, 0);
-    for level in chain.iter().rev() {
-        out.extend(&level.rgba);
+    for data in packed.iter().rev() {
+        out.extend(data);
     }
     out
 }
@@ -391,13 +417,14 @@ fn check_side(width: u32, height: u32) -> Result<(), String> {
     ))
 }
 
-/// The KTX2 file of the mip chain of an encoded texture (PNG or JPEG bytes, of any size
-/// up to [`MAX_TEXTURE_RESOLUTION`] texels on a side).
+/// The KTX2 file of the mip chain of an encoded texture (PNG or JPEG bytes, square with
+/// a power-of-two side up to [`MAX_TEXTURE_RESOLUTION`] texels).
 ///
 /// # Errors
 ///
-/// Returns why the bytes do not decode or are too large.
+/// Returns why the bytes do not decode, are too large or are not of that shape, or why
+/// the dither tile is not a power of two (see [`mip_chain`]).
 pub fn base_color_ktx2(bytes: &[u8], alpha: MipAlpha, cutoff: f32) -> Result<Vec<u8>, String> {
     let image = crate::asset::decode_checked(bytes, check_side)?;
-    Ok(ktx2(&mip_chain(&image, alpha, cutoff)))
+    Ok(ktx2(&mip_chain(&image, alpha, cutoff)?))
 }

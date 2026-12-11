@@ -211,13 +211,16 @@ at export by `arbrume_texture::mips` (`GlbLevel::base_color_mips` in `arbrume-ex
   mean colour of its filled neighbours, four times outwards, so bilinear filtering does
   not pull dark colour into the edges.
 
-The chain is a KTX 2.0 file (`VK_FORMAT_R8G8B8A8_SRGB`, no supercompression, every level
-down to one texel) stored in a buffer view of the binary chunk; the material `extras`
-point to it as `base_color_mips: {bufferView, mimeType: "image/ktx2"}`. glTF readers
-ignore it and keep the PNG; three.js loads it with `KTX2Loader` (`lods.js` does). On the
-2 km scene of [Ecosystems](ecosystem.md) the 124 variant files grow from 961 MB to
-1.55 GB, and writing them takes 1.5 s, in parallel, against 0.7 s one after the other
-without the chains.
+The texture must be square with a power-of-two side, and the frame of an impostor atlas
+a power of two, so that each level halves whole blocks; the export fails otherwise.
+The chain is a KTX 2.0 file (`VK_FORMAT_R8G8B8A8_SRGB`, every level down to one texel,
+each compressed with Zstandard, supercompression scheme 2) stored in a buffer view of
+the binary chunk; the material `extras` point to it as
+`base_color_mips: {bufferView, mimeType: "image/ktx2"}`. glTF readers ignore it and keep the PNG; three.js loads it with `KTX2Loader` (`lods.js` does), which
+decodes the Zstandard levels. On the 2 km scene of [Ecosystems](ecosystem.md) the 124
+variant files grow from 961 MB to 1.05 GB (1.55 GB with uncompressed levels), and writing
+them takes 1.8 to 1.9 s, in parallel, against 0.7 s one after the other without the
+chains.
 
 ### `ImpostorOptions`
 

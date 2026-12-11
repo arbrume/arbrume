@@ -183,8 +183,8 @@ one-pixel read, at the views of the URL above: a frame takes 20, 45 and 64 ms (o
 edge, ground) without it, the same while it accumulates, and 1.5 ms once it has converged.
 
 **Load time.** With the mip chains baked in the variant files, the overview of the URL
-above (14 tiles, 0.61 million plants) is ready, tiles and variants loaded, 6.2 s after
-navigation in headless Chrome, against 24 s when `lods.js` built the mipmaps of every
+above (14 tiles, 0.61 million plants) is ready, tiles and variants loaded, 5.6 to 6.4 s
+after navigation in headless Chrome, against 24 s when `lods.js` built the mipmaps of every
 leaf texture and impostor atlas in JavaScript.
 
 ## Levels of detail
@@ -232,7 +232,8 @@ cutoff 0.5 as the reference, lowered the coverage by another quarter and is not 
 On the 300 m tile at (1200, 60) of the Pyrenees 2 km run (10 188 mature trees, 70 342
 young plants), the median frame in Chrome on a desktop graphics card went from 115 to 135
 ms with three mesh levels to 8 to 21 ms with the impostors, and the overview draws 0.7
-million triangles. The 106 variant files grow from 831 to 917 MB.
+million triangles. The 106 variant files grow from 831 to 917 MB (measured before the
+variant files carried their mip chains).
 
 The files stay usable in engines that do their own levels: level 0 is an ordinary
 alpha-masked mesh that Nanite (Unreal 5.7) can take with its foliage voxelization for far
@@ -408,6 +409,9 @@ The same scenes with young plants as above and the current levels (three mesh le
 an impostor), on the machine of [What it costs](#what-it-costs). "Before" is the
 command writing the whole-terrain files, as it did before the tiles; "tiles" is the default.
 Writing includes the variant files (932 MB at 2 km, 1.08 GB at 8 km), the same in both.
+The sizes and writing times of this table were measured before the variant files carried
+their mip chains; with them, the 124 variant files of the 2 km scene of the load time
+above are 1.05 GB and take 1.9 s to write.
 
 | Scene | Trees and young plants | Before: `forest_instanced.glb` | Before: `forest_instances.bin` / `.csv` | Before: writing | Tiles: files | Tiles: bytes | Index | Tiles: writing |
 |---|---|---|---|---|---|---|---|---|

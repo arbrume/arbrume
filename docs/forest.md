@@ -270,7 +270,7 @@ centimeters. Two things make this a measurement rather than an exporter: a share
 would need its junction re-stitched to its bearing axis (collars and watertight
 junctions are built per plant, [Junctions](junctions.md)), and the saving applies to
 the library, which a forest stores once: for the valley below the variant files and the
-instanced file are about 265 MB for 11 variants, the table of its 17 339 trees 0.7 MB. Module instancing pays
+instanced file are about 276 MB for 11 variants, the table of its 17 339 trees 0.7 MB. Module instancing pays
 where geometry is unique per tree, as in a coupled region, which is not built from
 modules either. It is not implemented as an export.
 
@@ -421,9 +421,9 @@ of the process):
 
 | Trees | Side | Peak memory | Library | Instanced `.glb` | `.bin` table | CSV | All files |
 |---|---|---|---|---|---|---|---|
-| 981 | 145 m | 394 MB | 0.69 s | 129.9 MB | 39 kB | 101 kB | 266 MB |
-| 9 884 | 460 m | 413 MB | 0.68 s | 131.7 MB | 395 kB | 1.0 MB | 269 MB |
-| 101 046 | 1 450 m | 400 MB | 0.65 s | 150.7 MB | 4.0 MB | 10.3 MB | 301 MB |
+| 981 | 145 m | 409 MB | 0.84 s | 129.9 MB | 39 kB | 101 kB | 273 MB |
+| 9 884 | 460 m | 403 MB | 0.87 s | 131.7 MB | 395 kB | 1.0 MB | 276 MB |
+| 101 046 | 1 450 m | 412 MB | 0.84 s | 150.7 MB | 4.0 MB | 10.3 MB | 308 MB |
 
 The library dominates memory and files; a tree adds 40 bytes to the table and 208 bytes
 to the instanced file (52 bytes per level). Expanding the 101 046 trees as meshes at
