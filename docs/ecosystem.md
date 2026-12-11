@@ -283,13 +283,15 @@ one level of detail:
    shoots and sheds more of its shaded branches. The growth model has a compensation
    point (a bud makes `floor(alpha * Q)` metamers, so with the usual coefficients a
    seedling grows nothing under half the open light), so the light is not applied as is:
-   the resource of a seedling above the one metamer it needs is the share of the light of
-   what it is in the open.
+   the resource of a single-stem seedling above the one metamer it needs is the share of
+   the light of what it is in the open. Species with the priority split
+   (`excurrent_conifer`) respond weakly and not monotonically to it.
 4. **Age.** The height curve of the species is grown again under that light, and the
    variants are grown to the cycle at which it is closest to the middle of the height
    band: a shaded plant is older than an open one of the same height. A group whose
-   plant stops below the bottom of its height band under that light is grown in the open
-   instead, rather than scaled up from a stalled seedling.
+   curve, or any of whose variants (grown with their own seeds and coefficients), stops
+   below the bottom of its height band under that light is grown in the open instead,
+   rather than scaled up from a stalled seedling.
 5. **Parametric species** (`pine_like`, `oak_like`) do not read light: they keep one band,
    grown in the open. `--sapling-light-bands 0` grows every species in the open.
 
@@ -308,7 +310,6 @@ mean of the two variants; height and crown width at scale 1):
 
 | Group | Open: age, height, crown, leaf triangles | Shaded: light, age, height, crown, leaf triangles |
 |---|---|---|
-| Boxwood, 1.5 to 2.3 m | 11, 2.13 m, 2.48 m, 26 673 | 0.211: 46, 1.45 m, 1.87 m, 6 885 |
 | Fir, 1.5 to 2.3 m | 3, 1.89 m, 1.17 m, 418 | 0.244: 4, 2.27 m, 1.42 m, 779 |
 | Fir, 3.2 to 4 m | 6, 3.70 m, 2.19 m, 2 413 | 0.244: 6, 3.64 m, 2.00 m, 1 777 |
 | Beech, 3.2 to 4 m | 5, 3.46 m, 0.79 m, 297 | 0.187: 9, 3.54 m, 0.78 m, 162 |
@@ -328,11 +329,11 @@ The same individual grown open and under the same light, with `arbrume gen
 The shrub under shade is a few sparse stems instead of a dense dome, the broadleaf a
 thin pole with a narrow crown; the conifer, whose leader takes the resource first, keeps
 its height and loses a fifth of its shoots. At band heights the broadleaf preset is a
-single stem in the open as well, so its young plants change little. Near the
-compensation point the model is irregular, since a bud whose share falls under one
-metamer stops: boxwood stops at 0.4 to 0.6 m at 0.047 and at 1.0 to 1.6 m at 0.211, so
-five of its six groups fall back to the open (they would otherwise be scaled up to 9.5
-times); its lowest band under the brighter light is the only one shaded.
+single stem in the open as well, so its young plants change little, and the fir groups
+differ little from open ones. Near the compensation point the model is irregular, since
+a bud whose share falls under one metamer stops: boxwood stops at 0.4 to 0.6 m at 0.047
+and at 1.0 to 1.6 m at 0.211, below the bottoms of its bands, so all six of its groups
+fall back to the open; on this scene only fir and beech are grown under shade.
 
 The table below was measured with the variants grown in the open, as
 `--sapling-light-bands 0` grows them:

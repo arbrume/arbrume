@@ -39,13 +39,17 @@
 //! open-sky light. `L` is therefore set so that the resource of the seedling above the
 //! one metamer it needs is the share `I` of that in the open:
 //! `alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual
-//! grown ([`Surroundings::exposure_factor`]). `I = 1` is the open; `I = 0` grows one
-//! metamer a cycle on the main axis, the least the model grows.
+//! grown ([`Surroundings::exposure_factor`]). `I = 1` is the open; at `I = 0` a
+//! single-stem seedling with the Borchert-Honda split grows one metamer a cycle while it
+//! has one bud. The rule is derived for that seedling only.
 //!
 //! Near the compensation point growth is irregular, since a bud whose share falls under
-//! one metamer stops: the self-organizing test fixture at 14 cycles makes 28, 19, 56, 8
-//! and 161 metamers at `I` = 0, 0.02, 0.05, 0.1 and 0.2, then 290, 551 and 1 101 at 0.3,
-//! 0.5 and 1.
+//! one metamer stops: the self-organizing test fixture (Borchert-Honda) at 14 cycles
+//! makes 28, 19, 56, 8 and 161 metamers at `I` = 0, 0.02, 0.05, 0.1 and 0.2, then 290,
+//! 551 and 1 101 at 0.3, 0.5 and 1. The priority split responds weakly and not
+//! monotonically, as the leader takes the resource first: `excurrent_conifer` at 12
+//! cycles makes 284, 268, 273, 337, 344 and 420 metamers and reaches 6.98, 6.93, 6.75,
+//! 7.37, 7.38 and 7.22 m at `I` = 0, 0.05, 0.1, 0.244, 0.5 and 1.
 
 use crate::distance_field::DistanceField;
 use crate::tubes::Tubes;

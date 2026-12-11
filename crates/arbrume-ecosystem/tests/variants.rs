@@ -109,6 +109,23 @@ fn young_plants_join_the_forest_at_their_height() {
             .flatten()
             .all(|l| (0.0..=1.0).contains(l))
     );
+    let young = &forest.specs[mature_groups..];
+    let mut seeds: Vec<u64> = young.iter().map(|spec| spec.seed).collect();
+    seeds.sort_unstable();
+    seeds.dedup();
+    assert_eq!(seeds.len(), young.len(), "two groups share a seed");
+    let step = (4.0 - saplings.min_height) / saplings.height_bands as f64;
+    for (g, light) in grouped.sapling_light.iter().enumerate() {
+        let group = &forest.library[mature_groups + g];
+        let band = young[g].name.split("_young").nth(1).unwrap()[..1].parse::<f64>();
+        let bottom = saplings.min_height + band.unwrap() * step;
+        let short = group.variants.iter().any(|v| f64::from(v.height) < bottom);
+        assert!(
+            light.is_none() || !short,
+            "{} stops under {bottom} m",
+            group.name
+        );
+    }
     assert_eq!(forest.specs.len(), forest.library.len());
     assert_eq!(forest.placement.species.len(), forest.library.len());
     for (plant, instance) in plants.iter().zip(&forest.instances[trees.len()..]) {

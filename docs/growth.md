@@ -538,11 +538,16 @@ seedling, whose bud sees `Q = C`, grows nothing once `alpha * (C L)^e < 1`
 (`forest_grown_broadleaf` makes 7 060 metamers in 30 cycles in the open, 273 at
 `L = 0.6`, a bare stem of 30 at 0.5 and none at 0.45). `L` is set so that the resource
 of a seedling above that one metamer is the share `I` of what it is in the open,
-`alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual;
-`I = 0` grows one metamer a cycle. Near that point growth is irregular, as a bud whose
-share falls under one metamer stops: the self-organizing test fixture makes 28, 19, 56,
-8 and 161 metamers in 14 cycles at `I` = 0, 0.02, 0.05, 0.1 and 0.2, then 290, 551 and
-1 101 at 0.3, 0.5 and 1. The parametric mode ignores it. The young plants of
+`alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual.
+The rule is derived for a single-stem seedling with the Borchert-Honda split, which at
+`I = 0` grows one metamer a cycle while it has one bud. Near that point growth is
+irregular, as a bud whose share falls under one metamer stops: the self-organizing test
+fixture (Borchert-Honda) makes 28, 19, 56, 8 and 161 metamers in 14 cycles at `I` = 0,
+0.02, 0.05, 0.1 and 0.2, then 290, 551 and 1 101 at 0.3, 0.5 and 1. Species with the
+priority split respond weakly and not monotonically, since the leader takes the resource
+first: `excurrent_conifer` at 12 cycles makes 284, 268, 273, 337, 344 and 420 metamers
+and reaches 6.98, 6.93, 6.75, 7.37, 7.38 and 7.22 m at `I` = 0, 0.05, 0.1, 0.244, 0.5
+and 1. The parametric mode ignores it. The young plants of
 [ecosystems](ecosystem.md#young-plants) are grown with it.
 
 ### Guides: painted strokes

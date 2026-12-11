@@ -21,10 +21,10 @@
 //! 3. **Age.** The height curve of the species is grown again under the light of the
 //!    band, and the variant is grown to the cycle at which that curve comes closest to
 //!    the middle of the height band: a shaded plant is older than an open-grown plant of
-//!    the same height and keeps the leaf size of a plant that tall. A plant that stops
-//!    under the bottom of its height band under its light (growth near the compensation
-//!    point is irregular) is grown in the open instead, rather than scaled up from a
-//!    stalled seedling.
+//!    the same height and keeps the leaf size of a plant that tall. A group whose curve,
+//!    or any of whose variants (other seeds and coefficients), stops under the bottom of
+//!    its height band under its light (growth near the compensation point is irregular)
+//!    is grown in the open instead, rather than scaled up from a stalled seedling.
 //!
 //! The canopy is not grown with the young plant, as the mature trees are with their
 //! neighbours (`grow_coupled`): in the shadow model of Palubicki et al. (2009) a metamer
@@ -45,8 +45,8 @@ use std::time::Instant;
 
 use arbrume_core::species::{GrowthMode, Species};
 use arbrume_forest::{
-    Forest, Instance, LibrarySettings, SpeciesCounts, SpeciesRule, Terrain, VariantSpec,
-    build_library_in,
+    Forest, Instance, LibrarySettings, SpeciesCounts, SpeciesRule, SpeciesVariants, Terrain,
+    VariantSpec, build_library_in,
 };
 use arbrume_gen::{Surroundings, plant_seed};
 use rayon::prelude::*;
@@ -76,6 +76,9 @@ pub struct SaplingGrowth {
 
 /// A group of young plants: species, band of height, band of light.
 type Key = (usize, usize, usize);
+
+/// The specs of the groups, the light each is grown under and their variants.
+type GrownGroups = (Vec<VariantSpec>, Vec<Option<f32>>, Vec<SpeciesVariants>);
 
 /// The light bands of every species.
 #[derive(Debug, Clone, PartialEq)]
@@ -168,11 +171,15 @@ impl GroupedForest {
         keys.sort_unstable();
         keys.dedup();
         let curves = self.shaded_curves(&keys, &bands, growth)?;
-        let (specs, lights) = self.young_specs(&keys, &bands, &curves, ecosystem, growth);
-        let around: Vec<Option<Arc<Surroundings>>> = lights.iter().map(|l| under(*l)).collect();
+        let context = SpecContext {
+            keys: &keys,
+            bands: &bands,
+            curves: &curves,
+            ecosystem,
+            growth,
+        };
         let start = Instant::now();
-        let library = build_library_in(&specs, &around, &growth.library)
-            .map_err(|e| EcosystemError::Preset(e.to_string()))?;
+        let (specs, lights, library) = self.grow_young(&context)?;
         let first = self.forest.library.len();
         let index = |p: &Sapling| first + keys.binary_search(&key(p)).unwrap_or(0);
         let mut counts = vec![0; keys.len()];
@@ -227,30 +234,57 @@ impl GroupedForest {
         Ok(shaded.into_iter().zip(grown).collect())
     }
 
-    /// The variant spec of every group of `keys`, grown to the cycle at which its curve
+    /// The specs, lights and variants of every group: grown under the light of its band,
+    /// then in the open for a group any of whose variants stops below the bottom of its
+    /// band of height under that light.
+    fn grow_young(&self, cx: &SpecContext) -> Result<GrownGroups, EcosystemError> {
+        let fail = |e: arbrume_forest::ForestError| EcosystemError::Preset(e.to_string());
+        let (mut specs, mut lights) = self.young_specs(cx, &vec![false; cx.keys.len()]);
+        let around: Vec<Option<Arc<Surroundings>>> = lights.iter().map(|l| under(*l)).collect();
+        let mut library = build_library_in(&specs, &around, &cx.growth.library).map_err(fail)?;
+        let stalled: Vec<bool> = cx
+            .keys
+            .iter()
+            .zip(&lights)
+            .zip(&library)
+            .map(|((key, light), group)| {
+                let bottom = cx.band_bottom(key.1);
+                light.is_some() && group.variants.iter().any(|v| f64::from(v.height) < bottom)
+            })
+            .collect();
+        if !stalled.contains(&true) {
+            return Ok((specs, lights, library));
+        }
+        let (open_specs, open_lights) = self.young_specs(cx, &stalled);
+        let regrow: Vec<usize> = (0..stalled.len()).filter(|g| stalled[*g]).collect();
+        let subset: Vec<VariantSpec> = regrow.iter().map(|g| open_specs[*g].clone()).collect();
+        let regrown = build_library_in(&subset, &[], &cx.growth.library).map_err(fail)?;
+        for (g, group) in regrow.into_iter().zip(regrown) {
+            library[g] = group;
+            specs[g] = open_specs[g].clone();
+            lights[g] = open_lights[g];
+        }
+        Ok((specs, lights, library))
+    }
+
+    /// The variant spec of every group of `cx`, grown to the cycle at which its curve
     /// reaches the middle of its band of height, and the light it is grown under: that of
-    /// its band, or the open when the plant stops below the bottom of its band of height
-    /// under that light.
-    fn young_specs(
-        &self,
-        keys: &[Key],
-        bands: &LightBands,
-        curves: &BTreeMap<(usize, usize), Vec<f32>>,
-        ecosystem: &EcosystemData,
-        growth: &SaplingGrowth,
-    ) -> (Vec<VariantSpec>, Vec<Option<f32>>) {
+    /// its band, or the open where `open` is set or when the curve stops below the
+    /// bottom of its band of height under that light.
+    fn young_specs(&self, cx: &SpecContext, open: &[bool]) -> (Vec<VariantSpec>, Vec<Option<f32>>) {
+        let (bands, growth, ecosystem) = (cx.bands, cx.growth, cx.ecosystem);
         let heights = growth.saplings.height_bands.max(1);
-        let (low, high) = (growth.saplings.min_height, growth.limit);
-        let spec = |&(s, band, l): &Key| {
-            let step = (high - low) / heights as f64;
-            let middle = low + (band as f64 + 0.5) * step;
-            let shaded = curves
+        let stride = growth.light_bands.max(1);
+        let spec = |(&(s, band, l), open): (&Key, &bool)| {
+            let middle = cx.band_bottom(band) + 0.5 * cx.band_step();
+            let shaded = cx
+                .curves
                 .get(&(s, l))
-                .filter(|curve| reaches(curve, low + band as f64 * step));
+                .filter(|curve| !open && reaches(curve, cx.band_bottom(band)));
             let light = shaded.and(bands.light[s][l]);
             let (age, _) = age_for_height(shaded.unwrap_or(&self.curves[s]), middle);
             let suffix = bands.light[s][l].map_or(String::new(), |_| format!("_l{l}"));
-            let group = (s * heights + band) * bands.light[s].len() + l;
+            let group = (s * heights + band) * stride + l;
             let spec = VariantSpec {
                 name: format!("{}_young{band}{suffix}", ecosystem.plants[s].species),
                 species: self.species[s].clone(),
@@ -260,7 +294,29 @@ impl GroupedForest {
             };
             (spec, light)
         };
-        keys.iter().map(spec).unzip()
+        cx.keys.iter().zip(open).map(spec).unzip()
+    }
+}
+
+/// What the specs of the groups of young plants are made from.
+struct SpecContext<'a> {
+    keys: &'a [Key],
+    bands: &'a LightBands,
+    curves: &'a BTreeMap<(usize, usize), Vec<f32>>,
+    ecosystem: &'a EcosystemData,
+    growth: &'a SaplingGrowth,
+}
+
+impl SpecContext<'_> {
+    /// Height of a band of height, in meters.
+    fn band_step(&self) -> f64 {
+        let heights = self.growth.saplings.height_bands.max(1);
+        (self.growth.limit - self.growth.saplings.min_height) / heights as f64
+    }
+
+    /// Bottom of the band of height `band`, in meters.
+    fn band_bottom(&self, band: usize) -> f64 {
+        self.growth.saplings.min_height + band as f64 * self.band_step()
     }
 }
 
