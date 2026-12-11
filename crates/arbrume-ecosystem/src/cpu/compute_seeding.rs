@@ -9,7 +9,7 @@ use crate::ecosystem_simulation::Settings;
 use crate::include::common::coord;
 use crate::include::encoding::{FLAMMABLE, encode_burn_flag};
 use crate::include::random::{hash01_cell, normal_dist};
-use crate::include::vigor::{Abiotics, monthly_vigor, shadow, site_vigor};
+use crate::include::vigor::{Abiotics, CellClimate, SpeciesLanes, shadow};
 
 /// What the pass reads besides the cell it writes.
 struct Inputs<'a> {
@@ -19,6 +19,7 @@ struct Inputs<'a> {
     s_probs: &'a [f32],
     /// `pow(a_max, 1.2)` of each species.
     age_weights: Vec<f32>,
+    lanes: Vec<SpeciesLanes>,
 }
 
 /// The species a seed lands for at `uv`, if any: the two draws of the shader.
@@ -42,6 +43,7 @@ fn seeded_species(inputs: &Inputs, uv: [i32; 2]) -> Option<usize> {
     let (mut max_v, mut total_v) = (0.0_f32, 0.0_f32);
     let mut cumulated_v = [0.0_f32; MAX_SPECIES as usize + 1];
     let shadow = shadow(ab, uv, 0.0, lif);
+    let climate = CellClimate::of_month(ab, uv, seed_month as usize);
     for (s, _) in ab
         .s_params
         .iter()
@@ -49,8 +51,8 @@ fn seeded_species(inputs: &Inputs, uv: [i32; 2]) -> Option<usize> {
         .filter(|(_, sp)| sp.enabled != 0)
     {
         let s_prob = inputs.s_probs[s * d.cells20() + coarse];
-        let site = site_vigor(ab, uv, s);
-        let mut vigor = (s_prob * monthly_vigor(ab, uv, s, seed_month, shadow, &site)).max(0.0);
+        let month = climate.site(ab, uv, (s, &inputs.lanes[s]), seed_month as usize, shadow);
+        let mut vigor = (s_prob * month.vigor()).max(0.0);
         max_v = max_v.max(vigor);
         vigor /= inputs.age_weights[s];
         total_v += vigor;
@@ -71,8 +73,10 @@ fn seeded_species(inputs: &Inputs, uv: [i32; 2]) -> Option<usize> {
 /// Updates `regenLayers` and the burn state of `species`.
 pub fn compute_seeding(b: &mut Buffers, settings: &Settings) {
     let (nx, ny) = (b.dims.nx2 as usize, b.dims.ny2 as usize);
+    let abiotics = super::abiotics!(b, settings);
     let inputs = Inputs {
-        abiotics: super::abiotics!(b, settings),
+        lanes: SpeciesLanes::all(&abiotics),
+        abiotics,
         lif: &b.lif,
         mask: &b.mask,
         s_probs: &b.s_probs,

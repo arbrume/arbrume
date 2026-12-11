@@ -173,7 +173,7 @@ the shaders texel by texel.
 | Module | Difference | Effect on the values |
 |---|---|---|
 | `compute_lif.rs` | scatters each tree's pattern row by row into the cells it reaches, from per-row lists of the shading trees, instead of gathering 41 x 41 cells per cell | the factors of a cell are multiplied by rows then columns: last-digit rounding |
-| `compute_individuals.rs` | `compute_individuals_season` runs the nine months of a cell in a row (the dispatches commute: a tree reads only its own cell and grids the pass does not write); the crown light is reused while the tree has not grown, and summed along rows | none, but the rounding of the crown sum |
-| `compute_regen_layers.rs`, `compute_seeding.rs` | the terms of `ComputeVigor` that do not depend on the month or the species are computed once (`site_vigor`, `shadow`, `monthly_vigor` in `include/vigor.rs`) | none |
+| `compute_individuals.rs` | `compute_individuals_season` runs the nine months of a cell in a row (the dispatches commute: a tree reads only its own cell and grids the pass does not write); the crown light is reused while the tree has not grown, and summed along rows; the trees of a row run eight at a time so that their responses of a month fill one vector | none, but the rounding of the crown sum |
+| `compute_regen_layers.rs`, `compute_seeding.rs` | the terms of `ComputeVigor` that do not depend on the month or the species are computed once (`CellClimate`, `shadow`, `vigor_of` in `include/vigor.rs`), and the responses evaluated eight at a time | none |
 | `compute_sprob.rs` | sums the kernel along the rows of the count grid, per species | last-digit rounding |
-| `include/vigor.rs` | `pow(x, 4.5)` is `x^4 * sqrt(x)` | last-digit rounding |
+| `include/vigor.rs`, `response.rs` | `pow(x, 4.5)` is `x^4 * sqrt(x)`; `exp` is the Cephes `expf` polynomial, eight lanes at a time | last-digit rounding |
