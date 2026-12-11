@@ -21,6 +21,7 @@ use crate::error::EcosystemError;
 use crate::gpu::gpu_shader::{GpuShader, Resources, Uniform};
 use crate::gpu::gpu_texture::GpuTexture;
 use crate::gpu::gpu_timer::GpuTimer;
+use crate::gpu::shader::{ImageAccess, image_accesses};
 
 /// How the graphics backend picks and uses a device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +39,9 @@ pub struct GpuOptions {
 }
 
 impl Default for GpuOptions {
-    /// Vulkan, Direct3D 12 or Metal, unless `WGPU_BACKEND` names another; no timings.
+    /// Vulkan, Direct3D 12 or Metal, unless `WGPU_BACKEND` names others; no timings.
+    /// A `WGPU_BACKEND` that names none of them makes [`GpuBackend::new`] fail with
+    /// [`EcosystemError::Gpu`].
     fn default() -> Self {
         let primary = wgpu::Backends::PRIMARY;
         Self {
@@ -119,13 +122,85 @@ fn texture_table(b: &Buffers) -> [(&'static str, wgpu::TextureFormat, [u32; 3], 
     ]
 }
 
-/// A device of the first card of `options.backends` that can run the passes.
+/// How the passes declare their images on `backend`: read-write on Direct3D 12, for the
+/// barriers between passes (see [`ImageAccess`]).
+fn image_access(backend: wgpu::Backend) -> ImageAccess {
+    if backend == wgpu::Backend::Dx12 {
+        ImageAccess::ReadWrite
+    } else {
+        ImageAccess::Declared
+    }
+}
+
+/// The storage feature a texture needs for the accesses of the passes.
+fn storage_flags(access: wgpu::naga::StorageAccess) -> wgpu::TextureFormatFeatureFlags {
+    use wgpu::TextureFormatFeatureFlags as F;
+    use wgpu::naga::StorageAccess as A;
+    match (access.contains(A::LOAD), access.contains(A::STORE)) {
+        (true, true) => F::STORAGE_READ_WRITE,
+        (true, false) => F::STORAGE_READ_ONLY,
+        (false, true) => F::STORAGE_WRITE_ONLY,
+        (false, false) => F::empty(),
+    }
+}
+
+/// The first texture of `buffers` that `adapter` cannot bind with every access a pass
+/// binds it with on its backend (read-only, write-only or read-write), with its format.
+///
+/// Upstream declares `species`, `age`, `carbonPool` and `regenLayers` without a qualifier,
+/// that is read-write, so the check matters on every backend: a Metal card of read-write
+/// tier 1 cannot run the passes, and is reported as [`EcosystemError::NoGpu`].
+///
+/// # Errors
+/// [`EcosystemError::Gpu`] when a pass does not parse or validate.
+fn unsupported_texture(
+    adapter: &wgpu::Adapter,
+    buffers: &Buffers,
+) -> Result<Option<String>, EcosystemError> {
+    let access = image_access(adapter.get_info().backend);
+    let accesses = image_accesses(buffers.nb_species, access)?;
+    for (name, format, _, _) in texture_table(buffers) {
+        let needed = accesses
+            .get(name)
+            .into_iter()
+            .flatten()
+            .fold(wgpu::TextureFormatFeatureFlags::empty(), |all, a| {
+                all | storage_flags(*a)
+            });
+        let flags = adapter.get_texture_format_features(format).flags;
+        if !flags.contains(needed) {
+            return Ok(Some(format!("{name} ({format:?}, {needed:?})")));
+        }
+    }
+    Ok(None)
+}
+
+/// `options.backends` restricted to the interfaces this build has.
+///
+/// # Errors
+/// [`EcosystemError::Gpu`] when none is left, which an unknown or unbuilt name in
+/// `WGPU_BACKEND` gives.
+fn usable_backends(options: &GpuOptions) -> Result<wgpu::Backends, EcosystemError> {
+    let backends = options.backends & wgpu::Instance::enabled_backend_features();
+    if backends.is_empty() {
+        let named = std::env::var("WGPU_BACKEND")
+            .map(|v| format!(" (WGPU_BACKEND={v})"))
+            .unwrap_or_default();
+        return Err(EcosystemError::Gpu(format!(
+            "no graphics interface of this build is selected{named}: use vulkan, dx12 or metal"
+        )));
+    }
+    Ok(backends)
+}
+
+/// A device of the first card of `options.backends` that can run the passes on `buffers`.
 fn request_device(
     options: &GpuOptions,
+    buffers: &Buffers,
 ) -> Result<(wgpu::Device, wgpu::Queue, wgpu::AdapterInfo), EcosystemError> {
     let fail = |e: &dyn std::fmt::Display| EcosystemError::NoGpu(e.to_string());
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = options.backends;
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+    descriptor.backends = usable_backends(options)?;
     let instance = wgpu::Instance::new(descriptor);
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
@@ -137,6 +212,9 @@ fn request_device(
         return Err(fail(
             &"the card cannot use the storage formats of the simulation",
         ));
+    }
+    if let Some(texture) = unsupported_texture(&adapter, buffers)? {
+        return Err(fail(&format!("the card cannot bind the image {texture}")));
     }
     let timestamps = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
@@ -156,7 +234,7 @@ impl GpuBackend {
     /// # Errors
     /// [`EcosystemError::Gpu`] without a suitable card, or when a shader is rejected.
     pub fn new(buffers: Buffers, options: &GpuOptions) -> Result<Self, EcosystemError> {
-        let (device, queue, adapter_info) = request_device(options)?;
+        let (device, queue, adapter_info) = request_device(options, &buffers)?;
         let mut textures = HashMap::new();
         for (name, format, size, arrayed) in texture_table(&buffers) {
             let texture = GpuTexture::generate(&device, name, format, size, arrayed);
@@ -187,6 +265,7 @@ impl GpuBackend {
             textures: &textures,
             buffers: &gpu_buffers,
             runtime_checks: options.runtime_checks,
+            access: image_access(adapter_info.backend),
         };
         let nb = buffers.nb_species;
         let compile = |file, slots| GpuShader::new(&device, file, nb, &resources, slots);

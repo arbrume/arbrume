@@ -69,8 +69,10 @@ files themselves are never edited.
 | 2 | `#version 430 core` becomes `#version 450`, with `#define COMPUTE_SHADER` and `#define nbSpecies N` | naga reads GLSL 4.40 to 4.60; the defines are the ones upstream injects |
 | 3 | loose `uniform int/float name;` gathered into one block `Uniforms` (set 2, binding 0) | Vulkan has no loose uniforms; the host fills the block by name, like `SetUniform` |
 | 4 | images get `set = 0`, storage buffers `set = 1` | OpenGL numbers image units and buffer bindings separately |
-| 5 | three lines patched: `return 0;` in `getLIP`, `return 1;` in `layerResponse` and `windResponse` become `0.0` and `1.0` | naga does not convert an integer literal in a `return` (`PATCHES`) |
-| 6 | after parsing, every `barrier()` is narrowed to work group memory | naga lowers it to a barrier that needs the subgroup capability |
+| 5 | lines patched: `return 0;` in `getLIP`, `return 1;` in `layerResponse` and `windResponse` become `0.0` and `1.0` | naga does not convert an integer literal in a `return` (`PATCHES`) |
+| 6 | in `compute_fire.glsl`, `encodeBurnFlag(uv, BURNED);` and `encodeSpecies(uv, 63);` become one `imageStore` of `BURNED << 6 \| 63` | FXC, the Direct3D 12 compiler wgpu falls back to, loses the first of the two stores to the same texel; the stored value is the same (`PATCHES`) |
+| 7 | on Direct3D 12 only, the `readonly` and `writeonly` qualifiers of images are dropped | wgpu 31 puts a barrier between two passes on Direct3D 12 only after a read-write use, so `compute_sprob.glsl` read the `seedCount` of the previous year (`ImageAccess`) |
+| 8 | after parsing, every `barrier()` is narrowed to work group memory | naga lowers it to a barrier that needs the subgroup capability |
 
 Work group sizes (8 x 8) and dispatch shapes (ceiling of the grid over 8) are upstream's.
 

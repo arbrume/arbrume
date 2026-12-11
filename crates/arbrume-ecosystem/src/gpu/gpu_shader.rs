@@ -7,7 +7,9 @@ use std::collections::HashMap;
 
 use crate::error::EcosystemError;
 use crate::gpu::gpu_texture::GpuTexture;
-use crate::gpu::shader::{BUFFER_SET, IMAGE_SET, PassShader, UNIFORM_SET, UniformMember};
+use crate::gpu::shader::{
+    BUFFER_SET, IMAGE_SET, ImageAccess, PassShader, UNIFORM_SET, UniformMember,
+};
 
 /// Local size of every upstream compute shader along `x` and `y` (`localSizeX`,
 /// `localSizeY`).
@@ -31,6 +33,8 @@ pub struct Resources<'a> {
     pub buffers: &'a HashMap<&'static str, wgpu::Buffer>,
     /// Compile the shaders with the bounds and loop checks of wgpu.
     pub runtime_checks: bool,
+    /// How the images are declared.
+    pub access: ImageAccess,
 }
 
 /// One set of uniform values of a program, with its bind group.
@@ -66,7 +70,7 @@ impl GpuShader {
         resources: &Resources,
         slots: usize,
     ) -> Result<Self, EcosystemError> {
-        let shader = PassShader::new(file, nb_species)?;
+        let shader = PassShader::new(file, nb_species, resources.access)?;
         let missing =
             |name: &str| EcosystemError::Gpu(format!("{file}: nothing to bind to {name}"));
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
