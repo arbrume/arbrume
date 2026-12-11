@@ -289,6 +289,29 @@ Presets that stop growing well under the `hmax` of their species are stretched t
 reach it: `spruce_like` stops at 17.5 m and looks sparse as a 25 m fir, where
 `excurrent_conifer` reaches 27 m.
 
+## From Python
+
+The Python package runs the same pipeline with `arbrume.Ecosystem` (see
+[Python bindings](python.md#ecosystems), which also has a Blender script that instances
+the trees on the terrain):
+
+```python
+import arbrume
+
+eco = arbrume.Ecosystem("example", 1000.0, backend="cpu")  # the example preset, --hills 1000
+eco.simulate(200)  # --years 200; may be called in steps
+trees = eco.trees()  # positions, heights, species, ... as NumPy arrays
+maps = eco.maps()  # species, height, light, canopy, regeneration, ... grids
+eco.write("out/ecosystem")  # the files of the command line, without --grow
+forest = eco.grow("out/ecosystem", saplings=True)  # --grow --saplings
+```
+
+The terrain is a side of hills, a heightmap dict or an environment folder; the options
+of `grow` are those of `--grow` with the same defaults. The files `write` gives equal
+those of the command line for the same inputs on the processor backend. The steps around
+the simulation that both share (the scene, the models, the files, the grouped forest)
+are in `arbrume_ecosystem::pipeline`.
+
 ## Backends and equivalence
 
 Both backends work on `Buffers`, which holds every grid in the layout of the upstream
