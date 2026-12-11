@@ -23,9 +23,21 @@
 //! order's curve, so proportions between orders vary too; a colour draws one factor per
 //! channel. The parameters that can be jittered are listed in [`JITTERABLE`].
 //!
+//! A factor is only given to what the plant reads. `growth.branching_angle` is read at
+//! the order of the lateral, which is never 0, so when the curve stores several orders
+//! its order 0 keeps its value. `geometry.radius_ratio` only acts under the tapered
+//! radius model; a species on the pipe model should not list it.
+//!
 //! [`Species::varied`] applies the jitter. The draws depend only on the seed, the index
 //! and the name of each parameter: adding a parameter to the table does not change the
 //! draws of the others.
+//!
+//! The draws can also be made explicit, for code that treats an individual as a vector
+//! (inverse modelling, optimization): [`Species::jitter_slots`] counts the factors of
+//! each parameter, [`Species::jitter_draws`] returns the signed draws `u` in `[-1, 1)`
+//! that `varied` makes, and [`Species::with_jitter`] applies given draws, each factor
+//! being `1 + a u`. `with_jitter(&jitter_draws(seed, index))` equals
+//! `varied(seed, index)` exactly.
 
 use super::{Species, SpeciesError, check_range};
 use crate::curve::OrderCurve;
@@ -127,19 +139,61 @@ impl Variation {
     }
 }
 
-/// The factors of one parameter: random ones for a jitter, or one fixed factor.
-enum Factors {
+/// Signed draws of the jitter of one individual, by parameter name: for each jittered
+/// parameter, one value in `[-1, 1]` per factor it takes, in the order it takes them
+/// (one per order of a curve, one per channel of a colour, and for `bark.color` the
+/// common shade first, then the three channels). A value `u` gives the factor
+/// `1 + a u`, `a` being the jitter of the parameter.
+pub type JitterDraws = BTreeMap<String, Vec<f32>>;
+
+/// The factors of one parameter: random ones for a jitter, given draws, one fixed
+/// factor, or a count of the factors taken.
+enum Factors<'a> {
     /// Uniform in `[1 - amount, 1 + amount)`, drawn from `rng`.
     Random { rng: Rng, amount: f32 },
+    /// `1 + amount u` for each given draw `u`; 1 past the last.
+    Given {
+        draws: std::slice::Iter<'a, f32>,
+        amount: f32,
+    },
     /// The same factor every time.
     Fixed(f32),
+    /// Factor 1, counting the factors taken.
+    Count(usize),
+    /// Factor 1, keeping the signed draws that `Random` would make from `rng`.
+    Record { rng: Rng, draws: Vec<f32> },
 }
 
-impl Factors {
+impl Factors<'_> {
     /// Next factor.
     fn next(&mut self) -> f32 {
         match self {
             Self::Random { rng, amount } => amount.mul_add(rng.signed(), 1.0),
+            Self::Given { draws, amount } => {
+                amount.mul_add(draws.next().copied().unwrap_or(0.0), 1.0)
+            }
+            Self::Fixed(factor) => *factor,
+            Self::Count(count) => {
+                *count += 1;
+                1.0
+            }
+            Self::Record { rng, draws } => {
+                draws.push(rng.signed());
+                1.0
+            }
+        }
+    }
+
+    /// Factor of a value that the plant never reads. It is no slot of the jitter: given
+    /// draws and counts pass it by. A random stream still advances by one draw, so the
+    /// factors that follow are the same whether or not the value is read.
+    fn unread(&mut self) -> f32 {
+        match self {
+            Self::Random { rng, .. } | Self::Record { rng, .. } => {
+                rng.signed();
+                1.0
+            }
+            Self::Given { .. } | Self::Count(_) => 1.0,
             Self::Fixed(factor) => *factor,
         }
     }
@@ -153,6 +207,20 @@ impl Factors {
     /// to `[lo, hi]`.
     fn curve(&mut self, curve: &OrderCurve, lo: f32, hi: f32) -> OrderCurve {
         curve.scaled(|_| self.next(), lo, hi)
+    }
+
+    /// As [`Self::curve`], for a curve read at the order of a lateral: with several
+    /// stored orders, order 0 is never read and takes [`Self::unread`].
+    fn lateral_curve(&mut self, curve: &OrderCurve, lo: f32, hi: f32) -> OrderCurve {
+        let several = curve.curves().len() > 1;
+        let factor = |order| {
+            if several && order == 0 {
+                self.unread()
+            } else {
+                self.next()
+            }
+        };
+        curve.scaled(factor, lo, hi)
     }
 
     /// `color` with each channel multiplied by its own factor.
@@ -180,6 +248,88 @@ impl Species {
             individual.apply_factors(name, &mut factors);
         }
         individual
+    }
+
+    /// Number of factors each jittered parameter takes, by name: the number of orders
+    /// of its curve, 3 for a colour, 4 for `bark.color` (the shade, then the channels)
+    /// and 1 for a scalar. `growth.branching_angle` with several stored orders takes
+    /// one less: its order 0 is never read.
+    #[must_use]
+    pub fn jitter_slots(&self) -> BTreeMap<String, usize> {
+        let mut slots = BTreeMap::new();
+        for name in self.variation.jitter.keys() {
+            if !JITTERABLE.contains(&name.as_str()) {
+                continue;
+            }
+            let mut factors = Factors::Count(0);
+            self.clone().apply_factors(name, &mut factors);
+            if let Factors::Count(count) = factors {
+                slots.insert(name.clone(), count);
+            }
+        }
+        slots
+    }
+
+    /// The signed draws that [`Species::varied`] makes for `seed` and `index`.
+    #[must_use]
+    pub fn jitter_draws(&self, seed: u64, index: u32) -> JitterDraws {
+        let mut made = JitterDraws::new();
+        let mut scratch = self.clone();
+        for name in self.variation.jitter.keys() {
+            let Some(position) = JITTERABLE.iter().position(|known| known == name) else {
+                continue;
+            };
+            let stream = Stream::custom(0x100 + position as u16);
+            let mut factors = Factors::Record {
+                rng: Rng::new(seed, index, stream),
+                draws: Vec::new(),
+            };
+            scratch.apply_factors(name, &mut factors);
+            if let Factors::Record { draws, .. } = factors {
+                made.insert(name.clone(), draws);
+            }
+        }
+        made
+    }
+
+    /// An individual of the species with the given draws of its jitter
+    /// ([`JitterDraws`]): each factor is `1 + a u`, clamped as in [`Species::varied`].
+    /// A jittered parameter without draws keeps its value.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SpeciesError::Invalid`] for a parameter that the species does not
+    /// jitter, a number of draws that differs from [`Species::jitter_slots`], or a draw
+    /// outside `[-1, 1]`.
+    pub fn with_jitter(&self, draws: &JitterDraws) -> Result<Self, SpeciesError> {
+        let slots = self.jitter_slots();
+        let invalid = |reason: String| SpeciesError::Invalid {
+            field: "variation.jitter",
+            reason,
+        };
+        let mut individual = self.clone();
+        for (name, values) in draws {
+            let Some(&count) = slots.get(name) else {
+                return Err(invalid(format!("`{name}` is not jittered by the species")));
+            };
+            if values.len() != count {
+                let given = values.len();
+                return Err(invalid(format!(
+                    "`{name}` takes {count} draws, not {given}"
+                )));
+            }
+            if let Some(bad) = values.iter().find(|u| !(-1.0..=1.0).contains(*u)) {
+                return Err(invalid(format!(
+                    "draw {bad} of `{name}` is outside [-1, 1]"
+                )));
+            }
+            let mut factors = Factors::Given {
+                draws: values.iter(),
+                amount: self.variation.jitter[name],
+            };
+            individual.apply_factors(name, &mut factors);
+        }
+        Ok(individual)
     }
 
     /// A copy with the parameter `name` (one of [`JITTERABLE`]) multiplied by `factor`,
@@ -242,7 +392,11 @@ impl Species {
             }
             _ => return false,
         };
-        *curve = factors.curve(curve, lo, hi);
+        *curve = if name == "growth.branching_angle" {
+            factors.lateral_curve(curve, lo, hi)
+        } else {
+            factors.curve(curve, lo, hi)
+        };
         true
     }
 
@@ -304,7 +458,7 @@ impl Species {
 
 #[cfg(test)]
 mod tests {
-    use super::{JITTERABLE, Variation};
+    use super::{JITTERABLE, JitterDraws, Variation};
     use crate::species::{Species, SpeciesError};
 
     fn jittered(amount: f32) -> Species {
@@ -324,9 +478,13 @@ mod tests {
             let individual = species.varied(7, index);
             individual.validate().unwrap();
             assert_ne!(individual.growth.axis_length, species.growth.axis_length);
-            assert_ne!(individual.foliage.color, species.foliage.color);
-            assert_ne!(individual.bark.color, species.bark.color);
-            assert_ne!(individual.geometry.flare, species.geometry.flare);
+            let bits = |color: [f32; 3]| color.map(f32::to_bits);
+            assert_ne!(bits(individual.foliage.color), bits(species.foliage.color));
+            assert_ne!(bits(individual.bark.color), bits(species.bark.color));
+            assert_ne!(
+                individual.geometry.flare.to_bits(),
+                species.geometry.flare.to_bits()
+            );
             assert_eq!(individual.variation, species.variation);
         }
     }
@@ -343,6 +501,70 @@ mod tests {
         assert_eq!(a.growth.branching_angle, b.growth.branching_angle);
         assert_eq!(b.growth.axis_length, species.growth.axis_length);
         assert_eq!(Species::default().varied(3, 9), Species::default());
+    }
+
+    #[test]
+    fn explicit_draws_give_the_varied_individual() {
+        use crate::curve::OrderCurve;
+        let mut species = jittered(0.2);
+        species.growth.axis_length = OrderCurve::constants(&[4.0, 2.0, 1.0]).unwrap();
+        let slots = species.jitter_slots();
+        assert_eq!(slots.len(), JITTERABLE.len());
+        assert_eq!(slots["growth.axis_length"], 3);
+        assert_eq!(slots["foliage.color"], 3);
+        assert_eq!(slots["bark.color"], 4);
+        assert_eq!(slots["geometry.flare"], 1);
+        for index in 0..20 {
+            let draws = species.jitter_draws(5, index);
+            assert!(draws.values().flatten().all(|u| (-1.0..1.0).contains(u)));
+            assert_eq!(
+                species.with_jitter(&draws).unwrap(),
+                species.varied(5, index)
+            );
+        }
+        assert_eq!(species.with_jitter(&JitterDraws::new()).unwrap(), species);
+        let mut wrong = species.jitter_draws(5, 0);
+        wrong.get_mut("bark.color").unwrap().pop();
+        assert!(species.with_jitter(&wrong).is_err());
+        let mut wrong = species.jitter_draws(5, 0);
+        wrong.get_mut("geometry.flare").unwrap()[0] = 1.5;
+        assert!(species.with_jitter(&wrong).is_err());
+        let mut fewer = species.clone();
+        fewer.variation.jitter.remove("geometry.flare");
+        assert!(fewer.with_jitter(&species.jitter_draws(5, 0)).is_err());
+    }
+
+    #[test]
+    fn order_zero_of_the_branching_angle_takes_no_draw() {
+        use crate::curve::OrderCurve;
+        use crate::rng::{Rng, Stream};
+        let name = "growth.branching_angle";
+        let mut species = Species::default();
+        species.growth.branching_angle = OrderCurve::constants(&[30.0, 60.0, 45.0]).unwrap();
+        species.variation.jitter.insert(name.to_owned(), 0.2);
+        assert_eq!(species.jitter_slots()[name], 2);
+        let position = JITTERABLE.iter().position(|known| *known == name).unwrap();
+        for index in 0..20 {
+            let individual = species.varied(9, index);
+            let angle = |order| individual.growth.branching_angle.eval(order, 0.5);
+            let mut rng = Rng::new(9, index, Stream::custom(0x100 + position as u16));
+            let stream = [rng.signed(), rng.signed(), rng.signed()];
+            assert_eq!(angle(0).to_bits(), 30.0_f32.to_bits());
+            assert_eq!(angle(1), 60.0 * 0.2_f32.mul_add(stream[1], 1.0));
+            assert_eq!(angle(2), 45.0 * 0.2_f32.mul_add(stream[2], 1.0));
+            let draws = species.jitter_draws(9, index);
+            assert_eq!(draws[name], stream[1..]);
+            assert_eq!(species.with_jitter(&draws).unwrap(), individual);
+        }
+        let mut shared = species.clone();
+        shared.growth.branching_angle = OrderCurve::constant(50.0);
+        assert_eq!(shared.jitter_slots()[name], 1);
+        assert_ne!(
+            shared.varied(9, 0).growth.branching_angle.eval(1, 0.5),
+            50.0
+        );
+        let doubled = species.with_factor(name, 2.0).unwrap();
+        assert_eq!(doubled.growth.branching_angle.eval(0, 0.5), 60.0);
     }
 
     #[test]

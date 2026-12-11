@@ -530,9 +530,9 @@ mod tests {
     #[test]
     fn a_fork_has_four_chains_and_known_angles() {
         let features = features(&fork());
-        assert_eq!(features.global["chain_count"], 4.0);
-        assert_eq!(features.global["tip_count"], 3.0);
-        assert_eq!(features.global["trunk_length"], 1.0);
+        assert_eq!(features.global["chain_count"].to_bits(), 4.0_f64.to_bits());
+        assert_eq!(features.global["tip_count"].to_bits(), 3.0_f64.to_bits());
+        assert_eq!(features.global["trunk_length"].to_bits(), 1.0_f64.to_bits());
         let siblings = features.local["sibling_angle"];
         assert_eq!(siblings.count, 3);
         assert!((siblings.max - 180.0).abs() < 1e-3 && (siblings.min - 90.0).abs() < 1e-3);
@@ -550,7 +550,7 @@ mod tests {
         let mut graph = fork();
         graph.shed_subtree(arbrume_core::graph::NodeId::new(2));
         let features = features(&graph);
-        assert_eq!(features.global["tip_count"], 2.0);
+        assert_eq!(features.global["tip_count"].to_bits(), 2.0_f64.to_bits());
         assert_eq!(features.local["sibling_angle"].count, 1);
     }
 

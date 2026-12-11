@@ -1,13 +1,18 @@
 # Arbrume coding rules (for AI and humans)
 
-Formatting and linting are mandatory. Before every commit, run and fix until clean:
+Formatting, linting and tests are mandatory, and nothing is pushed until they pass.
+`tools/check.py` runs exactly what CI runs (rustfmt, clippy with `-D warnings`, ruff,
+`tools/check_comments.py`, the Rust tests):
 
-    cargo fmt --all
-    cargo clippy --workspace --all-targets --all-features -- -D warnings
-    ruff format && ruff check --fix
-    python3 tools/check_comments.py .
+    python tools/check.py --fix        # before every commit: format, fix, then check
+    python tools/check.py              # what the pre-push hook runs
 
-CI runs the same checks in --check mode and rejects any warning.
+- In every clone or worktree, install the hook once: `python tools/check.py --install-hook`.
+  It makes `git push` run `tools/check.py` and refuse the push when a step fails.
+- Never push with `--no-verify`, and never push a commit that has not passed `tools/check.py`.
+  A red CI on `main` is a bug to fix first, not to work around.
+- The Rust release is pinned in `rust-toolchain.toml` and ruff in `tools/check.py` and CI, so
+  local checks and CI agree. Moving a pin is its own commit, with the new lints fixed in it.
 
 - Never add `#[allow(...)]`, `# noqa`, or raise a threshold to get past a lint. Fix the code instead.
   If a suppression is truly needed, add it at the narrowest scope with a comment explaining why.

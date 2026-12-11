@@ -138,7 +138,7 @@ mod tests {
     fn arc_length_and_points_along() {
         let line = ell();
         assert_eq!(line.points().len(), 3);
-        assert_eq!(line.length(), 5.0);
+        assert_eq!(line.length().to_bits(), 5.0_f32.to_bits());
         assert_eq!(line.at(1.0), Vec3::X);
         assert_eq!(line.at(3.0), Vec3::new(2.0, 1.0, 0.0));
         assert_eq!(line.at(-1.0), Vec3::ZERO);

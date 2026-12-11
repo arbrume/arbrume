@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks a push until the checks of CI pass locally (tools/check.py).
+# Installed by `python tools/check.py --install-hook`; never bypass it with --no-verify.
+root=$(git rev-parse --show-toplevel) || exit 1
+for py in python3 python "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python"; do
+    if command -v "$py" >/dev/null 2>&1 && "$py" -c "" >/dev/null 2>&1; then
+        exec "$py" "$root/tools/check.py"
+    fi
+done
+if command -v uv >/dev/null 2>&1; then
+    exec uv run --no-project python "$root/tools/check.py"
+fi
+echo "pre-push: no Python found to run tools/check.py; install Python or uv" >&2
+exit 1

@@ -308,6 +308,6 @@ mod tests {
         let terrain = Terrain::from_grid([0.0, 0.0], [10.0, 10.0], 2, 2, heights).unwrap();
         assert!((terrain.height(5.0, 3.0) - 5.0).abs() < 1e-5);
         assert!((terrain.slope_deg(2.0, 2.0) - 45.0).abs() < 1e-3);
-        assert_eq!(terrain.height(-5.0, 0.0), 0.0);
+        assert_eq!(terrain.height(-5.0, 0.0).abs().to_bits(), 0);
     }
 }

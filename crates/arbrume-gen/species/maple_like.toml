@@ -79,7 +79,6 @@ scale = [0.85, 1.15]
 "growth.gravitropic_setpoint" = 0.1
 "growth.gnarl" = 0.3
 "growth.curvature" = 0.25
-"geometry.radius_ratio" = 0.15
 "foliage.length" = 0.1
 "foliage.color" = 0.1
 "bark.color" = 0.08

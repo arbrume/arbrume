@@ -1,0 +1,6 @@
+# The Rust release that formats, lints and builds Arbrume, here and in CI. A newer
+# clippy brings new lints: move this pin on purpose, fixing what it reports.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

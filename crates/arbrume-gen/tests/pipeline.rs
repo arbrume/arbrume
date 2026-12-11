@@ -1,6 +1,6 @@
 //! Batch determinism, generator reuse and export of every preset.
 
-use arbrume_core::species::Species;
+use arbrume_core::species::{RadiusModel, Species};
 use arbrume_export::{GlbOptions, write_glb};
 use arbrume_gen::{
     Budget, Distribution, GENERATOR, GenError, GenParams, Generator, Occluder, Plant,
@@ -212,6 +212,23 @@ fn every_preset_has_distinct_name_and_jitter() {
     for (name, species) in &species {
         assert!(!species.variation.jitter.is_empty(), "{name}");
         assert_ne!(&species.varied(1, 0), species, "{name}");
+        for index in 0..4 {
+            let draws = species.jitter_draws(1, index);
+            let individual = species.with_jitter(&draws).unwrap();
+            assert_eq!(individual, species.varied(1, index), "{name}");
+        }
+    }
+}
+
+#[test]
+fn no_preset_jitters_a_radius_ratio_that_its_radius_model_ignores() {
+    for (name, species) in &all_presets() {
+        let listed = species
+            .variation
+            .jitter
+            .contains_key("geometry.radius_ratio");
+        let tapered = species.geometry.radius_model == RadiusModel::Tapered;
+        assert!(tapered || !listed, "{name}");
     }
 }
 

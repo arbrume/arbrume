@@ -317,9 +317,12 @@ mod tests {
         };
         let exclusions = Exclusions::new(vec![circle], None, None).unwrap();
         let terrain = Terrain::flat([-50.0, -50.0], [100.0, 100.0], 0.0);
-        assert_eq!(exclusions.factor(&terrain, 5.0, 0.0), 0.0);
+        assert_eq!(exclusions.factor(&terrain, 5.0, 0.0).abs().to_bits(), 0);
         assert!((exclusions.factor(&terrain, 12.0, 0.0) - 0.5).abs() < 1e-5);
-        assert_eq!(exclusions.factor(&terrain, 20.0, 0.0), 1.0);
+        assert_eq!(
+            exclusions.factor(&terrain, 20.0, 0.0).to_bits(),
+            1.0_f32.to_bits()
+        );
     }
 
     #[test]
@@ -327,13 +330,13 @@ mod tests {
         let square = Shape::Polygon {
             points: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]],
         };
-        assert_eq!(square.distance(2.0, 2.0), 0.0);
+        assert_eq!(square.distance(2.0, 2.0).abs().to_bits(), 0);
         assert!((square.distance(6.0, 2.0) - 2.0).abs() < 1e-6);
         let road = Shape::Path {
             points: vec![[0.0, 0.0], [10.0, 0.0]],
             width: 2.0,
         };
-        assert_eq!(road.distance(5.0, 0.5), 0.0);
+        assert_eq!(road.distance(5.0, 0.5).abs().to_bits(), 0);
         assert!((road.distance(5.0, 3.0) - 2.0).abs() < 1e-6);
     }
 }

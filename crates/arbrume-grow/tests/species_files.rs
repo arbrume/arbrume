@@ -133,7 +133,8 @@ fn scale_multiplies_positions_and_radii_exactly() {
         assert_eq!(unit.node_count(), doubled.node_count());
         let positions = unit.positions().iter().zip(doubled.positions());
         for (a, b) in positions {
-            assert_eq!((*a * 2.0).to_array(), b.to_array(), "{name}");
+            let bits = |p: glam::Vec3| p.to_array().map(f32::to_bits);
+            assert_eq!(bits(*a * 2.0), bits(*b), "{name}");
         }
         let radii = unit.radii().iter().zip(doubled.radii());
         for (a, b) in radii {
