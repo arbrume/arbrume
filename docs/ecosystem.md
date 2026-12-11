@@ -402,10 +402,11 @@ cell and species, and the seed kernel is summed along rows.
 
 Each response of the vigor (to the temperature and sunlight of a month, to the moisture,
 slope and wind) costs an exponential. The processor backend evaluates them eight at a time
-with the `f32x8` vectors of the `wide` crate, on stable Rust: one instruction per operation
-when the build targets AVX, two four-lane SSE2 halves in a default `x86_64` build. The
-passes keep their structure and fill the lanes with what they have at hand
-(`src/response.rs` documents it):
+with the `f32x8` vectors of the `wide` crate, on stable Rust. The instructions are chosen
+at compile time: one per operation when the build targets AVX, two four-lane halves with
+SSE2 in a default `x86_64` build, NEON on `aarch64`, `simd128` on `wasm32` built with that
+feature, and arrays of `f32` on other targets. The passes keep their structure and fill
+the lanes with what they have at hand (`src/response.rs` documents it):
 
 - the saplings (`RegenLayers`) read the climate of a cell once for all its species, and put
   the months of a season in one vector and the moisture, slope and wind with the last
@@ -415,9 +416,12 @@ passes keep their structure and fill the lanes with what they have at hand
   with one vector for their temperatures and one for their sunlight.
 
 The exponential is the Cephes `expf` polynomial written with separate multiplications and
-additions, so a lane gives the same bits whatever the target and whatever the other lanes
-hold, and the result does not depend on the thread count. It is within 2 units in the last
-place where `f32::exp` is within 1: the responses move by a few `1e-7`, and `tests/gpu.rs`
+additions. Every instruction set above rounds the other operations as IEEE 754 requires,
+and a NaN argument of the exponential is returned as NaN on all of them (a NaN term is then
+passed over by the minimum of the vigor, as before), so a lane gives the same bits whatever
+the target and whatever the other lanes hold, and the result does not depend on the thread
+count. The polynomial is within 2 units in the last place where `f32::exp` is within 1:
+the responses move by a few `1e-7`, and `tests/gpu.rs`
 still finds every pass equal to the graphics backend within its `1e-4` tolerance. A draw
 that falls within that difference of a vigor can go the other way: at 2 km the measured
 years end with 242 751 mature trees instead of 242 750; at 4 and 8 km the counts are
@@ -438,7 +442,8 @@ machine is still to be done.
 | Other passes | 6.6 | 6.3 | 28.4 | 27.8 | 102 | 102 | 1.00 |
 | Wall clock per year | 48.8 | 37.8 | 233 | 176 | 856 | 635 | 1.35 |
 
-The whole year is 1.29, 1.33 and 1.35 times faster at 2, 4 and 8 km. A build for the
+The whole year is 1.29, 1.32 and 1.35 times faster at 2, 4 and 8 km. A build for the
 processor it runs on uses all eight lanes in one instruction: with `RUSTFLAGS="-C
-target-cpu=x86-64-v3"` (AVX2) a year at 2 km takes 31.5 ms instead of 37.8 (median of 3
-runs, same conditions), the seeding 7.8 ms instead of 11.6, with the same 242 751 trees.
+target-cpu=x86-64-v3"` (AVX2) a year at 2 km takes 31.5 ms against 37.8 for the default
+build run alongside (medians of 3 runs, same conditions), and the seeding 7.8 ms against
+11.6 (11.5 in the table above, from the other runs), with the same 242 751 trees.

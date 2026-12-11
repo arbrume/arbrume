@@ -5,10 +5,12 @@
 //! every month of the season and to its moisture, slope and wind. Each response costs an
 //! exponential, and three passes of the processor backend (the saplings, the mature trees
 //! and the seeding) evaluate them for every species in every cell.
-//! [`response`] evaluates eight of them with [`wide::f32x8`]: one instruction per
-//! operation where the target has AVX, two four-lane halves with the SSE2 every `x86_64`
-//! processor has, plain `f32` elsewhere. The passes keep their structure and fill the
-//! lanes with what is at hand:
+//! [`response`] evaluates eight of them with [`wide::f32x8`], whose instructions are
+//! chosen when the crate is compiled: one instruction per operation where the target has
+//! AVX, two four-lane halves with the SSE2 every `x86_64` processor has, two NEON halves
+//! on `aarch64`, two `simd128` halves on `wasm32` built with that feature, and arrays of
+//! `f32` on other targets. The passes keep their structure and fill the lanes with what
+//! is at hand:
 //!
 //! - the saplings: the months of a season of one species in one vector, and the moisture,
 //!   slope and wind with the last month in another (`include::vigor::CellClimate`);
@@ -20,9 +22,13 @@
 //!
 //! The exponential is the polynomial of Cephes `expf` (range reduction by `ln 2` in two
 //! parts, a degree 5 polynomial, the power of two built in the exponent bits), written with
-//! separate multiplications and additions, never fused. Every other operation (`abs`,
-//! division, `sqrt`, `min`, `max`) is correctly rounded in IEEE 754, so a lane gives the
-//! same bits on every target and whatever the lanes beside it hold. [`response_function`]
+//! separate multiplications and additions, never fused. Each of these instruction sets
+//! rounds addition, subtraction, multiplication, division and `sqrt` to nearest as IEEE
+//! 754 requires, keeps subnormals, and gives the same `abs`, `min`, `max` and comparisons
+//! on numbers, so a lane gives the same bits on every target and whatever the lanes beside
+//! it hold. The targets differ in what `min` and `max` return for NaN: a NaN argument of
+//! [`exp`] is returned as NaN explicitly, like `f32::exp`, so that a NaN term (a zero
+//! range, a NaN input) is still passed over by the `f32::min` of the vigor. [`response_function`]
 //! is the same code on a single lane: whichever lane a term lands in, it gives the same
 //! value, and the result does not depend on the thread count.
 //!
@@ -78,7 +84,9 @@ pub fn exp(x: f32x8) -> f32x8 {
     let mantissa = (poly * (rest * rest) + rest) + f32x8::ONE;
     let biased = power + f32x8::splat(127.0 + 8_388_608.0);
     let scale: f32x8 = cast(cast::<f32x8, i32x8>(biased) << 23);
-    underflow.select(f32x8::ZERO, mantissa * scale)
+    let result = underflow.select(f32x8::ZERO, mantissa * scale);
+    // The clamp above turns NaN into -87 on some targets: keep NaN as `f32::exp` does.
+    x.is_nan().select(x, result)
 }
 
 /// Bell-shaped response to `val` around `c` with range `r` and floor `-a`
@@ -173,6 +181,19 @@ mod tests {
         assert_eq!((one, zero), (1.0, 1.0));
         assert!((e - std::f32::consts::E).abs() <= f32::EPSILON * 3.0);
         assert!(high.is_finite());
+    }
+
+    #[test]
+    fn nan_stays_nan() {
+        let lanes = exp(f32x8::new([f32::NAN, 0.0, -f32::NAN, 1.0, 0.0, 0.0, 0.0, 0.0]));
+        let [nan, one, neg_nan, e, ..] = lanes.to_array();
+        assert!(nan.is_nan() && neg_nan.is_nan());
+        assert_eq!(one, 1.0);
+        assert!((e - std::f32::consts::E).abs() <= f32::EPSILON * 3.0);
+        assert!(response_function(5.0, 5.0, 0.0, 0.2).is_nan());
+        assert!(response_function(f32::NAN, 5.0, 2.0, 0.2).is_nan());
+        let limit = response_function(6.0, 5.0, 2.0, 0.2);
+        assert_eq!(response_function(5.0, 5.0, 0.0, 0.2).min(limit), limit);
     }
 
     #[test]
