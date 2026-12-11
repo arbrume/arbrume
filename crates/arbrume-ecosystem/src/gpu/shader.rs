@@ -16,6 +16,7 @@
 //!    images are dropped.
 //! 7. After parsing, `barrier()` is narrowed to work group memory ([`PassShader::new`]).
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use wgpu::naga;
@@ -43,6 +44,19 @@ pub enum ImageAccess {
     /// Every image read-write.
     ReadWrite,
 }
+
+/// Every upstream compute shader the graphics backend runs.
+pub const PASSES: [&str; 9] = [
+    "compute_canopy.glsl",
+    "compute_stamp.glsl",
+    "compute_lif.glsl",
+    "compute_regenLayers.glsl",
+    "compute_individuals.glsl",
+    "compute_seeding.glsl",
+    "compute_seedsource.glsl",
+    "compute_sprob.glsl",
+    "compute_fire.glsl",
+];
 
 /// Upstream sources by path relative to `shaders/`.
 const SOURCES: &[(&str, &str)] = &[
@@ -255,6 +269,8 @@ pub struct PassShader {
     pub module: naga::Module,
     /// Images the entry point uses: `(name, binding)` in [`IMAGE_SET`].
     pub images: Vec<(String, u32)>,
+    /// How the entry point may access each of its images: `(name, access)`.
+    pub image_access: Vec<(String, naga::StorageAccess)>,
     /// Storage buffers the entry point uses: `(name of the array, binding)` in
     /// [`BUFFER_SET`].
     pub buffers: Vec<(String, u32)>,
@@ -325,6 +341,7 @@ impl PassShader {
         let mut shader = Self {
             file,
             images: Vec::new(),
+            image_access: Vec::new(),
             buffers: Vec::new(),
             uniforms: Vec::new(),
             uniform_span: 0,
@@ -345,6 +362,13 @@ impl PassShader {
             match (binding.group, ty) {
                 (IMAGE_SET, _) => {
                     let name = global.name.clone().unwrap_or_default();
+                    if let naga::TypeInner::Image {
+                        class: naga::ImageClass::Storage { access, .. },
+                        ..
+                    } = ty
+                    {
+                        self.image_access.push((name.clone(), *access));
+                    }
                     self.images.push((name, binding.binding));
                 }
                 (BUFFER_SET, naga::TypeInner::Struct { members, .. }) => {
@@ -372,22 +396,32 @@ impl PassShader {
     }
 }
 
+/// The accesses the passes of [`PASSES`] bind each image with (with `access` applied),
+/// one entry per distinct access.
+///
+/// # Errors
+/// [`EcosystemError::Gpu`] when a pass does not parse or validate.
+pub fn image_accesses(
+    nb_species: usize,
+    access: ImageAccess,
+) -> Result<HashMap<String, Vec<naga::StorageAccess>>, EcosystemError> {
+    let mut accesses: HashMap<String, Vec<naga::StorageAccess>> = HashMap::new();
+    for file in PASSES {
+        for (name, used) in PassShader::new(file, nb_species, access)?.image_access {
+            let list = accesses.entry(name).or_default();
+            if !list.contains(&used) {
+                list.push(used);
+            }
+        }
+    }
+    Ok(accesses)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Every upstream compute shader this crate runs.
-    const FILES: [&str; 9] = [
-        "compute_canopy.glsl",
-        "compute_stamp.glsl",
-        "compute_lif.glsl",
-        "compute_regenLayers.glsl",
-        "compute_individuals.glsl",
-        "compute_seeding.glsl",
-        "compute_seedsource.glsl",
-        "compute_sprob.glsl",
-        "compute_fire.glsl",
-    ];
+    const FILES: [&str; 9] = PASSES;
 
     #[test]
     fn every_pass_parses_and_validates() {
@@ -446,5 +480,20 @@ mod tests {
         for file in FILES {
             PassShader::new(file, 3, ImageAccess::ReadWrite).unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    #[test]
+    fn image_accesses_join_the_passes() {
+        use naga::StorageAccess as A;
+        let rw = A::LOAD | A::STORE;
+        let declared = image_accesses(3, ImageAccess::Declared).unwrap();
+        assert_eq!(declared["species"], [rw]);
+        assert!(declared["age"].contains(&rw));
+        assert_eq!(declared["ressources"], [A::LOAD]);
+        let mut seed_count = declared["seedCount"].clone();
+        seed_count.sort_by_key(A::bits);
+        assert_eq!(seed_count, [A::LOAD, A::STORE]);
+        let all = image_accesses(3, ImageAccess::ReadWrite).unwrap();
+        assert!(all.values().all(|a| *a == [rw]), "{all:?}");
     }
 }

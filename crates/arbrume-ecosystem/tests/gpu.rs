@@ -2,7 +2,7 @@
 //!
 //! Without a graphics card that can run the passes (a build server), every test here
 //! returns early: it prints why and passes. `WGPU_BACKEND` picks the graphics interface
-//! (`vulkan`, `dx12`, `metal`, `gl`); when it is set, a missing card fails the tests
+//! (`vulkan`, `dx12`, `metal`); when it is set, a missing card fails the tests
 //! instead, so a run that names a backend tests that backend:
 //!
 //! ```text

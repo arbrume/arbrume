@@ -322,10 +322,12 @@ The graphics backend parses the upstream GLSL with the front end of naga after a
 mechanical edits (include expansion, a uniform block for the loose uniforms, binding
 sets; `UPSTREAM.md` lists them) and keeps the upstream work group sizes and dispatch
 shapes. The state stays on the card from year to year: nothing is read back until the
-trees or the timings are asked for. It needs a card and driver that expose `R8UI`,
-`R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu), and on
-Direct3D 12 that can also read and write them; without one, `--backend auto` uses the
-processor.
+trees or the timings are asked for. It needs a card and driver (Vulkan, Direct3D 12 or
+Metal through wgpu) that bind `R8UI`, `R16F`, `R32F` and `RG32F` storage images with the
+access each pass declares: `species` (`R8UI`) and `age`, `carbonPool` and `regenLayers`
+(`R32F`) read-write, the others read-only or write-only, and on Direct3D 12 all of them
+read-write. A Metal card of read-write tier 1 cannot write and read `R8UI`. Without
+such a card, `--backend auto` uses the processor.
 
 The processor backend computes the same quantities in `f32`, in parallel over rows, and is
 organised for a processor where that pays (`UPSTREAM.md` lists how each module differs
@@ -343,7 +345,10 @@ wgpu looks for a card on Vulkan, Direct3D 12 and Metal. The environment variable
 command line, the examples and the tests alike; in code, set `GpuOptions::backends`. On
 Direct3D 12, wgpu compiles the shaders with DXC when it finds `dxcompiler.dll` on the
 `PATH` (the Windows SDK ships one in `bin\<version>\x64`), and with the older FXC
-otherwise; `WGPU_DX12_COMPILER=fxc` or `dxc` forces one. OpenGL is not built in.
+otherwise; `WGPU_DX12_COMPILER=fxc` or `dxc` forces one. OpenGL is not built in. A
+`WGPU_BACKEND` that names none of `vulkan`, `dx12` and `metal` (a typing error, or `gl`)
+is an error, also with `--backend auto`, rather than a reason to fall back to the
+processor.
 
 To test one interface, name it: with `WGPU_BACKEND` set, a missing card fails the tests
 instead of skipping them.
