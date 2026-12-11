@@ -8,6 +8,7 @@ import csv
 import json
 import os
 import subprocess
+import threading
 from pathlib import Path
 
 import arbrume
@@ -108,6 +109,27 @@ def test_steps_and_threads_do_not_change_the_result() -> None:
     for name in ("species", "positions", "heights", "carbon"):
         assert getattr(a, name).tobytes() == getattr(b, name).tobytes()
     assert whole.maps().regeneration.tobytes() == steps.maps().regeneration.tobytes()
+
+
+def test_threads_read_while_another_simulates() -> None:
+    eco = arbrume.Ecosystem("example", SIDE, backend="cpu", threads=2)
+    done = threading.Event()
+    years = []
+
+    def read() -> None:
+        while not done.is_set():
+            years.append(eco.year)
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    worker = threading.Thread(target=eco.simulate, args=(YEARS,), daemon=True)
+    worker.start()
+    worker.join(timeout=120)
+    done.set()
+    reader.join(timeout=120)
+    assert not worker.is_alive() and not reader.is_alive()
+    assert eco.year == YEARS
+    assert years and set(years) <= {0, YEARS}
 
 
 def test_json_text_and_models() -> None:

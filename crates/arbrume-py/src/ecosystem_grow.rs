@@ -89,15 +89,19 @@ pub fn grow<'py>(
     kwargs: Option<&Bound<'py, PyDict>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let options = options(kwargs)?;
-    let (grouped, report) = ecosystem
+    let (trees, state) = ecosystem
         .with_sim(py, |sim| {
             let trees = sim.trees(&ecosystem.preset)?;
-            let state = sim.state()?;
+            Ok((trees, sim.state()?.clone()))
+        })
+        .map_err(ecosystem_error)?;
+    let (grouped, report) = ecosystem
+        .in_pool(py, || {
             grow_forest(
                 &trees,
                 &ecosystem.preset,
                 &ecosystem.terrain,
-                state,
+                &state,
                 &ecosystem.base,
                 &options,
             )
@@ -105,7 +109,10 @@ pub fn grow<'py>(
         .map_err(ecosystem_error)?;
     if let Some(dir) = out {
         let export = ExportOptions::default();
-        py.detach(|| write_forest(&grouped.forest, &OutputConfig::default(), &export, &dir))
+        ecosystem
+            .in_pool(py, || {
+                write_forest(&grouped.forest, &OutputConfig::default(), &export, &dir)
+            })
             .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
     }
     let raw = crate::forest::result(py, &grouped.forest)?;

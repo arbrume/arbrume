@@ -10,7 +10,11 @@
 //! the command line.
 //!
 //! The simulation sits behind a mutex that is only taken with the GIL released, so a
-//! Python thread waiting for it never holds the GIL that the running call needs back.
+//! Python thread waiting for it never holds the GIL that the running call needs back. The
+//! mutex is taken before entering the thread pool and only the work runs in the pool: a
+//! pool worker that waits in `install` may run another queued job, and a job that took
+//! the mutex there would wait on the mutex its own worker already holds. `grow` copies
+//! the trees and the grids under the mutex and grows them after releasing it.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -202,14 +206,20 @@ impl Ecosystem {
         work: impl FnOnce(&mut Sim) -> T + Send,
     ) -> T {
         py.detach(|| {
-            let run = || {
-                let mut sim = self.sim.lock().unwrap_or_else(PoisonError::into_inner);
-                work(&mut sim)
-            };
+            let mut guard = self.sim.lock().unwrap_or_else(PoisonError::into_inner);
+            let sim: &mut Sim = &mut guard;
             match &self.pool {
-                Some(pool) => pool.install(run),
-                None => run(),
+                Some(pool) => pool.install(|| work(sim)),
+                None => work(sim),
             }
+        })
+    }
+
+    /// Runs `work` without the GIL on the pool of the ecosystem, without the simulation.
+    pub(crate) fn in_pool<T: Send>(&self, py: Python<'_>, work: impl FnOnce() -> T + Send) -> T {
+        py.detach(|| match &self.pool {
+            Some(pool) => pool.install(work),
+            None => work(),
         })
     }
 
@@ -374,8 +384,12 @@ impl Ecosystem {
     /// spread over `variants` variants per species.
     #[pyo3(signature = (out, *, min_height=0.0, variants=1))]
     fn write(&self, py: Python<'_>, out: PathBuf, min_height: f64, variants: u16) -> PyResult<()> {
-        let list = self.tree_list(py)?;
-        let years = usize::try_from(self.year(py)).unwrap_or(0);
+        let (list, year) = self
+            .with_sim(py, |sim| {
+                sim.trees(&self.preset).map(|list| (list, sim.year()))
+            })
+            .map_err(ecosystem_error)?;
+        let years = usize::try_from(year).unwrap_or(0);
         let options = StandOptions {
             min_height,
             variants: variants.max(1),

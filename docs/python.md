@@ -202,7 +202,7 @@ forest = eco.grow("out/ecosystem", variants=2)  # an arbrume.Forest; forest file
 **Loading.** `Ecosystem(species, terrain, *, latitude=45.0, lips=None, models=None,
 backend="auto", threads=None)`:
 
-- `species`: `"example"` (the three species of `data/example_species.json`, built in),
+- `species`: `"example"` (the three species of `crates/arbrume-ecosystem/data/example_species.json`, built in),
   the JSON text of a preset, or the path of a preset file ([Species](ecosystem.md#species)).
   Model files of a preset file are relative to its directory.
 - `terrain`: a number, the side in meters of a square of procedural hills (those of

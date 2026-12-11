@@ -298,7 +298,7 @@ the trees on the terrain):
 ```python
 import arbrume
 
-eco = arbrume.Ecosystem("data/example_species.json", 1000.0, backend="cpu")  # --hills 1000
+eco = arbrume.Ecosystem("example", 1000.0, backend="cpu")  # the example preset, --hills 1000
 eco.simulate(200)  # --years 200; may be called in steps
 trees = eco.trees()  # positions, heights, species, ... as NumPy arrays
 maps = eco.maps()  # species, height, light, canopy, regeneration, ... grids
