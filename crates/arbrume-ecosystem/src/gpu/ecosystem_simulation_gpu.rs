@@ -21,6 +21,7 @@ use crate::error::EcosystemError;
 use crate::gpu::gpu_shader::{GpuShader, Resources, Uniform};
 use crate::gpu::gpu_texture::GpuTexture;
 use crate::gpu::gpu_timer::GpuTimer;
+use crate::gpu::shader::ImageAccess;
 
 /// How the graphics backend picks and uses a device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,12 +120,40 @@ fn texture_table(b: &Buffers) -> [(&'static str, wgpu::TextureFormat, [u32; 3], 
     ]
 }
 
+/// How the passes declare their images on `backend`: read-write on Direct3D 12, for the
+/// barriers between passes (see [`ImageAccess`]).
+fn image_access(backend: wgpu::Backend) -> ImageAccess {
+    if backend == wgpu::Backend::Dx12 {
+        ImageAccess::ReadWrite
+    } else {
+        ImageAccess::Declared
+    }
+}
+
+/// Whether `adapter` can bind every texture of the simulation with the image access of
+/// its backend.
+fn has_image_access(adapter: &wgpu::Adapter) -> bool {
+    use wgpu::TextureFormat::{R8Uint, R16Float, R32Float, Rg32Float};
+    let needed = match image_access(adapter.get_info().backend) {
+        ImageAccess::ReadWrite => wgpu::TextureFormatFeatureFlags::STORAGE_READ_WRITE,
+        ImageAccess::Declared => wgpu::TextureFormatFeatureFlags::empty(),
+    };
+    [R8Uint, R16Float, R32Float, Rg32Float]
+        .into_iter()
+        .all(|format| {
+            adapter
+                .get_texture_format_features(format)
+                .flags
+                .contains(needed)
+        })
+}
+
 /// A device of the first card of `options.backends` that can run the passes.
 fn request_device(
     options: &GpuOptions,
 ) -> Result<(wgpu::Device, wgpu::Queue, wgpu::AdapterInfo), EcosystemError> {
     let fail = |e: &dyn std::fmt::Display| EcosystemError::NoGpu(e.to_string());
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
     descriptor.backends = options.backends;
     let instance = wgpu::Instance::new(descriptor);
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -133,7 +162,7 @@ fn request_device(
     }))
     .map_err(|e| fail(&e))?;
     let formats = wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES;
-    if !adapter.features().contains(formats) {
+    if !adapter.features().contains(formats) || !has_image_access(&adapter) {
         return Err(fail(
             &"the card cannot use the storage formats of the simulation",
         ));
@@ -187,6 +216,7 @@ impl GpuBackend {
             textures: &textures,
             buffers: &gpu_buffers,
             runtime_checks: options.runtime_checks,
+            access: image_access(adapter_info.backend),
         };
         let nb = buffers.nb_species;
         let compile = |file, slots| GpuShader::new(&device, file, nb, &resources, slots);

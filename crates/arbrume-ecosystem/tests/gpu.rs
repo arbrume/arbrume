@@ -1,7 +1,13 @@
 //! The graphics backend against the processor backend, pass by pass and over years.
 //!
 //! Without a graphics card that can run the passes (a build server), every test here
-//! returns early: it prints why and passes.
+//! returns early: it prints why and passes. `WGPU_BACKEND` picks the graphics interface
+//! (`vulkan`, `dx12`, `metal`, `gl`); when it is set, a missing card fails the tests
+//! instead, so a run that names a backend tests that backend:
+//!
+//! ```text
+//! WGPU_BACKEND=dx12 cargo test --release -p arbrume-ecosystem --test gpu -- --nocapture
+//! ```
 //!
 //! The two backends compute the same expressions in the same order, but their `exp`, `pow`
 //! and trigonometry round differently, and a random draw that falls within that rounding of
@@ -24,15 +30,20 @@ const TOLERANCE: f32 = 1e-4;
 /// Share of the texels of a grid that may differ after one pass.
 const STRAY: f64 = 1e-3;
 
-/// A graphics backend on `buffers`, or `None` without a suitable card.
+/// A graphics backend on `buffers`, or `None` without a suitable card when
+/// `WGPU_BACKEND` is unset.
 fn gpu(buffers: Buffers, timings: bool) -> Option<GpuBackend> {
     let options = GpuOptions {
         timings,
         ..GpuOptions::default()
     };
+    let named = std::env::var("WGPU_BACKEND").ok();
     match GpuBackend::new(buffers, &options) {
-        Ok(backend) => Some(backend),
-        Err(EcosystemError::NoGpu(reason)) => {
+        Ok(backend) => {
+            println!("on {}", backend.adapter());
+            Some(backend)
+        }
+        Err(EcosystemError::NoGpu(reason)) if named.is_none() => {
             println!("skipped: {reason}");
             None
         }
@@ -135,7 +146,6 @@ fn every_pass_matches_the_processor() {
     let Some(mut on_gpu) = gpu(start.clone(), false) else {
         return;
     };
-    println!("{}", on_gpu.adapter());
     let mut on_cpu = CpuBackend::new(start.clone());
     let st = settings();
     let passes: [(&str, Step); 6] = [
