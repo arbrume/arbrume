@@ -170,23 +170,57 @@ passes with probability equal to its coverage, whatever its colour, so the alpha
 colour of the frame is kept. Scaling the alpha before a threshold instead keeps the most
 covered texels, the solid limbs of a conifer rather than its sparse needles: pine and fir
 impostors came out browner than the plant. Van Antwerpen et al. (2026) dither the opacity
-of far foliage for the same reason. A renderer should build the mipmaps of the atlas the
-same way, averaging and dithering each level (`lods.js` does), rather than scaling its
-alpha (Castaño 2010), which brings the bias back.
+of far foliage for the same reason. The mipmaps of the atlas must be built the same way,
+averaging and dithering each level, rather than scaling its alpha (Castaño 2010), which
+brings the bias back; the forest files carry them ready-made ([Mipmaps](#mipmaps)).
 
-Measured against level 0 rendered at four times the resolution without mipmaps, the
-impostors of the Pyrenees pine, fir, beech and oak cover 0.79 to 1.21 times its pixels
-from 50 to 400 m, and their unlit colour is within 2 of 255 of it per channel at 50 m,
-where the reference resolves the branches. The price is grain: in a still frame the edge
-of a crown is a dither of isolated texels. Dithering stays the default on purpose: an
-engine with temporal antialiasing averages the grain away over a few frames, and colour
-and coverage stay exact; only a viewer without it, like ours, shows the grain.
+Measured with `tools/ecosystem_viewer/probe.html` against level 0 rendered at four times
+the resolution without mipmaps, on the pine, fir, beech and oak variants of the 2 km
+Pyrenees scene ([Ecosystems](ecosystem.md)), the impostors cover 0.85 to 1.28 times its
+pixels from 50 to 400 m, and their unlit colour is within 2 of 255 of it per channel at
+50 m, where the reference resolves the branches, and within 5 at 400 m. The price is
+grain: in a still frame the edge of a crown is a dither of isolated texels. Dithering
+stays the default on purpose: temporal antialiasing averages the grain away over a few
+frames, and colour and coverage stay exact. The viewer has it
+([Ecosystems](ecosystem.md#viewing-the-output)): the shader moves its dither on every
+sample, so that the mean of 32 still frames is the coverage.
 
 Without a shader the level still draws: the quad is a vertical plane facing +Z whose UVs
 are the +Z frame, a single billboard. `max_screen_height` is the plant height times
 `frame_size / (2 radius)`, the frame magnification limit. The `extras` of the level carry
 `lod_kind: "impostor"` and `impostor: {layout: "hemi-octahedral", frames, frame_size,
 center, radius}`.
+
+### Mipmaps
+
+A renderer that builds the mipmaps of an alpha-tested texture by plain averaging thins
+far crowns out: the alpha of small leaves falls under the cutoff (broadleaf crowns kept
+40 % of their pixels at 150 m). The variant files of `arbrume forest` and `arbrume
+ecosystem --grow` carry the whole mip chain of each alpha-masked base colour texture, built
+at export by `arbrume_texture::mips` (`GlbLevel::base_color_mips` in `arbrume-export`):
+
+- the leaf cards of the mesh levels and the planes of billboards keep their coverage
+  (`MipAlpha::Coverage`, Castaño 2010): the alpha of each level is scaled so that the share
+  of texels passing the cutoff stays that of level 0, each level averaging the scaled
+  level above as NVTT does;
+- the impostor atlas is dithered per level (`MipAlpha::Dither`): a texel is opaque where
+  the mean coverage of its block in level 0 exceeds interleaved gradient noise, so every
+  level keeps the coverage and the alpha-weighted colour; levels halve aligned blocks and
+  bleeding stays inside each frame, so frames stay apart down to one texel per frame;
+- colour is averaged in linear light weighted by alpha, and each empty texel takes the
+  mean colour of its filled neighbours, four times outwards, so bilinear filtering does
+  not pull dark colour into the edges.
+
+The texture must be square with a power-of-two side, and the frame of an impostor atlas
+a power of two, so that each level halves whole blocks; the export fails otherwise.
+The chain is a KTX 2.0 file (`VK_FORMAT_R8G8B8A8_SRGB`, every level down to one texel,
+each compressed with Zstandard, supercompression scheme 2) stored in a buffer view of
+the binary chunk; the material `extras` point to it as
+`base_color_mips: {bufferView, mimeType: "image/ktx2"}`. glTF readers ignore it and keep the PNG; three.js loads it with `KTX2Loader` (`lods.js` does), which
+decodes the Zstandard levels. On the 2 km scene of [Ecosystems](ecosystem.md) the 124
+variant files grow from 961 MB to 1.05 GB (1.55 GB with uncompressed levels), and writing
+them takes 1.8 to 1.9 s, in parallel, against 0.7 s one after the other without the
+chains.
 
 ### `ImpostorOptions`
 
@@ -288,11 +322,13 @@ thread and a batch runs plants in parallel.
   it moves them by up to `reach_factor` tolerances.
 - Billboard clouds miss the bin refinement of Décoret et al., so planes are those of the
   bin centres; sparse crowns and planes seen edge on are their weak cases.
-- The atlases are not mipmapped. Alpha-tested leaves and planes lose coverage with
-  ordinary mipmaps (broadleaf crowns kept 40 % of their pixels at 150 m); renderers should
-  build coverage-preserving mipmaps (Castaño 2010), as `tools/ecosystem_viewer/lods.js`
-  does, or use the "preserve coverage" option of their texture import.
-- Dithered coverage makes impostor silhouettes grainy in still frames.
+- Only the forest variant files carry baked mipmaps ([Mipmaps](#mipmaps)); for the files
+  of `arbrume gen`, renderers should build coverage-preserving mipmaps (Castaño 2010),
+  as `tools/ecosystem_viewer/lods.js` does when a file has none, or use the "preserve
+  coverage" option of their texture import. Coverage scaling cannot match the share of
+  level 0 once a texel is larger than a leaf: all texels then pass or fail together.
+- Dithered coverage makes impostor silhouettes grainy in still frames without temporal
+  antialiasing.
 - At 400 m conifer impostors stay a few levels redder than the reference, which then
   misses the thinnest branches itself.
 - Impostors cover the upper hemisphere only; views from below use the horizontal frames.

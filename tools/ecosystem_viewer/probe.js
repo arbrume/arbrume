@@ -5,18 +5,19 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { LIGHTS, drawable, variantLods } from './lods.js';
+import { LIGHTS, drawable, mipLoader, variantLods } from './lods.js';
 
 const FRAME = 1000;
 const REFERENCE = 4;
 const FOV = 50;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('view'), antialias: true });
 const loader = new GLTFLoader();
+const ktx2 = mipLoader(renderer);
 const cache = new Map();
 
 async function lodsOf(file) {
   if (!cache.has(file)) {
-    cache.set(file, variantLods(loader, `/data/${file}`).then((lods) => {
+    cache.set(file, variantLods(loader, `/data/${file}`, ktx2).then((lods) => {
       return lods.map((lod) => ({ ...lod, parts: drawable(lod) }));
     }));
   }

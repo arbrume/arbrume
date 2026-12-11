@@ -66,10 +66,18 @@ pub struct TextureImages {
 /// CMYK JPEG, or a size outside [`check_texture_size`] (checked before decoding the
 /// pixels).
 pub fn decode_image(bytes: &[u8]) -> Result<Image, String> {
+    decode_checked(bytes, check_texture_size)
+}
+
+/// A check of the width and height of an image, made before its pixels are decoded.
+pub(crate) type SizeCheck = fn(u32, u32) -> Result<(), String>;
+
+/// Decodes a PNG or JPEG file into RGBA once `check` accepts its size.
+pub(crate) fn decode_checked(bytes: &[u8], check: SizeCheck) -> Result<Image, String> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        decode_png(bytes)
+        decode_png(bytes, check)
     } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        decode_jpeg(bytes)
+        decode_jpeg(bytes, check)
     } else {
         Err("not a PNG or JPEG image".to_owned())
     }
@@ -93,12 +101,12 @@ pub fn check_texture_size(width: u32, height: u32) -> Result<(), String> {
 }
 
 /// Decodes a PNG into RGBA.
-fn decode_png(bytes: &[u8]) -> Result<Image, String> {
+fn decode_png(bytes: &[u8], check: SizeCheck) -> Result<Image, String> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().map_err(|e| format!("PNG: {e}"))?;
     let (width, height) = (reader.info().width, reader.info().height);
-    check_texture_size(width, height)?;
+    check(width, height)?;
     let size = reader
         .output_buffer_size()
         .ok_or("PNG: the image is too large")?;
@@ -118,12 +126,12 @@ fn decode_png(bytes: &[u8]) -> Result<Image, String> {
 }
 
 /// Decodes a JPEG into RGBA.
-fn decode_jpeg(bytes: &[u8]) -> Result<Image, String> {
+fn decode_jpeg(bytes: &[u8], check: SizeCheck) -> Result<Image, String> {
     let mut decoder = jpeg_decoder::Decoder::new(bytes);
     decoder.read_info().map_err(|e| format!("JPEG: {e}"))?;
     let info = decoder.info().ok_or("JPEG: no image header")?;
     let (width, height) = (u32::from(info.width), u32::from(info.height));
-    check_texture_size(width, height)?;
+    check(width, height)?;
     let channels = match info.pixel_format {
         jpeg_decoder::PixelFormat::L8 => 1,
         jpeg_decoder::PixelFormat::RGB24 => 3,
@@ -181,7 +189,7 @@ pub fn read_images(species: &Species) -> Result<TextureImages, TextureError> {
 }
 
 /// 8-bit sRGB code to linear value.
-fn srgb_to_linear(code: u8) -> f32 {
+pub(crate) fn srgb_to_linear(code: u8) -> f32 {
     static TABLE: OnceLock<[f32; 256]> = OnceLock::new();
     let table = TABLE.get_or_init(|| {
         std::array::from_fn(|code| {

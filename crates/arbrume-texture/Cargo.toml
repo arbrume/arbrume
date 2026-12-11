@@ -16,6 +16,7 @@ glam = "0.34.3"
 jpeg-decoder = { version = "0.3.2", default-features = false }
 png = "0.18.1"
 rayon = "1.10"
+ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
 thiserror = "2.0.21"
 
 [dev-dependencies]

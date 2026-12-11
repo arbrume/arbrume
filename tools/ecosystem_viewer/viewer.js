@@ -6,12 +6,14 @@
  * Query: ?x=&z=&size= (meters from the terrain origin) is the region the camera looks at,
  * with a 1.8 m figure and a 10 m pole at the middle of its near edge;
  * &view=overview|edge|ground picks the camera; &radius= is the distance in meters within
- * which tiles are loaded (500 by default), tiles past 1.2 times it are dropped.
+ * which tiles are loaded (500 by default), tiles past 1.2 times it are dropped; &taa=0
+ * turns the temporal antialiasing off.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { LIGHTS, drawable, variantLods } from './lods.js';
+import { DITHER_FRAME, LIGHTS, drawable, mipLoader, variantLods } from './lods.js';
+import { Accumulator } from './taa.js';
 
 const HYSTERESIS = 1.15;
 const UNLOAD = 1.2;
@@ -155,10 +157,11 @@ function references(data, base, spot) {
  * of tiles changes.
  */
 class Variants {
-  constructor(scene, index) {
+  constructor(scene, index, renderer) {
     this.scene = scene;
     this.index = index;
     this.loader = new GLTFLoader();
+    this.ktx2 = mipLoader(renderer);
     this.sets = new Map();
   }
 
@@ -168,7 +171,7 @@ class Variants {
       const set = { id, meshes: null, far: null, farKey: '', failed: false, capacity: 0, farCapacity: 0 };
       this.sets.set(id, set);
       const file = this.index.variants[id].file;
-      const loading = file ? variantLods(this.loader, `/data/${file}`) : Promise.reject(new Error('no variant file'));
+      const loading = file ? variantLods(this.loader, `/data/${file}`, this.ktx2) : Promise.reject(new Error('no variant file'));
       loading.then((lods) => {
         set.lods = lods.map((lod) => drawable(lod));
         set.limits = lods.map((lod) => lod.extras.max_screen_height ?? Infinity);
@@ -477,12 +480,16 @@ function setup(data) {
   const far = 3 * Math.max(...data.terrain.size);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, far);
   const controls = new OrbitControls(camera, renderer.domElement);
+  const onSample = (index) => { DITHER_FRAME.value = index % 64; };
+  const taa = params.get('taa') === '0' ? null : new Accumulator(renderer, { onSample });
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    taa?.setSize(size.x, size.y);
   });
-  return { renderer, scene, camera, controls };
+  return { renderer, scene, camera, controls, taa };
 }
 
 function report(state) {
@@ -503,21 +510,52 @@ function report(state) {
     + `<b>Red figure</b> 1.8 m · <b>pole</b> 10 m, 1 m bands`;
 }
 
+/**
+ * Milliseconds per frame over `frames` frames, each waited for with a one-pixel read:
+ * `plain` renders the scene to the canvas, `accumulating` is a frame of the temporal
+ * antialiasing before it converges (a render, a blend and a copy), `converged` one after
+ * it (a copy).
+ */
+function benchmark({ renderer, scene, camera, taa }, frames = 100) {
+  const gl = renderer.getContext();
+  const pixel = new Uint8Array(4);
+  const time = (draw) => {
+    draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const start = performance.now();
+    for (let i = 0; i < frames; i++) {
+      draw();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    }
+    return (performance.now() - start) / frames;
+  };
+  const result = { plain: time(() => renderer.render(scene, camera)) };
+  if (taa) {
+    result.accumulating = time(() => { taa.count = Math.min(taa.count, 1); taa.render(scene, camera); });
+    result.converged = time(() => { taa.count = taa.samples; taa.render(scene, camera); });
+    taa.reset();
+  }
+  return result;
+}
+
 async function main() {
   const data = await load();
   const base = Math.min(...data.heights);
   const terrainOrigin = data.terrain.origin;
   const frame = { origin: [terrainOrigin[0] + data.x, terrainOrigin[1] + data.z], base, terrainOrigin };
-  const { renderer, scene, camera, controls } = setup(data);
+  const { renderer, scene, camera, controls, taa } = setup(data);
   const map = gridTexture();
   scene.add(await coarseTerrain(data, frame, map));
   const refs = references(data, base, { x: data.size / 2, z: data.size - 1 });
   scene.add(refs.group);
-  const variants = new Variants(scene, data.index);
+  const variants = new Variants(scene, data.index, renderer);
   const tiles = new Tiles(scene, data.index, frame, new THREE.MeshLambertMaterial({ map }));
   place(camera, controls, params.get('view') ?? 'overview', data, refs);
   const state = { data, tiles, camera, counts: [0, 0, 0] };
-  const relod = () => { state.counts = assignLods(variants, tiles, camera); };
+  const relod = () => {
+    state.counts = assignLods(variants, tiles, camera);
+    taa?.reset();
+  };
   let moved = true;
   let updates = 0;
   controls.addEventListener('change', () => { moved = true; });
@@ -534,13 +572,14 @@ async function main() {
   addEventListener('keydown', (e) => {
     const views = { 1: 'overview', 2: 'edge', 3: 'ground' };
     if (views[e.key]) place(camera, controls, views[e.key], data, refs);
-    if (e.key === 'l' || e.key === 'L') { colored = !colored; variants.sets.forEach((s) => s.meshes && colorSet(s, colored)); }
+    if (e.key === 'l' || e.key === 'L') { colored = !colored; variants.sets.forEach((s) => s.meshes && colorSet(s, colored)); taa?.reset(); }
     if (e.key === '[' || e.key === ']') { lodScale *= e.key === ']' ? 1.25 : 0.8; relod(); }
   });
   const bar = document.getElementById('bar');
   renderer.setAnimationLoop(() => {
     controls.update();
-    renderer.render(scene, camera);
+    if (taa) taa.render(scene, camera);
+    else renderer.render(scene, camera);
     report(state);
     const distance = camera.position.distanceTo(controls.target);
     const pixelsPerMeter = innerHeight / (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -550,9 +589,11 @@ async function main() {
   });
   const idle = () => updates > 1 && tiles.pending === 0 && [...tiles.loaded.values()].every((e) => e.groups) && variants.settled() && !tiles.changed && !variants.fresh;
   window.viewer = {
-    scene, renderer, camera, controls, tiles, variants, relod, idle,
+    scene, renderer, camera, controls, tiles, variants, relod, idle, taa,
+    converged: () => !taa || taa.converged,
+    benchmark: (frames) => benchmark({ renderer, scene, camera, taa }, frames),
     place: (view) => { place(camera, controls, view, data, refs); moved = true; },
-    colorLods: (on) => { colored = on; variants.sets.forEach((s) => s.meshes && colorSet(s, on)); },
+    colorLods: (on) => { colored = on; variants.sets.forEach((s) => s.meshes && colorSet(s, on)); taa?.reset(); },
   };
   window.viewerReady = true;
 }

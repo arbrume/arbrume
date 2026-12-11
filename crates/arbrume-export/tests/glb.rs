@@ -395,3 +395,62 @@ fn external_images_are_referenced_by_their_file_name() {
     let embedded = parse(&encode("embedded", &mesh));
     assert!(bytes.len() < embedded.blob.as_ref().unwrap().len() + 4096);
 }
+
+/// The buffer view in the `base_color_mips` extras of each material, if any.
+fn mip_views(gltf: &gltf::Gltf) -> Vec<Option<u64>> {
+    gltf.materials()
+        .map(|m| {
+            m.extras().as_ref().map(|raw| {
+                let extras: serde_json::Value = serde_json::from_str(raw.get()).unwrap();
+                assert_eq!(extras["base_color_mips"]["mimeType"], "image/ktx2");
+                extras["base_color_mips"]["bufferView"].as_u64().unwrap()
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn masked_textures_carry_their_mip_chain_once_per_mode() {
+    use arbrume_export::{ExportOptions, GlbLevel, MipAlpha, write_glb_levels};
+    let mesh = common::sample_mesh();
+    let level = |mips| GlbLevel {
+        mesh: &mesh,
+        extras: None,
+        extra: &[],
+        leaves: None,
+        base_color_mips: mips,
+    };
+    let levels = [
+        level(Some(MipAlpha::Coverage)),
+        level(Some(MipAlpha::Coverage)),
+        level(Some(MipAlpha::Dither { tile: 2 })),
+        level(None),
+    ];
+    let mut bytes = Vec::new();
+    let export = ExportOptions::default();
+    write_glb_levels(&levels, &GlbOptions::default(), &export, &mut bytes).unwrap();
+    check_framing(&bytes);
+    let gltf = parse(&bytes);
+    let blob = gltf.blob.as_ref().expect("binary chunk");
+    let views = mip_views(&gltf);
+    let names: Vec<_> = gltf
+        .materials()
+        .map(|m| m.name().unwrap().to_owned())
+        .collect();
+    assert_eq!(names, ["bark", "leaf"].repeat(4));
+    assert_eq!(
+        views.iter().step_by(2).flatten().count(),
+        0,
+        "bark is opaque"
+    );
+    let (coverage, dither) = (views[1].unwrap(), views[5].unwrap());
+    assert_eq!(views[3], Some(coverage));
+    assert_ne!(coverage, dither);
+    assert_eq!(views[7], None);
+    for index in [coverage, dither] {
+        let view = gltf.views().nth(index as usize).unwrap();
+        let file = &blob[view.offset()..view.offset() + view.length()];
+        assert_eq!(&file[..12], b"\xABKTX 20\xBB\r\n\x1A\n");
+        assert_eq!(word(file, 40), 2, "2 by 2 texels and 1 by 1");
+    }
+}
