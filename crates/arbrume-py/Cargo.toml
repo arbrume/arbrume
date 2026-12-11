@@ -21,6 +21,7 @@ doctest = false
 
 [dependencies]
 arbrume-core.workspace = true
+arbrume-ecosystem.workspace = true
 arbrume-export.workspace = true
 arbrume-fit.workspace = true
 arbrume-forest.workspace = true
