@@ -17,13 +17,14 @@
 //! * `<name>.json`: the manifest (species, rules, variants and their files and levels,
 //!   tables, counts and timings).
 
+use rayon::prelude::*;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use arbrume_export::{
     ExportOptions, ForestGroup, ForestMesh, GlbLevel, GlbOptions, GlbPlant, InstanceTransform,
-    write_glb_forest, write_glb_levels, write_glb_stand,
+    MipAlpha, write_glb_forest, write_glb_levels, write_glb_stand,
 };
 use arbrume_gen::{GENERATOR, ImpostorLayout, LodKind, LodMesh};
 use serde_json::{Value, json};
@@ -77,6 +78,18 @@ pub fn impostor_extras(layout: &ImpostorLayout) -> Value {
     })
 }
 
+/// How the mip chains of the alpha-masked textures of `level` are made: dithered
+/// within each frame for an impostor, coverage-preserving for the leaf cards of a mesh
+/// level and the planes of a billboard.
+fn mip_alpha(level: &LodMesh) -> MipAlpha {
+    match &level.impostor {
+        Some(layout) => MipAlpha::Dither {
+            tile: layout.frame_size,
+        },
+        None => MipAlpha::Coverage,
+    }
+}
+
 /// File stem of variant `k` of species `name`.
 fn variant_stem(name: &str, k: usize) -> String {
     let clean: String = name
@@ -105,10 +118,15 @@ pub fn write_forest(
     std::fs::create_dir_all(out_dir)?;
     let mut written = Vec::new();
     if output.variants {
-        for (s, species) in forest.library.iter().enumerate() {
-            for k in 0..species.variants.len() {
-                record(&mut written, write_variant(forest, s, k, export, out_dir)?)?;
-            }
+        let variants: Vec<(usize, usize)> = (forest.library.iter().enumerate())
+            .flat_map(|(s, species)| (0..species.variants.len()).map(move |k| (s, k)))
+            .collect();
+        let paths: Vec<Result<PathBuf, ForestError>> = variants
+            .par_iter()
+            .map(|&(s, k)| write_variant(forest, s, k, export, out_dir))
+            .collect();
+        for path in paths {
+            record(&mut written, path?)?;
         }
     }
     if output.instanced && !forest.library.is_empty() {
@@ -321,6 +339,7 @@ fn write_variant(
             extras: Some(level_extras(index, level)),
             extra: &[],
             leaves: None,
+            base_color_mips: Some(mip_alpha(level)),
         })
         .collect();
     let path = out_dir.join(format!("{stem}.glb"));

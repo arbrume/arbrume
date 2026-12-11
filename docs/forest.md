@@ -123,8 +123,10 @@ falloff), before the placement reads it.
 Variant `k` of a species is `species.varied(seed, k)` (its `[variation.jitter]`) grown
 with `plant_seed(seed, k)` at the species' age, then meshed as a level-of-detail chain:
 `lods` mesh levels and a billboard ([Levels of detail](lod.md)), with the textures of
-the species shared by all its variants ([Textures](textures.md)). Variants are built in
-parallel, one generator each. The default spacing of a species is
+the species shared by all its variants ([Textures](textures.md)). Each alpha-masked
+texture of a variant file also carries its mip chain as KTX2
+([Levels of detail](lod.md#mipmaps)). Variants are built and written in parallel, one
+generator each. The default spacing of a species is
 `2 (1 - overlap)` times the mean crown radius of its variants (half their mean
 horizontal extent) times its mean scale.
 

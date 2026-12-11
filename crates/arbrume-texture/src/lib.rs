@@ -59,6 +59,7 @@ mod atlas;
 mod bark;
 mod image;
 mod leaf;
+pub mod mips;
 mod noise;
 mod open;
 mod spray;

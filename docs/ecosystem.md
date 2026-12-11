@@ -162,11 +162,30 @@ stand at the middle of its near edge); `&view=overview|edge|ground` picks the ca
 and trees loaded and the trees drawn at each kind of level. Key L colours the trees by level (blue level 0,
 yellow reduced meshes, magenta impostors; `&lodcolors=1` starts with it), and `[` `]`
 scale the switch distances. `screenshots.py URL DIR` saves the three views with headless
-Chrome (Playwright), once the tiles near the camera are loaded. `lods.js` holds what an engine needs to draw the levels and can be
-reused alone: loading the levels of a variant with their `extras`, coverage-preserving
-mipmaps for the alpha-tested leaves, and the impostor shader. `probe.html` measures the
+Chrome (Playwright), once the tiles near the camera are loaded and the antialiasing has
+converged. `lods.js` holds what an engine needs to draw the levels and can be
+reused alone: loading the levels of a variant with their `extras` and the mip chains baked
+in the file ([Levels of detail](lod.md#mipmaps)), building coverage-preserving mipmaps
+for a file that has none, and the impostor shader. `probe.html` measures the
 coverage and mean colour of each level of one variant against level 0 rendered at four
 times the resolution, from a given distance.
+
+**Temporal antialiasing** (`taa.js`, off with `&taa=0`). While the camera and the scene
+are still, each frame is drawn as usual with the camera moved by a sub-pixel offset of
+the Halton (2, 3) sequence and the impostor dither moved by 5.588 pixels per frame
+(Jimenez 2014), and folded into a running mean in linear light; after 32 frames the mean
+is only shown. Any camera move or change of the drawn trees restarts the mean, so a moving
+view is the plain frame and nothing ghosts; there is no reprojection. Still frames lose the
+grain of the dithered impostors and of the alpha-tested leaves; the mean colour in linear
+light of the overview, edge and ground views is that of the frames without it to within
+0.1 of 255. Headless Chrome on a desktop graphics card, waiting for each frame with a
+one-pixel read, at the views of the URL above: a frame takes 20, 45 and 64 ms (overview,
+edge, ground) without it, the same while it accumulates, and 1.5 ms once it has converged.
+
+**Load time.** With the mip chains baked in the variant files, the overview of the URL
+above (14 tiles, 0.61 million plants) is ready, tiles and variants loaded, 6.2 s after
+navigation in headless Chrome, against 24 s when `lods.js` built the mipmaps of every
+leaf texture and impostor atlas in JavaScript.
 
 ## Levels of detail
 
@@ -200,13 +219,14 @@ coverage by 11 % and dimmed the trees.
 Far trees first lost their leaves because of filtering, not geometry: alpha-tested leaf
 cards with ordinary mipmaps average the alpha of small leaves under the cutoff, and a
 broadleaf crown at 150 to 400 m kept 40 % of its pixels (the reduced levels themselves kept
-their area). The viewer builds coverage-preserving mipmaps (Castaño 2010), each level's
+their area). The variant files carry coverage-preserving mipmaps (Castaño 2010), each level's
 alpha scaled so that the share of texels above the cutoff stays that of level 0; the
 crowns then cover 0.8 to 1.3 times the reference. Engines have such an option at import
 (Unity's "mip maps preserve coverage"). The impostor frames dither their coverage instead,
 and so do the mipmaps of their atlas: their texels mix leaves and bark, and scaling the
-alpha would keep the bark. The viewer also refills the colour of transparent texels, which
-the browser's canvas returns black, so that bilinear filtering does not darken the edges. Alpha to coverage, with the
+alpha would keep the bark. Every level also has the colour of its filled texels bled into
+the transparent ones, so that bilinear filtering does not darken the edges
+([Levels of detail](lod.md#mipmaps)). Alpha to coverage, with the
 cutoff 0.5 as the reference, lowered the coverage by another quarter and is not used.
 
 On the 300 m tile at (1200, 60) of the Pyrenees 2 km run (10 188 mature trees, 70 342

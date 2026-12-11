@@ -238,6 +238,7 @@ fn files_reference_external_images_and_embed_holds_them() {
         extras: None,
         extra: &[],
         leaves: None,
+        base_color_mips: None,
     };
     let export = ExportOptions {
         images: ImageStorage::External,

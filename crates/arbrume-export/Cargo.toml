@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 arbrume-core.workspace = true
+arbrume-texture.workspace = true
 bytemuck = "1.23"
 crc32fast = "1.5"
 glam = "0.34.3"

@@ -1,9 +1,53 @@
 // Levels of detail of one variant file written by `arbrume forest` or `arbrume ecosystem
 // --grow`: the child nodes `<name>_LOD<k>` of its root, each a list of parts.
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
-export async function variantLods(loader, url) {
+/** A KTX2 loader for the baked mip chains, set up for `renderer`. */
+export function mipLoader(renderer) {
+  return new KTX2Loader().detectSupport(renderer);
+}
+
+/**
+ * Puts on each material whose `extras` name a baked mip chain (`base_color_mips`, a KTX2
+ * file in a buffer view, `arbrume_texture::mips`) that chain as its base colour map, in
+ * place of the PNG; the map is then marked `userData.bakedMips`.
+ */
+async function useBakedMips(gltf, ktx2) {
+  const chains = new Map();
+  const jobs = [];
+  gltf.scene.traverse((mesh) => {
+    const material = mesh.isMesh && mesh.material;
+    const view = material?.userData?.base_color_mips?.bufferView;
+    if (view === undefined || !material.map) return;
+    if (!chains.has(view)) {
+      chains.set(view, gltf.parser.getDependency('bufferView', view)
+        .then((buffer) => new Promise((resolve, reject) => ktx2.parse(buffer, resolve, reject))));
+    }
+    jobs.push(chains.get(view).then((texture) => {
+      if (material.map === texture) return;
+      const png = material.map;
+      texture.wrapS = png.wrapS;
+      texture.wrapT = png.wrapT;
+      texture.anisotropy = png.anisotropy;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.userData.bakedMips = true;
+      material.map = texture;
+      material.needsUpdate = true;
+      png.dispose();
+    }));
+  });
+  await Promise.all(jobs);
+}
+
+/**
+ * The levels of the variant file at `url`; with `ktx2` (see `mipLoader`), the baked mip
+ * chains of its alpha-masked textures replace the PNG maps.
+ */
+export async function variantLods(loader, url, ktx2 = null) {
   const gltf = await loader.loadAsync(url);
+  if (ktx2) await useBakedMips(gltf, ktx2);
   const lods = [];
   gltf.scene.traverse((node) => {
     const match = /_LOD(\d+)$/.exec(node.name);
@@ -128,7 +172,7 @@ function ditherAlpha(level) {
  */
 export function preserveCoverage(material, dither = false) {
   const map = material.map;
-  if (!material.alphaTest || !map || !map.image || done.has(map)) return;
+  if (!material.alphaTest || !map || !map.image || map.userData.bakedMips || done.has(map)) return;
   done.add(map);
   const levels = [pixelsOf(map.image)];
   fillEmpty(levels[0]);
@@ -215,6 +259,7 @@ uniform float frames;
 uniform float cutoff;
 uniform vec3 skyColor, groundColor, sunColor, sunDirection, tint;
 uniform float unlit;
+uniform float ditherFrame;
 varying vec3 frameA, frameB, frameC;
 varying vec3 weights;
 varying vec2 uvA, uvB, uvC;
@@ -238,7 +283,8 @@ void main() {
   vec4 ca = texture2D(albedo, a), cb = texture2D(albedo, b), cc = texture2D(albedo, c);
   vec3 kept = weights * step(vec3(cutoff), vec3(ca.a, cb.a, cc.a));
   float covered = kept.x + kept.y + kept.z;
-  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 pixel = gl_FragCoord.xy + 5.588238 * ditherFrame;
+  float noise = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
   if (covered <= noise) discard;
   kept /= covered;
   vec3 color = ca.rgb * kept.x + cb.rgb * kept.y + cc.rgb * kept.z;
@@ -248,6 +294,14 @@ void main() {
   gl_FragColor = vec4(color * tint * mix(irradiance * RECIPROCAL_PI, vec3(1.0), unlit), 1.0);
   #include <colorspace_fragment>
 }`;
+
+/**
+ * Offset of the screen-space dither of every impostor material, shared: a temporal
+ * antialiasing pass sets it to the index of its sample (modulo 64), which moves the
+ * interleaved gradient noise by 5.588238 pixels per sample (Jimenez 2014) so that the
+ * average of the samples is the coverage. 0 draws the same pattern every frame.
+ */
+export const DITHER_FRAME = { value: 0 };
 
 // The material that draws an impostor level (`lod_kind` "impostor") from the atlas of
 // its fallback material, for the lights of `lights` (a hemisphere and a sun).
@@ -270,6 +324,7 @@ export function impostorMaterial(fallback, layout, lights) {
       sunDirection: uniform(lights.direction),
       tint: uniform(new THREE.Color(1, 1, 1)),
       unlit: uniform(0),
+      ditherFrame: DITHER_FRAME,
     },
   });
 }
@@ -286,7 +341,7 @@ export const LIGHTS = {
 };
 
 // The parts of one level ready to instance: leaf textures with coverage-preserving
-// mipmaps, alpha to coverage, and the impostor shader for an impostor level.
+// mipmaps (built here unless baked), and the impostor shader for an impostor level.
 export function drawable(lod) {
   if (lod.extras.lod_kind === 'impostor') {
     const fallback = lod.parts[0].material;

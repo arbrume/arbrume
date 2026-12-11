@@ -32,6 +32,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use arbrume_core::mesh::{Material, MeshPart, PartKind, TreeMesh};
+pub use arbrume_texture::mips::MipAlpha;
 use serde_json::Value;
 
 use json::{
@@ -179,6 +180,14 @@ pub enum GlbError {
     ImageFormat {
         /// Index of the part in the mesh.
         part: usize,
+    },
+    /// The base colour texture of an alpha-masked part does not decode for its mip chain.
+    #[error("part {part}: base colour mip chain: {reason}")]
+    Mips {
+        /// Index of the part in the mesh.
+        part: usize,
+        /// Why the image does not decode.
+        reason: String,
     },
     /// The file would exceed the 4 GiB limit of the glb container.
     #[error("glb would be {0} bytes, over the 4 GiB format limit")]
@@ -415,6 +424,11 @@ struct Builder<'a> {
     materials: Vec<json::Material<'a>>,
     /// Images already added, by content: their bytes and texture index.
     added: Vec<(&'a [u8], u32)>,
+    /// How the mip chains of the alpha-masked base colour textures of the level being
+    /// added are made; `None` writes none.
+    mips: Option<MipAlpha>,
+    /// Mip chains already added: source image, alpha mode, cutoff bits, buffer view.
+    added_mips: Vec<(&'a [u8], MipAlpha, u32, u32)>,
     textures: Vec<Texture>,
     images: Vec<Image>,
     accessors: Vec<Accessor>,
@@ -436,6 +450,8 @@ impl<'a> Builder<'a> {
             skinning: None,
             materials: Vec::new(),
             added: Vec::new(),
+            mips: None,
+            added_mips: Vec::new(),
             textures: Vec::new(),
             images: Vec::new(),
             accessors: Vec::new(),
@@ -501,8 +517,11 @@ impl<'a> Builder<'a> {
             Some(bytes) if textured => Some(self.add_texture(index, bytes)?),
             _ => None,
         };
-        self.materials
-            .push(material(&part.material, [texture, normal, roughness]));
+        let mut json = material(&part.material, [texture, normal, roughness]);
+        if let (Some(_), Some(bytes)) = (texture, &part.material.base_color_texture) {
+            json.extras = self.add_mips(index, bytes, part.material.alpha_cutoff)?;
+        }
+        self.materials.push(json);
         self.primitives.push(Primitive {
             attributes,
             indices,
@@ -566,6 +585,35 @@ impl<'a> Builder<'a> {
             max: None,
         });
         (self.accessors.len() - 1) as u32
+    }
+
+    /// Adds the KTX2 mip chain of the base colour image `bytes` of an alpha-masked
+    /// material as a buffer view, or finds the one added before; returns the material
+    /// `extras` that point to it. `None` without [`Self::mips`] or for an opaque material.
+    fn add_mips(
+        &mut self,
+        part: usize,
+        bytes: &'a [u8],
+        cutoff: Option<f32>,
+    ) -> Result<Option<Value>, GlbError> {
+        let (Some(alpha), Some(cutoff)) = (self.mips, cutoff) else {
+            return Ok(None);
+        };
+        let seen = self.added_mips.iter().find(|(source, mode, bits, _)| {
+            *mode == alpha && *bits == cutoff.to_bits() && *source == bytes
+        });
+        let view = if let Some(&(.., view)) = seen {
+            view
+        } else {
+            let file = arbrume_texture::mips::base_color_ktx2(bytes, alpha, cutoff)
+                .map_err(|reason| GlbError::Mips { part, reason })?;
+            let view = self.layout.push(Payload::Owned(file), None);
+            self.added_mips.push((bytes, alpha, cutoff.to_bits(), view));
+            view
+        };
+        Ok(Some(serde_json::json!({
+            "base_color_mips": { "bufferView": view, "mimeType": "image/ktx2" }
+        })))
     }
 
     /// Adds the image `bytes` and a texture of it, or returns the texture of the same
@@ -761,6 +809,7 @@ fn material(material: &Material, textures: [Option<u32>; 3]) -> json::Material<'
         normal_texture: normal.map(|index| TextureInfo { index }),
         alpha_mode: material.alpha_cutoff.map(|_| "MASK"),
         alpha_cutoff: material.alpha_cutoff,
+        extras: None,
     }
 }
 

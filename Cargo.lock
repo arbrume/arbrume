@@ -149,6 +149,7 @@ name = "arbrume-export"
 version = "0.1.0"
 dependencies = [
  "arbrume-core",
+ "arbrume-texture",
  "bytemuck",
  "crc32fast",
  "glam",

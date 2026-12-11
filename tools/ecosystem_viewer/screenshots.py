@@ -3,7 +3,8 @@
 Usage: uv run --with playwright tools/ecosystem_viewer/screenshots.py URL OUT_DIR
 
 URL is a page of the running viewer with its tile query (without `view`); OUT_DIR gets
-overview.png, edge.png and ground.png.
+overview.png, edge.png and ground.png. Each is taken once the tiles near the camera are
+loaded and the temporal antialiasing has converged (at once with `&taa=0`).
 """
 
 import sys
@@ -28,6 +29,7 @@ def main():
             ready = "window.viewerReady === true && window.viewer.idle()"
             page.wait_for_function(ready, timeout=300_000)
             page.wait_for_timeout(1500)
+            page.wait_for_function("window.viewer.converged()", timeout=60_000)
             page.screenshot(path=out / f"{view}.png")
             print(out / f"{view}.png")
         browser.close()

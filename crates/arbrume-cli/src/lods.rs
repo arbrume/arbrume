@@ -244,6 +244,7 @@ pub fn write_mesh(
         extras: None,
         extra,
         leaves: None,
+        base_color_mips: None,
     };
     write_glb_levels(&[level], options, &export, out)
 }
@@ -273,6 +274,7 @@ pub fn write_chain(
                     templates,
                     instances,
                 }),
+            base_color_mips: None,
         })
         .collect();
     write_glb_levels(&levels, options, &config.export(), out)

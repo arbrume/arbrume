@@ -359,6 +359,7 @@ fn chain_glb(levels: &[LodMesh], export: &ExportOptions) -> Vec<u8> {
             extras: None,
             extra: &[],
             leaves: None,
+            base_color_mips: None,
         })
         .collect();
     let mut bytes = Vec::new();

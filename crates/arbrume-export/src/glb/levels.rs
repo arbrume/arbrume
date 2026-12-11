@@ -12,7 +12,7 @@
 //! skeleton of that level, and the root node keeps the `extras` and lists nothing.
 
 use super::instancing::LeafInstancing;
-use super::{Builder, ExtraAttribute, GlbError, GlbOptions, check_extra, emit};
+use super::{Builder, ExtraAttribute, GlbError, GlbOptions, MipAlpha, check_extra, emit};
 use arbrume_core::mesh::PartKind;
 use arbrume_core::mesh::TreeMesh;
 use serde_json::Value;
@@ -83,6 +83,11 @@ pub struct GlbLevel<'a> {
     /// The foliage as instances: when given, the leaf part of `mesh` is not written and
     /// the templates are instanced under the node of the level instead.
     pub leaves: Option<LeafInstancing<'a>>,
+    /// When given, each alpha-masked base colour texture of the level also gets its whole
+    /// mip chain, made this way, as a KTX2 file in a buffer view of the binary chunk
+    /// (`arbrume_texture::mips`); the material `extras` point to it as
+    /// `base_color_mips: {bufferView, mimeType: "image/ktx2"}`. glTF readers ignore it.
+    pub base_color_mips: Option<MipAlpha>,
 }
 
 /// Writes `levels` as one binary glTF 2.0 file: a root node with one child node per
@@ -114,6 +119,7 @@ pub fn write_glb_levels(
     for (index, level) in levels.iter().enumerate() {
         let name = format!("{}_LOD{index}", options.name);
         builder.mesh = Some(level.mesh);
+        builder.mips = level.base_color_mips;
         let skin = builder.begin_skin(level.mesh, &name);
         for (part_index, part) in level.mesh.parts.iter().enumerate() {
             if level.leaves.is_some() && part.kind == PartKind::Leaf {
