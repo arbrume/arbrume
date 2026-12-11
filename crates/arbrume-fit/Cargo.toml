@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "Tree distance and parameter fitting of species to target skeletons"
+description = "Tree distance and parameter fitting of species to target skeletons and images"
 
 [lints]
 workspace = true
@@ -16,6 +16,7 @@ arbrume-export.workspace = true
 arbrume-gen.workspace = true
 arbrume-grow.workspace = true
 arbrume-metrics.workspace = true
+arbrume-raster.workspace = true
 glam = "0.34.3"
 rayon = "1.10"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -25,4 +26,3 @@ toml = "1.2.1"
 
 [dev-dependencies]
 arbrume-mesh.workspace = true
-arbrume-raster.workspace = true

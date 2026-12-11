@@ -455,34 +455,41 @@ fn generation(problem: &Problem<'_>, state: &mut Checkpoint) {
 
 /// The fitted `[variation]`: age and scale ranges and jitters of the good candidates.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-struct FittedVariation {
-    candidates: usize,
-    age: [u16; 2],
-    scale: [f32; 2],
-    jitter: Vec<(String, f64)>,
+pub(crate) struct FittedVariation {
+    pub(crate) candidates: usize,
+    pub(crate) age: [u16; 2],
+    pub(crate) scale: [f32; 2],
+    pub(crate) jitter: Vec<(String, f64)>,
 }
 
 /// The variation of the candidates indistinguishable from the best.
 fn fitted_variation(state: &Checkpoint, best: &Candidate) -> FittedVariation {
     let limit = best.terms.total + best.spread;
-    let mut good: Vec<&Candidate> = state
+    let good: Vec<&[f64]> = state
         .archive
         .iter()
         .filter(|c| c.value <= limit && state.space.outside(&c.x) == 0.0)
+        .map(|c| c.x.as_slice())
         .collect();
-    if good.is_empty() {
-        good.push(best);
-    }
-    let decoded: Vec<Decoded> = good.iter().map(|c| state.space.decode(&c.x)).collect();
+    spread_variation(&state.space, &good, &best.x)
+}
+
+/// The variation of the points `good` of `space` around `best`: the range of their ages
+/// and scales, and per fitted parameter a jitter `sqrt(3)` times the standard deviation
+/// of their factors relative to the best, at most [`MAX_JITTER`]. `best` alone when
+/// `good` is empty.
+pub(crate) fn spread_variation(space: &Space, good: &[&[f64]], best: &[f64]) -> FittedVariation {
+    let good = if good.is_empty() { &[best][..] } else { good };
+    let decoded: Vec<Decoded> = good.iter().map(|x| space.decode(x)).collect();
     let ages: Vec<u16> = decoded.iter().map(|d| d.age).collect();
     let scales: Vec<f32> = decoded.iter().map(|d| d.scale).collect();
-    let best_x = state.space.clamp(&best.x);
+    let best_x = space.clamp(best);
     let mut jitter = Vec::new();
-    for (i, parameter) in state.space.parameters.iter().enumerate() {
+    for (i, parameter) in space.parameters.iter().enumerate() {
         if let Parameter::Factor(name) = parameter {
             let ratios: Vec<f64> = good
                 .iter()
-                .map(|c| (state.space.clamp(&c.x)[i] - best_x[i]).exp())
+                .map(|x| (space.clamp(x)[i] - best_x[i]).exp())
                 .collect();
             let mean = ratios.iter().sum::<f64>() / ratios.len() as f64;
             let var = ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / ratios.len() as f64;
@@ -548,7 +555,7 @@ fn get_path<'v>(value: &'v toml::Value, path: &str) -> Option<&'v toml::Value> {
 }
 
 /// The fitted species file: `base_toml` with the fitted values and variation.
-fn species_toml(
+pub(crate) fn species_toml(
     base_toml: &str,
     fitted: &Species,
     decoded: &Decoded,

@@ -182,6 +182,29 @@ def fit(
     """Fit species parameters to a target skeleton: ``toml``, ``age``, ``scale``,
     ``factors`` and ``report``."""
 
+def fit_image(
+    mask: str | os.PathLike[str] | Sequence[Sequence[float]] | Any,
+    species: _Species | Sequence[_Species] | None = None,
+    *,
+    wood: Sequence[Sequence[float]] | Any | None = None,
+    top: int = 3,
+    leaves: Literal["auto", "on", "off"] = "auto",
+    mask_kind: Literal["fine", "outline"] = "fine",
+    elevation: float = 0.0,
+    height: float | None = None,
+    params: Sequence[str] | None = None,
+    seeds: int = 4,
+    budget: int = 600,
+    seed: int = 0,
+    holdout: int = 16,
+    max_factor: float = 1.5,
+    quality: float = 1.0,
+    threads: int | None = None,
+) -> dict[str, Any]:
+    """Fit a species to the mask of a plant in an image: ``toml``, ``species``,
+    ``age``, ``scale``, ``leaves``, ``factors``, ``report``, ``ranking``, ``fits`` and
+    ``sheet``."""
+
 def packs_dir() -> str:
     """The user pack directory."""
 
