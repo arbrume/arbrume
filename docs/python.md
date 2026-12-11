@@ -266,9 +266,13 @@ the trees, grows the variants of each group among their neighbours and returns a
 with `out` it writes the forest files of `--grow` there. Its options are those of
 `--grow`, with the same defaults: `min_height` (0), `variants` (1), `age_bands` (4),
 `vigor_bands` (2), `stand_radius` (6.0), `quality` (1.0), `lods` (3), `impostor`
-(`True`), `saplings` (`False`), `sapling_bands` (3) and `sapling_light_bands` (2, the
+(`True`), `saplings` (`False`), `sapling_bands` (3), `sapling_light_bands` (2, the
 bands of light under the canopy of [Young plants](ecosystem.md#young-plants); 0 grows
-them in the open); an unknown option raises `TypeError`.
+them in the open), `tile` (256.0, the side in meters of the forest tiles) and
+`whole_files` (`False`; `True` also writes the instanced `.glb` and the instance tables
+of the whole terrain, see [Forest tiles](ecosystem.md#forest-tiles)); an unknown option
+raises `TypeError`, and a tile side under 1 m or a grid of more than 4,194,304 tiles
+raises `ValueError` before any tree is grown.
 
 Measured on a 16-thread processor and an RTX 5070 (Windows, the release wheel), with the
 example species on 1 km of hills: loading 0.58 s on the processor and 3.7 s on the

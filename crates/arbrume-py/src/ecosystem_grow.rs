@@ -5,9 +5,11 @@
 //! The keyword options and their defaults are those of the command line:
 //! `min_height` (0 m), `variants` (1 per group), `age_bands` (4), `vigor_bands` (2),
 //! `stand_radius` (6 m), `quality` (1), `lods` (3), `impostor` (`True`), `saplings`
-//! (`False`: the young plants under 4 m), `sapling_bands` (3) and `sapling_light_bands`
-//! (2: bands of the light under the canopy, 0 for the open). An unknown keyword raises
-//! `TypeError`.
+//! (`False`: the young plants under 4 m), `sapling_bands` (3), `sapling_light_bands`
+//! (2: bands of the light under the canopy, 0 for the open), `tile` (256 m: the side of
+//! the forest tiles) and `whole_files` (`False`: also the instanced `.glb` and the
+//! instance tables of the whole terrain). An unknown keyword raises `TypeError`, a tile
+//! side under 1 m or a grid of too many tiles `ValueError`.
 
 use std::path::PathBuf;
 
@@ -15,8 +17,8 @@ use arbrume_ecosystem::GrowOptions;
 use arbrume_ecosystem::pipeline::grow_forest;
 use arbrume_ecosystem::variants::GroupedForest;
 use arbrume_export::ExportOptions;
-use arbrume_forest::{OutputConfig, write_forest};
-use pyo3::exceptions::{PyRuntimeError, PyTypeError};
+use arbrume_forest::write_forest;
+use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -55,6 +57,8 @@ fn options(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<GrowOptions> {
         impostor: take(&dict, "impostor", defaults.impostor)?,
         saplings: saplings.then_some(sapling_bands),
         sapling_light_bands: take(&dict, "sapling_light_bands", defaults.sapling_light_bands)?,
+        tile: take(&dict, "tile", defaults.tile)?,
+        whole_files: take(&dict, "whole_files", defaults.whole_files)?,
     };
     if let Some((key, _)) = dict.iter().next() {
         return Err(PyTypeError::new_err(format!(
@@ -91,6 +95,9 @@ pub fn grow<'py>(
     kwargs: Option<&Bound<'py, PyDict>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let options = options(kwargs)?;
+    options
+        .check_tiles(&ecosystem.terrain)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let (trees, state) = ecosystem
         .with_sim(py, |sim| {
             let trees = sim.trees(&ecosystem.preset)?;
@@ -113,7 +120,7 @@ pub fn grow<'py>(
         let export = ExportOptions::default();
         ecosystem
             .in_pool(py, || {
-                write_forest(&grouped.forest, &OutputConfig::default(), &export, &dir)
+                write_forest(&grouped.forest, &options.output(), &export, &dir)
             })
             .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
     }

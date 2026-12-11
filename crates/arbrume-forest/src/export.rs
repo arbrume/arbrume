@@ -12,6 +12,8 @@
 //!   has the variant `65535` and is the node `coupled_<index>` of the coupled file;
 //! * `<name>_coupled.glb`: the trees of the coupled region, each a node translated to
 //!   where it stands;
+//! * `<name>_tiles.json` and `<name>_tiles/`, with `[output] tile`: the trees cut into
+//!   square tiles of quantized transforms ([`crate::tiles`]) and their index;
 //! * `<name>.json`: the manifest (species, rules, variants and their files and levels,
 //!   tables, counts and timings).
 
@@ -30,6 +32,7 @@ use crate::config::OutputConfig;
 use crate::error::ForestError;
 use crate::forest::Forest;
 use crate::table::write_table;
+use crate::tiles::{TileGrid, split, tile_file_name, write_tile_files, y_step};
 
 /// Variant value of a coupled tree in the tables.
 pub const COUPLED_VARIANT: u16 = u16::MAX;
@@ -125,6 +128,11 @@ pub fn write_forest(
     {
         record(&mut written, write_coupled(forest, export, out_dir)?)?;
     }
+    if let Some(size) = output.tile
+        && !forest.library.is_empty()
+    {
+        written.extend(write_tiles(forest, output.variants, size, out_dir)?);
+    }
     let manifest_path = out_dir.join(format!("{}.json", forest.name));
     let files: Vec<Value> = written
         .iter()
@@ -136,6 +144,120 @@ pub fn write_forest(
     out.flush()?;
     record(&mut written, manifest_path)?;
     Ok(written)
+}
+
+/// Writes the tiles of `forest` with side `size` and their index; returns the index
+/// and the tile folder with the bytes of its files.
+fn write_tiles(
+    forest: &Forest,
+    variant_files: bool,
+    size: f32,
+    out_dir: &Path,
+) -> Result<Vec<Written>, ForestError> {
+    let mut first = Vec::with_capacity(forest.library.len());
+    let mut variants = Vec::new();
+    for (s, species) in forest.library.iter().enumerate() {
+        first.push(variants.len());
+        for (k, v) in species.variants.iter().enumerate() {
+            let stem = variant_stem(&species.name, k);
+            variants.push(json!({
+                "species": s, "variant": k, "name": stem, "height": v.height,
+                "file": variant_files.then(|| format!("{stem}.glb")),
+            }));
+        }
+    }
+    if variants.len() >= usize::from(u16::MAX) {
+        return Err(ForestError::Config(format!(
+            "{} variants do not fit in a tile",
+            variants.len()
+        )));
+    }
+    let mask = forest.coupled_mask();
+    let terrain = &forest.terrain;
+    let grid = TileGrid::covering(terrain.origin(), terrain.size(), size, &forest.instances)
+        .map_err(ForestError::Config)?;
+    let tiles = split(&forest.instances, &grid, |i, tree| {
+        let id = first.get(usize::from(tree.species))? + usize::from(tree.variant);
+        (!mask[i]).then_some(id as u16)
+    });
+    let step = y_step(&tiles);
+    let folder = format!("{}_tiles", forest.name);
+    let dir = out_dir.join(&folder);
+    let bytes = write_tile_files(&forest.instances, &grid, &tiles, step, &dir)?;
+    let index = tile_index(forest, &grid, &tiles, step, &folder, &bytes, &variants);
+    let index_path = out_dir.join(format!("{folder}.json"));
+    let mut out = BufWriter::new(File::create(&index_path)?);
+    serde_json::to_writer(&mut out, &index).map_err(std::io::Error::other)?;
+    out.flush()?;
+    let index_bytes = std::fs::metadata(&index_path)?.len();
+    Ok(vec![
+        Written {
+            path: index_path,
+            bytes: index_bytes,
+        },
+        Written {
+            path: dir,
+            bytes: bytes.iter().sum(),
+        },
+    ])
+}
+
+/// The index of the tiles: grid, quantization, variants and one entry per tile.
+fn tile_index(
+    forest: &Forest,
+    grid: &TileGrid,
+    tiles: &[crate::tiles::TileMembers],
+    step: f64,
+    folder: &str,
+    bytes: &[u64],
+    variants: &[Value],
+) -> Value {
+    let entries: Vec<Value> = tiles
+        .iter()
+        .zip(bytes)
+        .map(|(tile, bytes)| {
+            let [x0, z0] = grid.corner(tile.column, tile.row);
+            let counts: Vec<[u32; 2]> = tile
+                .runs()
+                .into_iter()
+                .map(|(v, n)| [u32::from(v), n])
+                .collect();
+            json!({
+                "column": tile.column, "row": tile.row,
+                "file": format!("{folder}/{}", tile_file_name(tile.column, tile.row)),
+                "bytes": bytes,
+                "bounds": [x0, z0, x0 + grid.size, z0 + grid.size],
+                "y": tile.y_range, "trees": tile.trees.len(), "counts": counts,
+            })
+        })
+        .collect();
+    let trees: usize = tiles.iter().map(|t| t.trees.len()).sum();
+    json!({
+        "format": "arbrume-forest-tiles",
+        "version": crate::tiles::TILE_VERSION,
+        "generator": GENERATOR,
+        "forest": forest.name,
+        "tile_size": grid.size,
+        "origin": grid.origin,
+        "columns": grid.columns,
+        "rows": grid.rows,
+        "trees": trees,
+        "coupled_left_out": forest.instances.len() - trees,
+        "quantization": {
+            "record": "x u16, z u16, y u16, yaw u16, scale u16, tilt_x i8, tilt_z i8",
+            "record_bytes": crate::tiles::TILE_RECORD_BYTES,
+            "header_bytes": crate::tiles::TILE_HEADER_BYTES,
+            "run_bytes": crate::tiles::RUN_BYTES,
+            "position_step": grid.size / 65535.0,
+            "y_step": step,
+            "yaw_step": std::f64::consts::TAU / 65536.0,
+            "scale_steps_per_octave": crate::tiles::SCALE_STEPS_PER_OCTAVE,
+            "scale_zero": crate::tiles::SCALE_ZERO,
+            "tilt_unit": crate::tiles::TILT_UNIT,
+        },
+        "variants": variants,
+        "tiles": entries,
+    })
 }
 
 /// Adds `path` and its size to `written`.

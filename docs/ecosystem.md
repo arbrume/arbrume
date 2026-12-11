@@ -136,20 +136,33 @@ hash of the cell, so that the grid does not show.
 
 ## Viewing the output
 
-`tools/ecosystem_viewer` shows one tile of a `--grow` output in a browser with three.js:
-the terrain with a 10 m grid, every tree and young plant as an instance of its variant at
+`tools/ecosystem_viewer` shows a `--grow` output in a browser with three.js: the
+terrain with a 10 m grid, every tree and young plant as an instance of its variant at
 the level of detail its screen height calls for, a red 1.8 m figure and a 10 m pole banded
-every meter, and a scale bar. A small local server cuts the tile out of the instance table
-and the heightmap:
+every meter, and a scale bar. It streams the forest tiles (`forest_tiles.json`): every
+250 ms it loads, nearest first and six at a time, the tiles whose box is within `radius`
+meters of the camera (500 by default), with a ground mesh at 2 m for each, and drops the
+tiles farther than 1.2 times the radius; a coarse mesh of the whole terrain lies behind.
+The variant files are loaded the first time a tile needs them; a tile or a variant file
+that cannot be read is reported in the console and skipped. The trees of a variant in a
+tile whose nearest point is far enough for all of them to be at the coarsest level go
+whole into separate meshes, refilled only when that set of tiles changes; the other trees
+choose their level one by one on every camera move. On the 2 km scene seen from 450 m up
+with 63 tiles (2.44 million plants) loaded, a small camera move then takes 3 ms to choose
+the levels and 5 ms to draw the next frame, against 160 ms and 80 ms when every instance
+is refilled, with the same count at each level. A small local server
+serves the folder and cuts heights out of the heightmap:
 
     uv run --no-project --with numpy python tools/ecosystem_viewer/serve.py OUT --open
 
-then `http://127.0.0.1:8765/?x=1260&z=100&size=100` shows the 100 m tile whose corner is
-1260 m east and 100 m south of the terrain origin; `&view=overview|edge|ground` picks the
-camera, and keys 1, 2, 3 switch it. Key L colours the trees by level (blue level 0,
+then `http://127.0.0.1:8765/?x=1260&z=100&size=100` aims the camera at the 100 m square
+whose corner is 1260 m east and 100 m south of the terrain origin (the figure and the pole
+stand at the middle of its near edge); `&view=overview|edge|ground` picks the camera, keys
+1, 2, 3 switch it, and `&radius=` sets the streaming distance. The panel counts the tiles
+and trees loaded and the trees drawn at each kind of level. Key L colours the trees by level (blue level 0,
 yellow reduced meshes, magenta impostors; `&lodcolors=1` starts with it), and `[` `]`
 scale the switch distances. `screenshots.py URL DIR` saves the three views with headless
-Chrome (Playwright). `lods.js` holds what an engine needs to draw the levels and can be
+Chrome (Playwright), once the tiles near the camera are loaded. `lods.js` holds what an engine needs to draw the levels and can be
 reused alone: loading the levels of a variant with their `extras`, coverage-preserving
 mipmaps for the alpha-tested leaves, and the impostor shader. `probe.html` measures the
 coverage and mean colour of each level of one variant against level 0 rendered at four
@@ -209,9 +222,11 @@ views, and the impostor level without its shader is a single billboard.
 
 With `--grow` (`variants::grouped_forest` in Rust), the mature trees become Arbrume trees
 shaped by the stand they grew in, and `arbrume ecosystem` also writes the files of
-[`arbrume forest`](forest.md): one `.glb` per variant, `forest_instanced.glb` with every
-tree as an instance of its variant at each level of detail, the instance tables
-`forest_instances.csv` and `.bin`, and the manifest `forest.json`.
+[`arbrume forest`](forest.md): one `.glb` per variant, the forest tiles
+`forest_tiles.json` and `forest_tiles/` (below), and the manifest `forest.json`. With
+`--whole-files` it also writes, for the whole terrain, `forest_instanced.glb` with every
+tree as an instance of its variant at each level of detail and the instance tables
+`forest_instances.csv` and `.bin`.
 
 ```sh
 arbrume ecosystem --species fixSun_v18.json --lips Lips --env Pyrennees_2km --years 700 \
@@ -347,7 +362,41 @@ The table below was measured with the variants grown in the open, as
 Upstream counts 5.10 M, 23.6 M and 92.9 M saplings on the same scenes (its
 `GetSaplingsCount`, which does not space the plants); the crowns that may not overlap
 here keep about 40 % of them. At 8 km the files, not the computation, are the cost: the
-instanced file holds one transform per plant and level of detail.
+instanced file holds one transform per plant and level of detail. The two tables above
+were measured before the forest tiles, with three mesh levels and no impostor, when the
+whole-terrain files were always written.
+
+### Forest tiles
+
+`--grow` cuts the trees and young plants into square tiles of `--tile` meters (256 by
+default) over the terrain: per tile, one file of 12-byte records (position from the tile
+corner, height, yaw, scale and lean, each quantized to 16 or 8 bits) grouped by variant,
+and one index, `forest_tiles.json`, with each tile's bounds, file, tree count and trees
+per variant, the variants and their files, and the quantization constants. The variant
+meshes stay in their own files, shared by every tile. [Forests](forest.md#files) gives
+the format and the worst error of each field: 1.95 mm in `x` and `z` for 256 m tiles,
+5 mm in height, 0.0027 degrees of yaw and 0.017 % of scale.
+
+The whole-terrain files are written only with `--whole-files`. A viewer or an engine
+streaming the landscape needs the tiles, not one transform list of the whole terrain,
+and `forest_instanced.glb` stops working first: on the 8 km scene it would be 5.96 GB,
+over the 4 GiB limit of the `.glb` format, and the command fails. `--whole-files` is for
+small scenes, to open the forest in a tool that reads `EXT_mesh_gpu_instancing` or the
+instance tables. The mature trees alone stay in `instances.bin` and `instances.csv`.
+
+The same scenes with young plants as above and the current levels (three mesh levels and
+an impostor), on the machine of [What it costs](#what-it-costs). "Before" is the
+command writing the whole-terrain files, as it did before the tiles; "tiles" is the default.
+Writing includes the variant files (932 MB at 2 km, 1.08 GB at 8 km), the same in both.
+
+| Scene | Trees and young plants | Before: `forest_instanced.glb` | Before: `forest_instances.bin` / `.csv` | Before: writing | Tiles: files | Tiles: bytes | Index | Tiles: writing |
+|---|---|---|---|---|---|---|---|---|
+| 2 km | 2.47 M | 1.12 GB | 99 MB / 188 MB | 17.5 s | 64 | 29.7 MB | 70 KB | 5.0 s |
+| 8 km | 42.6 M | fails: 5.96 GB over the 4 GiB limit | not reached | | 1 024 | 511 MB | 0.93 MB | 5.1 s |
+
+A tile holds 21 000 to 69 000 trees and young plants at 2 km (257 to 831 KB), 1 200 to
+83 000 at 8 km (15 KB to 1.0 MB). The forest tiles are 12 bytes per plant against 40 for
+the binary table.
 
 Presets that stop growing well under the `hmax` of their species are stretched to
 reach it: `spruce_like` stops at 17.5 m and looks sparse as a 25 m fir, where

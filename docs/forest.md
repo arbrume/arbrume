@@ -140,6 +140,7 @@ horizontal extent) times its mean scale.
 | `<name>_instances.bin` | 32-byte header, then one 40-byte record per tree (below) |
 | `<name>_instances.json` | the CSV rows as JSON arrays, for small forests |
 | `<name>_coupled.glb` | the trees of the coupled region, each a node at its place |
+| `<name>_tiles.json`, `<name>_tiles/c<column>_r<row>.bin` | with `output.tile`: the trees cut into square tiles of quantized transforms, and their index (below) |
 | `<name>.json` | manifest: species, rules, placement counts, variants with their files, sizes and levels, files and timings |
 
 **Instanced file.** Each instancing node carries `TRANSLATION`, `ROTATION` (unit
@@ -160,6 +161,54 @@ size (`u32`, 40), record count (`u64`), 8 zero bytes. Record: position (3 `f32`)
 rotation (4 `f32`, `x y z w`), scale (`f32`), species (`u16`), variant (`u16`, 65535 for a
 coupled tree, which is node `coupled_<index>` of the coupled file), colour factor (4
 `u8`, `value / 128`). In NumPy it is `arbrume.INSTANCE_DTYPE` read from byte 32.
+
+**Tiles.** With `output.tile` (and always with `arbrume ecosystem --grow`, 256 m by
+default), the trees are also cut into square tiles of that side over the terrain, so that
+a viewer or an engine loads the tiles near the camera and shares the variant files. Tile
+`(column, row)` covers `[x0, x0 + tile)` by `[z0, z0 + tile)`; the grid starts at the
+terrain origin and grows by whole tiles if a tree stands outside the terrain, so every
+tree is in exactly one tile. Empty tiles have no file. Coupled trees are left out (they
+are in the coupled file).
+
+A tile file is little-endian: a 56-byte header (magic `ARBTILE1`, version `u32` 1, record
+size `u32` 12, tree count `u32`, run count `u32`, tile origin `x0 y0 z0` as 3 `f64`, where
+`y0` is the lowest tree base of the tile, tile side `f32`, height step `f32`), then one
+8-byte run per variant present (variant id `u16`, 2 zero bytes, tree count `u32`), then one
+12-byte record per tree, in the order of the runs:
+
+| Bytes | Field | Decoded | Worst error |
+|---|---|---|---|
+| 0-1 | `x` `u16` | `x0 + x * tile / 65535` | `tile / 131070` (1.95 mm for 256 m) |
+| 2-3 | `z` `u16` | `z0 + z * tile / 65535` | the same |
+| 4-5 | `y` `u16` | `y0 + y * y_step` | `y_step / 2` |
+| 6-7 | `yaw` `u16` | `yaw * 2 pi / 65536` radians about `+Y` | 0.0027 degrees |
+| 8-9 | `scale` `u16` | `2^((scale - 32768) / 2048)` | a factor `2^(1/4096)`, 0.017 % |
+| 10-11 | `tilt` 2 `i8` | `x` and `z` of the trunk axis, `/ 127` | `1 / 254` each |
+
+The rotation is the shortest arc from `+Y` to the trunk axis (the lean) applied after the
+yaw. `y_step` is 1 cm, or more when a tile spans more than 655 m of height (the largest
+range over 65535). The tilt keeps the trunk axis within `0.0057 / cos(lean)` radians. The
+colour factor of the tables is not stored. A tree's variant id numbers the variants
+species by species, then variant by variant.
+
+The index `<name>_tiles.json` has:
+
+- `format` (`"arbrume-forest-tiles"`), `version` (1), `generator` and `forest` (its name);
+- `tile_size`, the grid `origin` `[x, z]`, `columns` and `rows`;
+- `trees`, the trees in the tiles, and `coupled_left_out`, the coupled trees left out;
+- `quantization`: `position_step`, `y_step`, `yaw_step`, `scale_steps_per_octave`,
+  `scale_zero`, `tilt_unit`, the record layout `record`, and `record_bytes` (12),
+  `header_bytes` (56) and `run_bytes` (8);
+- `variants`, in id order: `species`, `variant`, `name`, `height` and `file`, the variant
+  file, `null` when `output.variants = false`;
+- `tiles`, the non-empty ones: `column`, `row`, `file`, `bytes`, `bounds`
+  `[x0, z0, x1, z1]`, the range `y` of the tree bases, `trees`, and `counts`
+  `[variant id, trees]` per run, in the order of the file.
+
+A tile side under 1 m, or a grid of more than 4 194 304 tiles (empty ones included), is
+refused when the config is read or, for the grid, before any file is written. Tiles are
+written in parallel; their bytes do not depend on the thread count.
+`arbrume_forest::tiles` has the encoder and `read_tile`.
 
 ## Coupled growth
 
@@ -290,6 +339,7 @@ variants = true          # one .glb per variant
 instanced = true         # the instanced .glb
 # levels = [1, 3]        # levels in the instanced file (default all)
 tables = ["csv", "bin"]  # also "json"
+# tile = 256.0           # side of the forest tiles in meters (none by default)
 
 [coupled]                # optional
 region = [-20.0, -20.0, 20.0, 20.0]  # x0, z0, x1, z1

@@ -182,6 +182,23 @@ def test_grow(tmp_path: Path) -> None:
     assert all(isinstance(v["levels"][0], arbrume.Tree) for s in forest.library for v in s)
     assert np.allclose(forest.positions, trees.positions)
     assert (tmp_path / "forest.json").is_file()
+    index = json.loads((tmp_path / "forest_tiles.json").read_text())
+    assert index["tile_size"] == 256.0 and index["trees"] == len(trees)
+    assert not (tmp_path / "forest_instanced.glb").exists()
+
+
+def test_grow_tiles_and_whole_files(tmp_path: Path) -> None:
+    eco = arbrume.Ecosystem("example", 60.0, backend="cpu")
+    eco.simulate(YEARS)
+    with pytest.raises(ValueError, match="tile side"):
+        eco.grow(tile=0.5)
+    options = {"lods": 1, "impostor": False, "quality": 0.3, "age_bands": 1, "vigor_bands": 1}
+    eco.grow(tmp_path, tile=20.0, whole_files=True, **options)
+    index = json.loads((tmp_path / "forest_tiles.json").read_text())
+    assert index["tile_size"] == 20.0 and (index["columns"], index["rows"]) == (3, 3)
+    assert sum(t["trees"] for t in index["tiles"]) == len(eco.trees())
+    for name in ("forest_instanced.glb", "forest_instances.bin", "forest_instances.csv"):
+        assert (tmp_path / name).is_file()
 
 
 def test_grow_saplings_by_light() -> None:

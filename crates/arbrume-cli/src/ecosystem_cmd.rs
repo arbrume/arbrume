@@ -12,7 +12,7 @@ use arbrume_ecosystem::{
     GrowOptions, ResourceData, StandOptions, TreeInfo,
 };
 use arbrume_export::ExportOptions;
-use arbrume_forest::{OutputConfig, Terrain, write_forest};
+use arbrume_forest::{Terrain, write_forest};
 use clap::{Args, ValueEnum};
 
 use crate::error::CliError;
@@ -111,9 +111,35 @@ pub struct EcosystemArgs {
     /// With --grow: no octahedral impostor after the mesh levels.
     #[arg(long, requires = "grow")]
     no_impostor: bool,
+    /// Forest files of --grow.
+    #[command(flatten)]
+    files: ForestFiles,
     /// Output directory.
     #[arg(long)]
     out: PathBuf,
+}
+
+/// Which forest files `--grow` writes.
+#[derive(Debug, Args)]
+struct ForestFiles {
+    /// With --grow: side of the square tiles of `forest_tiles/`, in meters.
+    #[arg(
+        long,
+        default_value_t = arbrume_forest::tiles::DEFAULT_TILE_SIZE,
+        value_parser = parse_tile,
+        requires = "grow"
+    )]
+    tile: f32,
+    /// With --grow: also the whole-terrain files `forest_instanced.glb`,
+    /// `forest_instances.bin` and `forest_instances.csv`.
+    #[arg(long, requires = "grow")]
+    whole_files: bool,
+}
+
+/// A tile side: a finite number of meters, at least `MIN_TILE_SIZE`.
+fn parse_tile(text: &str) -> Result<f32, String> {
+    let size: f32 = text.parse().map_err(|e| format!("{text}: {e}"))?;
+    arbrume_forest::tiles::check_tile_size(size)
 }
 
 /// The terrain and the abiotic maps of the arguments.
@@ -205,6 +231,10 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     ecosystem.generate_lips();
     set_models(&mut ecosystem, &args.models)?;
     let (terrain, resources) = scene(args)?;
+    if args.grow {
+        let options = grow_options(args);
+        options.check_tiles(&terrain).map_err(CliError::usage)?;
+    }
     let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
     let cells = [buffers.dims.nx2, buffers.dims.ny2];
     let Run {
@@ -270,6 +300,8 @@ fn grow_options(args: &EcosystemArgs) -> GrowOptions {
         impostor: !args.no_impostor,
         saplings: args.saplings.then_some(args.sapling_bands),
         sapling_light_bands: args.sapling_light_bands,
+        tile: args.files.tile,
+        whole_files: args.files.whole_files,
     }
 }
 
@@ -295,7 +327,7 @@ fn grow(
         );
         print_sapling_groups(&grouped);
     }
-    let output = OutputConfig::default();
+    let output = options.output();
     let writing = Instant::now();
     let written = write_forest(
         &grouped.forest,

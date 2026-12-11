@@ -2,10 +2,10 @@
 
 Usage: uv run --with numpy tools/ecosystem_viewer/serve.py OUT_DIR [--port 8765] [--open]
 
-The page is at http://127.0.0.1:PORT/. It asks for a square tile of the terrain
-(`?x=..&z=..&size=..`, meters from the terrain origin); the server cuts the instances
-(`forest_instances.bin`) and the heights (`terrain.f32`) of that tile, so that a landscape
-of several kilometres is viewed one tile at a time.
+The page is at http://127.0.0.1:PORT/. It streams the forest tiles of the folder
+(`forest_tiles.json` and `forest_tiles/`) as static files, and asks the server for the
+heights of square regions of the terrain (`/api/heights?x=..&z=..&size=..&step=..`,
+meters from the terrain origin), cut from `terrain.f32`.
 """
 
 import argparse
@@ -19,47 +19,23 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-RECORD = np.dtype(
-    [
-        ("position", "<f4", 3),
-        ("rotation", "<f4", 4),
-        ("scale", "<f4"),
-        ("species", "<u2"),
-        ("variant", "<u2"),
-        ("tint", "u1", 4),
-    ]
-)
-HEADER_BYTES = 32
 
 
 class Data:
-    """The forest of an output folder, mapped once."""
+    """The terrain of an output folder, read once."""
 
     def __init__(self, out: Path):
         self.out = out
-        table = out / "forest_instances.bin"
-        count = int.from_bytes(table.read_bytes()[16:24], "little") if table.exists() else 0
-        self.instances = np.memmap(table, RECORD, "r", HEADER_BYTES, (count,)) if count else None
         info = json.loads((out / "terrain.json").read_text())
         self.terrain = info
         columns, rows = info["columns"], info["rows"]
         self.heights = np.fromfile(out / info["heights"], "<f4").reshape(rows, columns)
 
-    def tile_instances(self, x: float, z: float, size: float) -> bytes:
-        """The records of the instances standing in the tile."""
-        if self.instances is None:
-            return b""
-        ox, oz = self.terrain["origin"]
-        p = self.instances["position"]
-        inside = (p[:, 0] >= ox + x) & (p[:, 0] < ox + x + size)
-        inside &= (p[:, 2] >= oz + z) & (p[:, 2] < oz + z + size)
-        return self.instances[inside].tobytes()
-
     def tile_heights(self, x: float, z: float, size: float, step: float) -> bytes:
         """Heights of the tile every `step` meters, bilinear, row by row, as f32."""
         columns, rows = self.terrain["columns"], self.terrain["rows"]
         sx, sz = self.terrain["size"]
-        n = int(size / step) + 1
+        n = round(size / step) + 1
         u = np.clip((x + np.arange(n) * step) / sx * (columns - 1), 0, columns - 1)
         v = np.clip((z + np.arange(n) * step) / sz * (rows - 1), 0, rows - 1)
         i0, j0 = np.floor(u).astype(int), np.floor(v).astype(int)
@@ -72,7 +48,7 @@ class Data:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    """Static files of the viewer and of the output folder, and the tile queries."""
+    """Static files of the viewer and of the output folder, and the height queries."""
 
     data: Data
 
@@ -81,9 +57,7 @@ class Handler(SimpleHTTPRequestHandler):
         numbers = ("x", "z", "size", "step")
         query = {k: float(v[0]) for k, v in parse_qs(url.query).items() if k in numbers}
         tile = (query.get("x", 0.0), query.get("z", 0.0), query.get("size", 200.0))
-        if url.path == "/api/instances":
-            self.send_bytes(self.data.tile_instances(*tile), "application/octet-stream")
-        elif url.path == "/api/heights":
+        if url.path == "/api/heights":
             body = self.data.tile_heights(*tile, query.get("step", 2.0))
             self.send_bytes(body, "application/octet-stream")
         elif url.path.startswith("/data/"):

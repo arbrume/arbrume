@@ -361,6 +361,9 @@ pub struct OutputConfig {
     /// Instance tables: `"csv"`, `"bin"`, `"json"`.
     #[serde(default = "default_tables")]
     pub tables: Vec<String>,
+    /// Side of the square tiles of quantized transforms ([`crate::tiles`]), in meters;
+    /// no tiles when absent.
+    pub tile: Option<f32>,
 }
 
 impl Default for OutputConfig {
@@ -370,6 +373,7 @@ impl Default for OutputConfig {
             instanced: true,
             levels: None,
             tables: default_tables(),
+            tile: None,
         }
     }
 }
@@ -413,7 +417,11 @@ impl ForestConfig {
     /// # Errors
     /// [`ForestError::Config`] for malformed text or unknown keys.
     pub fn from_toml_str(text: &str) -> Result<Self, ForestError> {
-        toml::from_str(text).map_err(|e| ForestError::Config(e.to_string()))
+        let config: Self = toml::from_str(text).map_err(|e| ForestError::Config(e.to_string()))?;
+        if let Some(size) = config.output.tile {
+            crate::tiles::check_tile_size(size).map_err(ForestError::Config)?;
+        }
+        Ok(config)
     }
 
     /// Reads a config file.

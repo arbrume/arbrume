@@ -10,7 +10,8 @@ use std::io::{self, BufWriter};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use arbrume_forest::{Hills, LibrarySettings, Terrain, table};
+use arbrume_forest::tiles::{DEFAULT_TILE_SIZE, TileGrid, check_tile_size};
+use arbrume_forest::{Hills, LibrarySettings, OutputConfig, Terrain, table};
 use serde_json::json;
 
 use crate::buffers::Buffers;
@@ -210,12 +211,17 @@ pub struct GrowOptions {
     /// Bands of light per species for the young plants, at the quantiles of the light
     /// their cells receive under the canopy; 0 grows them in the open.
     pub sapling_light_bands: usize,
+    /// Side of the square forest tiles, in meters (`arbrume_forest::tiles`).
+    pub tile: f32,
+    /// Also the whole-terrain files: the instanced `.glb` and the instance tables.
+    pub whole_files: bool,
 }
 
 impl Default for GrowOptions {
     /// The defaults of `arbrume ecosystem --grow`: one variant per group, four height
     /// bands, two vigor bands, neighbours within 6 m, quality 1, three mesh levels and an
-    /// impostor, no young plants (two bands of light when they are added).
+    /// impostor, no young plants (two bands of light when they are added), 256 m tiles
+    /// and no whole-terrain files.
     fn default() -> Self {
         Self {
             min_height: 0.0,
@@ -228,6 +234,8 @@ impl Default for GrowOptions {
             impostor: true,
             saplings: None,
             sapling_light_bands: 2,
+            tile: DEFAULT_TILE_SIZE,
+            whole_files: false,
         }
     }
 }
@@ -243,6 +251,34 @@ impl GrowOptions {
             library.lod.impostor = None;
         }
         library
+    }
+
+    /// The forest files to write: the variants and the tiles, and with `whole_files` the
+    /// instanced file and the `csv` and `bin` tables.
+    #[must_use]
+    pub fn output(&self) -> OutputConfig {
+        OutputConfig {
+            instanced: self.whole_files,
+            tables: if self.whole_files {
+                OutputConfig::default().tables
+            } else {
+                Vec::new()
+            },
+            tile: Some(self.tile),
+            ..OutputConfig::default()
+        }
+    }
+
+    /// Checks the tile side and the number of tiles over `terrain`, before any work.
+    ///
+    /// # Errors
+    /// [`EcosystemError::Scene`] when the side is not a finite number of meters of at
+    /// least `arbrume_forest::tiles::MIN_TILE_SIZE`, or the grid has too many tiles.
+    pub fn check_tiles(&self, terrain: &Terrain) -> Result<(), EcosystemError> {
+        check_tile_size(self.tile).map_err(EcosystemError::Scene)?;
+        TileGrid::covering(terrain.origin(), terrain.size(), self.tile, &[])
+            .map(|_| ())
+            .map_err(EcosystemError::Scene)
     }
 }
 
