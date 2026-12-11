@@ -22,6 +22,7 @@ arbrume-texture = { path = "crates/arbrume-texture" }
 arbrume-fit = { path = "crates/arbrume-fit" }
 arbrume-pack = { path = "crates/arbrume-pack" }
 arbrume-forest = { path = "crates/arbrume-forest" }
+arbrume-ecosystem = { path = "crates/arbrume-ecosystem" }
 
 [workspace.lints.rust]
 missing_debug_implementations = "warn"

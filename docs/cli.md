@@ -39,6 +39,7 @@ arbrume bench
 | `arbrume distance A B` | the distance between two tree skeletons, term by term ([Parameter fitting](fitting.md#the-distance)) |
 | `arbrume pack new/add-species/validate/thumbs/build/install/list/remove` | author, check, package and install species packs ([Species packs](packs.md)) |
 | `arbrume forest --config forest.toml --out DIR` | place a forest over a terrain and write its variants, instanced file and instance tables ([Forests](forest.md)) |
+| `arbrume ecosystem --species preset.json --heightmap FILE ... --out DIR` | simulate years of forest succession over a terrain and write its trees and instance tables ([Ecosystems](ecosystem.md)) |
 
 Exit codes: 0 on success, 1 when generating or writing a plant failed (the other plants
 are still generated, the failures are listed on stderr), 2 for invalid arguments,
@@ -63,6 +64,7 @@ configuration or species files.
 | `--thumb-format F` | `jpg` | `jpg` or `png` |
 | `--lods N` | 1 | mesh levels of detail per plant, each within a triangle budget ([Levels of detail](lod.md)) |
 | `--billboard [METHOD]` | `cloud` when given | add a billboard as the last level: `cloud` or `cross` |
+| `--impostor [FRAMES]` | 8 when given | add an octahedral impostor of `FRAMES` x `FRAMES` views, baked from level 0, as the last level ([Levels of detail](lod.md#octahedral-impostors)) |
 | `--wind [LAYOUT]` | `texcoord` when given | bake wind data into every level: `texcoord` or `custom` ([Wind](wind.md)) |
 | `--skin` | | add a skeleton with skin weights following the wind data; needs `--wind` |
 | `--lod-file` | | write all levels of a plant in one file, one child node per level |
@@ -99,7 +101,7 @@ preset name or the file stem of the species file (or the `name` of a config entr
 budget `0.3^k` times that of level 0, then the billboard
 ([Levels of detail](lod.md)). With `--lod-file` they are all in
 `<species>_<seed>_<i>.glb`, one child node per level. The metadata of each level adds
-`lod_kind` (`mesh` or `billboard`), `lod_budget`, `lod_triangles`, `max_screen_height`
+`lod_kind` (`mesh`, `billboard` or `impostor`), `lod_budget`, `lod_triangles`, `max_screen_height`
 (the plant height on screen, in pixels, up to which the level is meant) and `quality`;
 the manifest lists each level with its triangles (with `--lod-file`, every level names
 the one file). With `--wind` every level carries the [wind data](wind.md). Each worker thread writes its own files and reuses its buffers, so memory stays at
@@ -373,6 +375,47 @@ species, and writes one `.glb` per variant, one instanced `.glb`
 It prints the trees of each species against the target on open ground, warns when a
 density is out of reach for its spacing, and lists the files with their sizes. Exit code
 2 for an invalid config, terrain or exclusion, 1 when growing or writing failed.
+
+## `arbrume ecosystem`
+
+```sh
+arbrume ecosystem --species crates/arbrume-ecosystem/data/example_species.json \
+    --hills 1000 --years 200 --out out/ecosystem
+```
+
+Simulates years of forest succession over a terrain, on the graphics card or on the
+processor, and writes the mature trees as a table and as instance tables
+([Ecosystems](ecosystem.md) documents the model, the species file and the outputs).
+
+| Flag | Default | Effect |
+|---|---|---|
+| `--species FILE` | required | the species preset, in the JSON format of the upstream simulation |
+| `--lips DIR` | generated | folder of light interference patterns, one subfolder per species |
+| `--env DIR` | | an environment folder in the upstream format: terrain and abiotic maps |
+| `--heightmap FILE` | | a grayscale PNG of the terrain; needs `--size` and `--heights` |
+| `--size X Z` | | width and depth of the heightmap, in meters |
+| `--heights LOW HIGH` | | altitude of black and of white in the heightmap, in meters |
+| `--hills METERS` | | procedural hills over a square of this side, to try the command |
+| `--latitude DEG` | 45 | latitude, for the sunlight computed with `--heightmap` and `--hills` |
+| `--years N` | 100 | years to simulate |
+| `--backend auto\|gpu\|cpu` | `auto` | the graphics card when there is one, else the processor |
+| `--min-height M` | 0 | leave out trees under this height |
+| `--variants N` | 1 | variants per species to spread the instances over; with `--grow`, per group |
+| `--grow` | off | grow Arbrume variants for groups of similar trees in their real stands and write the forest files ([Ecosystems](ecosystem.md#arbrume-trees-for-the-simulated-trees)) |
+| `--model KEY=SPECIES` | the preset's `model` | with `--grow`: the Arbrume preset or species file of the ecosystem species `KEY` |
+| `--saplings` | off | with `--grow`: also the plants under 4 m, drawn from the mean trees of each cell ([Ecosystems](ecosystem.md#young-plants)) |
+| `--sapling-bands N` | 3 | with `--saplings`: bands of height per species for their variants |
+| `--age-bands N` | 4 | with `--grow`: bands of height per species |
+| `--vigor-bands N` | 2 | with `--grow`: bands of carbon pool per species |
+| `--stand-radius M` | 6 | with `--grow`: neighbours within this distance grow with a variant |
+| `--quality Q` | 1 | with `--grow`: mesh quality of level 0 |
+| `--lods N` | 3 | with `--grow`: mesh levels of detail per variant |
+| `--no-impostor` | | with `--grow`: leave out the octahedral impostor that ends each chain |
+| `--out DIR` | required | output directory, created if missing |
+
+One of `--env`, `--heightmap` and `--hills` gives the terrain. It prints the device, the
+time and the trees of each species. Exit code 2 for an invalid preset or terrain, 1 when
+the simulation or writing failed.
 
 ## `arbrume bench`
 

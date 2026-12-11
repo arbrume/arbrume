@@ -16,8 +16,8 @@ pub struct RenderTarget {
     pub color: Vec<[f32; 4]>,
     /// Linear albedo of the plant, averaged over the covered samples of each pixel.
     pub albedo: Vec<[f32; 3]>,
-    /// Unit world normal of the plant facing the camera, averaged over the covered
-    /// samples; zero where the plant does not cover the pixel.
+    /// Mean of the unit world normals of the plant facing the camera over the covered
+    /// samples, not renormalized (shorter where they spread); zero where uncovered.
     pub normal: Vec<[f32; 3]>,
     /// Clip-space depth `z / w` of the nearest plant sample, 1 where uncovered.
     pub depth: Vec<f32>,

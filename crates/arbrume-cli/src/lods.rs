@@ -16,8 +16,8 @@ use arbrume_export::{
     LeafInstancing, SkinOptions, WindLayout, write_glb_images, write_glb_levels,
 };
 use arbrume_gen::{
-    BillboardMethod, BillboardOptions, GENERATOR, Generator, LeafInstances, LodKind, LodMesh,
-    LodOptions, LodSettings, Plant,
+    BillboardMethod, BillboardOptions, GENERATOR, Generator, ImpostorOptions, LeafInstances,
+    LodKind, LodMesh, LodOptions, LodSettings, Plant,
 };
 use clap::{Args, ValueEnum};
 use glam::{Mat3, Quat, Vec3};
@@ -56,6 +56,9 @@ pub struct LodFile {
     skin: bool,
     #[serde(default)]
     instance_leaves: bool,
+    /// Frames per side of an octahedral impostor, when one is wanted.
+    #[serde(default)]
+    impostor: Option<u32>,
 }
 
 impl LodFile {
@@ -67,6 +70,7 @@ impl LodFile {
             single_file: self.file,
             skin: self.skin && self.wind.is_some(),
             instance_leaves: self.instance_leaves && self.file,
+            impostor: self.impostor,
             images: ImageStorage::Embed,
         }
     }
@@ -91,6 +95,10 @@ pub struct LodArgs {
     /// in the one file of --lod-file.
     #[arg(long, requires = "lod_file")]
     instance_leaves: bool,
+    /// Add an octahedral impostor of FRAMES x FRAMES views, baked from level 0, as the
+    /// last level (docs/lod.md).
+    #[arg(long, value_name = "FRAMES", num_args = 0..=1, default_missing_value = "8")]
+    impostor: Option<u32>,
 }
 
 impl LodArgs {
@@ -102,6 +110,7 @@ impl LodArgs {
             single_file: self.lod_file || config.single_file,
             skin: self.skin || config.skin,
             instance_leaves: self.instance_leaves || config.instance_leaves,
+            impostor: self.impostor.or(config.impostor),
             images: config.images,
         }
     }
@@ -114,6 +123,8 @@ pub struct LodConfig {
     pub wind: Option<WindChoice>,
     /// A billboard as the last level, when asked.
     pub billboard: Option<BillboardChoice>,
+    /// Frames per side of an octahedral impostor as the last level, when asked.
+    pub impostor: Option<u32>,
     /// All levels in one file.
     pub single_file: bool,
     /// A skeleton with skin weights (needs wind data).
@@ -128,7 +139,7 @@ impl LodConfig {
     /// The chain settings, `None` when the plant is written as before: one level, no
     /// wind, no billboard.
     fn settings(self, lods: u32) -> Option<LodSettings> {
-        if lods <= 1 && self.wind.is_none() && self.billboard.is_none() {
+        if lods <= 1 && self.wind.is_none() && self.billboard.is_none() && self.impostor.is_none() {
             return None;
         }
         let billboard = self.billboard.map(|choice| BillboardOptions {
@@ -145,6 +156,10 @@ impl LodConfig {
             },
             billboard,
             billboard_source: 1,
+            impostor: self.impostor.map(|frames| ImpostorOptions {
+                frames: frames.max(2),
+                ..ImpostorOptions::default()
+            }),
             wind: self.wind.is_some(),
             leaf_instances: self.instance_leaves && self.single_file,
         })
@@ -189,17 +204,22 @@ pub fn install(plant: &mut Plant, level: &LodMesh) {
 
 /// The metadata keys of one level, added to the `extras` of its file or node.
 pub fn level_extras(index: usize, level: &LodMesh) -> Value {
-    json!({
+    let mut extras = json!({
         "lod": index,
         "lod_kind": match level.kind {
             LodKind::Mesh => "mesh",
             LodKind::Billboard => "billboard",
+            LodKind::Impostor => "impostor",
         },
         "lod_budget": level.budget,
         "lod_triangles": level.triangles,
         "max_screen_height": level.max_screen_height,
         "quality": level.quality,
-    })
+    });
+    if let Some(layout) = &level.impostor {
+        extras["impostor"] = arbrume_forest::impostor_extras(layout);
+    }
+    extras
 }
 
 /// Writes `mesh` with the export options of `config`: the plain one-node file when they

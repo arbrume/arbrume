@@ -23,7 +23,7 @@ use arbrume_export::{
     ExportOptions, ForestGroup, ForestMesh, GlbLevel, GlbOptions, GlbPlant, InstanceTransform,
     write_glb_forest, write_glb_levels, write_glb_stand,
 };
-use arbrume_gen::{GENERATOR, LodKind, LodMesh};
+use arbrume_gen::{GENERATOR, ImpostorLayout, LodKind, LodMesh};
 use serde_json::{Value, json};
 
 use crate::config::OutputConfig;
@@ -45,14 +45,32 @@ pub struct Written {
 
 /// The `extras` of one level.
 fn level_extras(index: usize, level: &LodMesh) -> Value {
-    json!({
+    let mut extras = json!({
         "lod": index,
         "lod_kind": match level.kind {
             LodKind::Mesh => "mesh",
             LodKind::Billboard => "billboard",
+            LodKind::Impostor => "impostor",
         },
         "lod_triangles": level.triangles,
         "max_screen_height": level.max_screen_height,
+    });
+    if let Some(layout) = &level.impostor {
+        extras["impostor"] = impostor_extras(layout);
+    }
+    extras
+}
+
+/// The `extras.impostor` object of an impostor level: its frame layout
+/// (`arbrume_lod::impostor`).
+#[must_use]
+pub fn impostor_extras(layout: &ImpostorLayout) -> Value {
+    json!({
+        "layout": "hemi-octahedral",
+        "frames": layout.frames,
+        "frame_size": layout.frame_size,
+        "center": layout.center,
+        "radius": layout.radius,
     })
 }
 

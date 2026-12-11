@@ -279,6 +279,7 @@ carve = 3.0              # paths only: lower the terrain along the centre line
 [library]
 lods = 3                 # mesh levels
 billboard = "cloud"      # "cloud", "cross" or "none"
+impostor = false         # an octahedral impostor after the billboard
 atlas = 512              # billboard atlas side, texels
 textures = true
 wind = false             # wind data in the meshes (texcoord layout)

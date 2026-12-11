@@ -88,6 +88,7 @@ fn variants<'py>(py: Python<'py>, forest: &Forest) -> PyResult<Bound<'py, PyList
                 kinds.append(match level.kind {
                     LodKind::Mesh => "mesh",
                     LodKind::Billboard => "billboard",
+                    LodKind::Impostor => "impostor",
                 })?;
                 heights.append(level.max_screen_height)?;
             }

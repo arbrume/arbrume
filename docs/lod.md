@@ -137,6 +137,66 @@ plants and for engines that want a fixed, small plane count (6 triangles against
 A path tracer needs enough transparency bounces for the overlapping planes of a cloud
 (Blender Cycles shows black where its default of 8 is exceeded).
 
+## Octahedral impostors
+
+`bake_impostor` (`arbrume-lod`, `LodSettings::impostor`, `--impostor`) adds a last level
+that changes with the view direction: one quad whose texture holds `frames x frames`
+orthographic views of level 0 over the upper hemisphere, laid out on a hemi-octahedral
+grid (Brucks 2018). Grid point `(u, v)` of `[-1, 1]^2` looks along
+`d = normalize(x, 1 - |x| - |z|, z)` with `x = (u + v) / 2`, `z = (u - v) / 2`: the
+corners are the four horizontal views along +X, +Z, -X, -Z and the centre looks straight
+down. Each frame frames the bounding sphere of the plant (`center`, `radius`), its right
+axis `Y x d` and up axis `d x right`. Two PNG textures are embedded, as for billboards:
+albedo with coverage in alpha, and the normal in the plant frame with the height above
+the frame plane, `0.5 + 0.5 h / radius`, in alpha. The normal is the mean of the unit
+normals of the covered samples, not renormalized: its length measures their spread, and a
+hemisphere light, linear in the normal, stays exact for the texel (far-field lighting
+depends on the spread of normals: Zhou et al. 2025, Wu et al. 2025).
+
+A runtime draws the quad facing the camera, finds the three frames nearest the view
+direction on the grid and blends them by their barycentric weights, each sampled where
+the ray meets that frame's plane. `tools/ecosystem_viewer/lods.js` has a three.js shader
+that does this: each frame is sampled one parallax step away, where the view ray meets the
+height stored under the first sample (Brucks 2018; Bruneton and Neyret 2012 take two
+steps); each frame is tested against the cutoff, a dithered threshold on the blended
+coverage decides whether the pixel is drawn, and the colours of the frames that pass are
+blended. The blended normal is used as it is, not renormalized.
+
+**Coverage.** A frame is shaded at `supersampling^2` samples per texel, so a thin crown
+has many partly covered texels; tested against the cutoff they would lose most of the
+crown. The coverage of each texel is dithered: the texel becomes opaque where its coverage
+exceeds a threshold of interleaved gradient noise, empty elsewhere. Every texel then
+passes with probability equal to its coverage, whatever its colour, so the alpha-weighted
+colour of the frame is kept. Scaling the alpha before a threshold instead keeps the most
+covered texels, the solid limbs of a conifer rather than its sparse needles: pine and fir
+impostors came out browner than the plant. Van Antwerpen et al. (2026) dither the opacity
+of far foliage for the same reason. A renderer should build the mipmaps of the atlas the
+same way, averaging and dithering each level (`lods.js` does), rather than scaling its
+alpha (Castaño 2010), which brings the bias back.
+
+Measured against level 0 rendered at four times the resolution without mipmaps, the
+impostors of the Pyrenees pine, fir, beech and oak cover 0.79 to 1.21 times its pixels
+from 50 to 400 m, and their unlit colour is within 2 of 255 of it per channel at 50 m,
+where the reference resolves the branches. The price is grain: in a still frame the edge
+of a crown is a dither of isolated texels. Dithering stays the default on purpose: an
+engine with temporal antialiasing averages the grain away over a few frames, and colour
+and coverage stay exact; only a viewer without it, like ours, shows the grain.
+
+Without a shader the level still draws: the quad is a vertical plane facing +Z whose UVs
+are the +Z frame, a single billboard. `max_screen_height` is the plant height times
+`frame_size / (2 radius)`, the frame magnification limit. The `extras` of the level carry
+`lod_kind: "impostor"` and `impostor: {layout: "hemi-octahedral", frames, frame_size,
+center, radius}`.
+
+### `ImpostorOptions`
+
+| Field | Default | Meaning |
+|---|---|---|
+| `frames` | 8 | frames per side of the grid |
+| `frame_size` | 128 | texels per side of a frame |
+| `supersampling` | 3 | samples per texel side |
+| `alpha_cutoff` | 0.5 | alpha-test threshold of the material |
+
 ### `BillboardOptions`
 
 | Field | Default | Meaning |
@@ -165,7 +225,7 @@ rasterize.
 With `--lods N`, `--billboard` or `--wind`, `arbrume gen` writes one file per level,
 `<name>_lod<k>.glb`, the billboard last; with `--lod-file`, one file whose root node has a
 child per level, `<name>_LOD0`, `<name>_LOD1`, ... Each file or level node records
-`lod`, `lod_kind` (`mesh` or `billboard`), `lod_budget`, `lod_triangles`,
+`lod`, `lod_kind` (`mesh`, `billboard` or `impostor`), `lod_budget`, `lod_triangles`,
 `max_screen_height` and `quality` in its `extras`. `MSFT_lod` is not written: the
 importers we tried do not keep it ([Wind](wind.md#gltf-carriage-trial) has the trial).
 With `--instance-leaves` (and `--lod-file`) the leaves of each mesh level are written as
@@ -228,5 +288,11 @@ thread and a batch runs plants in parallel.
   it moves them by up to `reach_factor` tolerances.
 - Billboard clouds miss the bin refinement of Décoret et al., so planes are those of the
   bin centres; sparse crowns and planes seen edge on are their weak cases.
-- The atlas is not mipmapped and the billboard does not change with the view direction
-  (no octahedral impostor yet).
+- The atlases are not mipmapped. Alpha-tested leaves and planes lose coverage with
+  ordinary mipmaps (broadleaf crowns kept 40 % of their pixels at 150 m); renderers should
+  build coverage-preserving mipmaps (Castaño 2010), as `tools/ecosystem_viewer/lods.js`
+  does, or use the "preserve coverage" option of their texture import.
+- Dithered coverage makes impostor silhouettes grainy in still frames.
+- At 400 m conifer impostors stay a few levels redder than the reference, which then
+  misses the thinnest branches itself.
+- Impostors cover the upper hemisphere only; views from below use the horizontal frames.

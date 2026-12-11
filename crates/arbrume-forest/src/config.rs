@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 use arbrume_core::species::Species;
 use arbrume_gen::{
-    BillboardMethod, BillboardOptions, LodOptions, LodSettings, preset_toml, presets,
+    BillboardMethod, BillboardOptions, ImpostorOptions, LodOptions, LodSettings, preset_toml,
+    presets,
 };
 use arbrume_pack::{PackStore, split_species_id};
 use serde::Deserialize;
@@ -297,6 +298,9 @@ pub struct LibraryConfig {
     /// Quality of level 0.
     #[serde(default = "default_quality")]
     pub quality: f32,
+    /// An octahedral impostor as the last level.
+    #[serde(default)]
+    pub impostor: bool,
 }
 
 impl Default for LibraryConfig {
@@ -308,6 +312,7 @@ impl Default for LibraryConfig {
             textures: true,
             wind: false,
             quality: default_quality(),
+            impostor: false,
         }
     }
 }
@@ -555,6 +560,7 @@ impl ForestConfig {
                 },
                 billboard,
                 billboard_source: 1,
+                impostor: library.impostor.then(ImpostorOptions::default),
                 wind: library.wind,
                 leaf_instances: false,
             },

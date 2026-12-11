@@ -24,6 +24,7 @@ packs
 raster
 cli
 forest
+ecosystem
 annotations
 fitting
 python

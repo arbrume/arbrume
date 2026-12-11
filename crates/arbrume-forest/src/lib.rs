@@ -61,7 +61,7 @@ pub use config::{
 pub use coupled::{Coupled, CoupledSettings, CoupledTree, grow_coupled};
 pub use error::ForestError;
 pub use exclude::{Exclusion, Exclusions, RasterMask, Shape};
-pub use export::{COUPLED_VARIANT, Written, write_forest};
+pub use export::{COUPLED_VARIANT, Written, impostor_extras, write_forest};
 pub use forest::Forest;
 pub use library::{LibrarySettings, SpeciesVariants, Variant, VariantSpec, build_library};
 pub use place::{Instance, Mode, PlaceReport, PlaceSettings, SpeciesCounts, place};
