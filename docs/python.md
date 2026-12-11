@@ -176,6 +176,107 @@ billboard last; `kinds`, `max_screen_height`, `seed`, `height`, `crown_radius`,
 `coupled` the `(instance index, Tree)` of the coupled region. The placement depends on
 the config only, not on `threads`. An invalid config raises `ValueError`.
 
+## Ecosystems
+
+`arbrume.Ecosystem` runs the forest succession simulation of [Ecosystems](ecosystem.md),
+the pipeline of `arbrume ecosystem`, from Python:
+
+```python
+eco = arbrume.Ecosystem("example", 1000.0, backend="auto")  # hills of 1 km
+for step in range(10):  # 100 years; progress or a stop between steps
+    eco.simulate(10)
+eco.year, eco.device  # 100, 'NVIDIA GeForce RTX 5070 (Vulkan, ...)'
+
+trees = eco.trees(min_height=4.0)  # the mature trees of this year
+trees.positions, trees.yaws, trees.heights  # (n, 3) Y up on the terrain, (n,), (n,)
+trees.species, trees.dbh, trees.ages, trees.carbon, trees.cells
+
+maps = eco.maps()  # the grids of this year
+maps.species, maps.height, maps.light  # (rows, columns) over 2 m cells
+maps.canopy, maps.regeneration, maps.seed_probability, maps.resources
+
+eco.write("out/ecosystem")  # trees.csv, instances.bin/.csv, ecosystem.json, terrain.*
+forest = eco.grow("out/ecosystem", variants=2)  # an arbrume.Forest; forest files in out
+```
+
+**Loading.** `Ecosystem(species, terrain, *, latitude=45.0, lips=None, models=None,
+backend="auto", threads=None)`:
+
+- `species`: `"example"` (the three species of `crates/arbrume-ecosystem/data/example_species.json`, built in),
+  the JSON text of a preset, or the path of a preset file ([Species](ecosystem.md#species)).
+  Model files of a preset file are relative to its directory.
+- `terrain`: a number, the side in meters of a square of procedural hills (those of
+  `arbrume ecosystem --hills`); a dict `{"heightmap": path, "size": [x, z], "heights":
+  [low, high]}` (`--heightmap`, `--size`, `--heights`); or the path of an upstream
+  environment folder (`--env`). The terrain must be at least 20 m on a side.
+- `latitude` sets the sunlight of hills and heightmaps; `lips` is a folder of light
+  patterns, generated from the crowns when absent; `models` maps a species key to its
+  Arbrume species, like `--model KEY=SPECIES`.
+- `backend`: `"auto"` (the graphics card when wgpu finds one, else the processor),
+  `"gpu"` or `"cpu"`. `device` names what runs it. `threads` sets the worker threads of
+  the processor work (default: the global `rayon` pool).
+
+An invalid preset, terrain, model key or backend raises `ValueError`; a file that cannot
+be read, or a graphics card that fails (or is missing with `"gpu"`), `RuntimeError`.
+
+**Running.** `simulate(years)` advances the simulation by `years`, without the GIL; `year`
+counts the years so far. Several calls give the same state as one call with their sum, so
+a long run can be cut into steps to show progress or to stop. Within a backend the result
+does not depend on the steps nor on `threads`; the processor and the graphics card can
+differ by a few trees (see [Backends and equivalence](ecosystem.md#backends-and-equivalence)).
+
+**Reading.** `trees(min_height=0.0)` and `maps()` copy the state of the current year once
+into an `EcosystemTrees` or an `EcosystemMaps`, whose array properties are read-only NumPy
+views of that copy, like the arrays of a `Tree` ([](#arrays-without-copies)); `buffer(name)`
+returns the raw `Buffer`. Later years do not change them.
+
+| `EcosystemTrees` | Shape | dtype | Content |
+|---|---|---|---|
+| `species` | `(n,)` | uint16 | index into `eco.species` |
+| `positions` | `(n, 3)` | float32 | base of the trunk on the terrain, meters, Y up: the center of its 2 m cell moved by up to 1 m, as in `trees.csv` |
+| `yaws` | `(n,)` | float32 | turn about the vertical axis in radians, as in the instance tables |
+| `heights`, `dbh` | `(n,)` | float32 | height and diameter at breast height, meters |
+| `ages`, `carbon` | `(n,)` | float32 | nominal age (argument of the growth function), carbon pool (at most 1, under 0 under stress) |
+| `cells` | `(n, 2)` | int32 | column and row of the 2 m cell |
+
+| `EcosystemMaps` | Shape | dtype | Content |
+|---|---|---|---|
+| `species` | `(rows, columns)` | uint8 | species of the mature tree of the cell, 255 for none |
+| `height` | `(rows, columns)` | float32 | its height in meters, 0 for none |
+| `age`, `carbon` | `(rows, columns)` | float32 | its nominal age and carbon pool |
+| `light` | `(rows, columns)` | float32 | light interference field: the share of light under the crowns, 1 in the open |
+| `canopy` | `(rows10, columns10, 2)` | float32 | tallest and mean tree height of each 10 m cell, as of the start of the last year |
+| `regeneration` | `(species, rows, columns)` | float32 | nominal age of the mean sapling of each species |
+| `seed_probability` | `(species, rows20, columns20)` | float32 | seed probability over 20 m cells |
+| `resources` | `(layers, rows, columns)` | float32 | sunlight of months 2 to 10, moisture, temperature, slope, and wind when the scene has one |
+
+Rows run along the terrain `z` axis and columns along `x`: cell `(row, column)` covers
+`x` from `2 * column` to `2 * column + 2` meters from the terrain origin. `species`
+lists the species of the preset (`species` key, `name`, `color`, `model`, `model_height`)
+and `terrain` holds `origin`, `size`, `samples` and the `heights` as a `(rows, columns)`
+array.
+
+**Writing and growing.** `write(out, *, min_height=0.0, variants=1)` writes the files of
+`arbrume ecosystem` without `--grow` ([Outputs](ecosystem.md#outputs)); for the same
+preset, terrain and years they are byte-identical to those of the command line on the
+processor (a test checks it when `ARBRUME_CLI` is set). `grow(out=None, **options)` groups
+the trees, grows the variants of each group among their neighbours and returns an
+`arbrume.Forest` ([Forests](#forests)) whose `report` also holds `groups`,
+`sapling_groups`, `saplings`, `unique_meshes`, `stand_trees` and `calibration_seconds`;
+with `out` it writes the forest files of `--grow` there. Its options are those of
+`--grow`, with the same defaults: `min_height` (0), `variants` (1), `age_bands` (4),
+`vigor_bands` (2), `stand_radius` (6.0), `quality` (1.0), `lods` (3), `impostor`
+(`True`), `saplings` (`False`), `sapling_bands` (3) and `sapling_light_bands` (2, the
+bands of light under the canopy of [Young plants](ecosystem.md#young-plants); 0 grows
+them in the open); an unknown option raises `TypeError`.
+
+Measured on a 16-thread processor and an RTX 5070 (Windows, the release wheel), with the
+example species on 1 km of hills: loading 0.58 s on the processor and 3.7 s on the
+graphics card (device and shaders), 100 years in steps of 10 in 37.2 s on the processor
+and 0.22 s on the graphics card, about 191,000 trees, `trees()` and `maps()` together
+0.05 s (processor) and 0.5 s (graphics card, which reads the grids back), then `grow()`
+of the graphics card result with the defaults, 20 groups and meshes, in 16.1 s.
+
 ## Surroundings, voxel masks and growth frames
 
 Species in the self-organizing mode grow in response to what stands around them
@@ -452,3 +553,118 @@ Arbrume coordinates are Y up (glTF); Blender is Z up, so the extension rotates t
 object by 90 degrees about X (or swaps the axes in NumPy). `ravel()` of a C-contiguous
 array is a view, not a copy; `astype(np.int32)` and the per-loop UV gather do copy,
 because Blender wants `int32` indices and per-loop UVs.
+
+### An ecosystem in Blender
+
+This script simulates 100 years of the example species over 200 m of hills, builds the
+terrain mesh, and puts one instance of a species prototype (a cone 1 m tall, coloured
+with the species `color`) on every tree with geometry nodes, scaled to the tree height
+and turned by its yaw. Each tree is a point of one mesh carrying `species`, `height`
+and `yaw` attributes, so there is one object whatever the number of trees. Replace the
+cones with any objects 1 m tall, such as the levels of `eco.grow()`, to get real trees.
+
+```python
+import bpy
+import numpy as np
+
+import arbrume
+
+eco = arbrume.Ecosystem("example", 200.0)  # the graphics card when there is one
+wm = bpy.context.window_manager
+wm.progress_begin(0, 100)
+for step in range(10):  # 100 years, in steps: room for a progress bar or a stop
+    eco.simulate(10)
+    wm.progress_update(10 * (step + 1))
+wm.progress_end()
+trees = eco.trees(min_height=2.0)
+
+
+def z_up(points):
+    """Arbrume (x, y up, z) to Blender (x, -z, y up)."""
+    return np.stack([points[:, 0], -points[:, 2], points[:, 1]], axis=1).astype(np.float32)
+
+
+# The terrain, one vertex per height sample.
+terrain = eco.terrain
+heights = terrain["heights"]
+rows, columns = heights.shape
+(x0, z0), (sx, sz) = terrain["origin"], terrain["size"]
+xs, zs = np.meshgrid(np.linspace(x0, x0 + sx, columns), np.linspace(z0, z0 + sz, rows))
+ground = bpy.data.meshes.new("terrain")
+ground.from_pydata(
+    z_up(np.stack([xs.ravel(), heights.ravel(), zs.ravel()], axis=1)).tolist(),
+    [],
+    [
+        (r * columns + c, r * columns + c + 1, (r + 1) * columns + c + 1, (r + 1) * columns + c)
+        for r in range(rows - 1)
+        for c in range(columns - 1)
+    ],
+)
+bpy.context.scene.collection.objects.link(bpy.data.objects.new("terrain", ground))
+
+# One prototype per species, 1 m tall with its base at the origin, in a collection that
+# is not in the scene. Instance on Points picks them by name order, hence the prefix.
+library = bpy.data.collections.new("ecosystem_species")
+for s, species in enumerate(eco.species):
+    bpy.ops.mesh.primitive_cone_add(radius1=0.15, depth=1.0, location=(0.0, 0.0, 0.5))
+    cone = bpy.context.object
+    cone.data.transform(cone.matrix_world)
+    cone.location = (0.0, 0.0, 0.0)
+    cone.name = f"{s:02d}_{species['species']}"
+    for collection in cone.users_collection:
+        collection.objects.unlink(cone)
+    library.objects.link(cone)
+    material = bpy.data.materials.new(species["name"])
+    rgb = [int(species["color"][i : i + 2], 16) / 255.0 for i in (1, 3, 5)]
+    material.diffuse_color = (*rgb, 1.0)
+    cone.data.materials.append(material)
+
+# One point per tree, carrying its species, height and turn.
+points = bpy.data.meshes.new("ecosystem_trees")
+points.vertices.add(len(trees))
+points.vertices.foreach_set("co", z_up(trees.positions).ravel())
+for name, kind, values in (
+    ("species", "INT", trees.species.astype(np.int32)),
+    ("height", "FLOAT", trees.heights),
+    ("yaw", "FLOAT", trees.yaws),
+):
+    points.attributes.new(name, kind, "POINT").data.foreach_set("value", values)
+forest = bpy.data.objects.new("ecosystem", points)
+bpy.context.scene.collection.objects.link(forest)
+
+# Geometry nodes: an instance of the species prototype on every point.
+group = bpy.data.node_groups.new("ecosystem_instances", "GeometryNodeTree")
+group.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+group.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+nodes, link = group.nodes, group.links.new
+
+
+def attribute(name, kind):
+    node = nodes.new("GeometryNodeInputNamedAttribute")
+    node.data_type = kind
+    node.inputs["Name"].default_value = name
+    return node.outputs["Attribute"]
+
+
+info = nodes.new("GeometryNodeCollectionInfo")
+info.inputs["Collection"].default_value = library
+info.inputs["Separate Children"].default_value = True
+info.inputs["Reset Children"].default_value = True
+place = nodes.new("GeometryNodeInstanceOnPoints")
+place.inputs["Pick Instance"].default_value = True
+turn = nodes.new("ShaderNodeCombineXYZ")
+link(attribute("yaw", "FLOAT"), turn.inputs["Z"])
+link(nodes.new("NodeGroupInput").outputs[0], place.inputs["Points"])
+link(info.outputs[0], place.inputs["Instance"])
+link(attribute("species", "INT"), place.inputs["Instance Index"])
+link(turn.outputs[0], place.inputs["Rotation"])
+link(attribute("height", "FLOAT"), place.inputs["Scale"])
+link(place.outputs[0], nodes.new("NodeGroupOutput").inputs[0])
+forest.modifiers.new("trees", "NODES").node_group = group
+```
+
+Run in background Blender 5.3 (Python 3.13) with the Windows wheel, it placed 7,647
+instances, one per tree of 2 m and more, coloured by species on the terrain, with the
+yaw of `instances.bin`: the Blender CI job (`blender/tests/test_ecosystem_logic.py`)
+checks these positions and turns against the instance table the ecosystem writes. The
+script was not run on Blender 4.2.

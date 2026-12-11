@@ -473,6 +473,7 @@ pub struct Surroundings {
     pub envelope: Option<Shape>,   // volume the crown may fill
     pub occluders: Vec<Occluder>,  // volumes that block growth, cast shade, or both
     pub water: Option<Water>,      // read by aquatic species only (docs/underwater.md)
+    pub canopy_light: Option<f32>, // share of the open-sky light a canopy above lets through
 }
 pub struct Occluder { pub shape: Shape, pub blocks: bool, pub shade: f32 }
 ```
@@ -528,6 +529,26 @@ a light simulation. A wall has `shade = 1`; the crown of a neighbour is an ellip
 with `blocks = false` and a larger `shade`. The shade of occluders also enters `V`: its
 central difference over one voxel along each axis is added to the gradient of $s$, so
 buds turn away from a shading wall as well as being darkened by it.
+
+**Canopy light.** `canopy_light = I` (in `[0, 1]`, unset for open sky) stands for a
+canopy far above the plant, out of reach of the shadow pyramid: the exposure of every bud
+is multiplied by one factor `L` before `light_exponent` applies. `L` is not `I`, because
+the model has a compensation point: a bud makes `floor(alpha * Q)` metamers, so a
+seedling, whose bud sees `Q = C`, grows nothing once `alpha * (C L)^e < 1`
+(`forest_grown_broadleaf` makes 7 060 metamers in 30 cycles in the open, 273 at
+`L = 0.6`, a bare stem of 30 at 0.5 and none at 0.45). `L` is set so that the resource
+of a seedling above that one metamer is the share `I` of what it is in the open,
+`alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual.
+The rule is derived for a single-stem seedling with the Borchert-Honda split, which at
+`I = 0` grows one metamer a cycle while it has one bud. Near that point growth is
+irregular, as a bud whose share falls under one metamer stops: the self-organizing test
+fixture (Borchert-Honda) makes 28, 19, 56, 8 and 161 metamers in 14 cycles at `I` = 0,
+0.02, 0.05, 0.1 and 0.2, then 290, 551 and 1 101 at 0.3, 0.5 and 1. Species with the
+priority split respond weakly and not monotonically, since the leader takes the resource
+first: `excurrent_conifer` at 12 cycles makes 284, 268, 273, 337, 344 and 420 metamers
+and reaches 6.98, 6.93, 6.75, 7.37, 7.38 and 7.22 m at `I` = 0, 0.05, 0.1, 0.244, 0.5
+and 1. The parametric mode ignores it. The young plants of
+[ecosystems](ecosystem.md#young-plants) are grown with it.
 
 ### Guides: painted strokes
 

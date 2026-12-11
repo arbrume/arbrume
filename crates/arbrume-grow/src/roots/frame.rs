@@ -142,6 +142,7 @@ impl<'a> SoilView<'a> {
                 envelope: None,
                 occluders,
                 water: None,
+                canopy_light: None,
             },
         }
     }
@@ -246,6 +247,7 @@ mod tests {
             envelope: None,
             occluders: vec![Occluder::obstacle(rock)],
             water: None,
+            canopy_light: None,
         };
         let view = SoilView::new(&soil, &surroundings, 3.0, 0.1);
         let turned = |p: Vec3| view.mirror.point(p);

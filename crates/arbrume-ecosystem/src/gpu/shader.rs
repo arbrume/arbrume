@@ -11,9 +11,12 @@
 //!    `Uniforms` (set 2, binding 0), in order of appearance; the host fills it by name.
 //! 4. Image bindings get `set = 0` and storage buffers `set = 1`, because OpenGL numbers
 //!    them separately and Vulkan does not.
-//! 5. The lines of [`PATCHES`] are replaced: constructs the GLSL front end of naga rejects.
-//! 6. After parsing, `barrier()` is narrowed to work group memory ([`PassShader::new`]).
+//! 5. The lines of [`PATCHES`] are replaced: constructs a shader compiler mistranslates.
+//! 6. With [`ImageAccess::ReadWrite`], the `readonly` and `writeonly` qualifiers of the
+//!    images are dropped.
+//! 7. After parsing, `barrier()` is narrowed to work group memory ([`PassShader::new`]).
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use wgpu::naga;
@@ -26,6 +29,34 @@ pub const IMAGE_SET: u32 = 0;
 pub const BUFFER_SET: u32 = 1;
 /// Bind group of the uniform block.
 pub const UNIFORM_SET: u32 = 2;
+
+/// How the images of a pass are declared.
+///
+/// wgpu 31 on Direct3D 12 puts a barrier between two passes that use the same storage
+/// image only when the first one bound it read-write: a `writeonly` image read by the next
+/// pass as `readonly` (`seedCount`, written by `compute_seedsource.glsl` and read by
+/// `compute_sprob.glsl`) has no barrier, and the reads can see the texels of the previous
+/// year. Binding every image read-write gives each hand-off its barrier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageAccess {
+    /// As upstream declares them.
+    Declared,
+    /// Every image read-write.
+    ReadWrite,
+}
+
+/// Every upstream compute shader the graphics backend runs.
+pub const PASSES: [&str; 9] = [
+    "compute_canopy.glsl",
+    "compute_stamp.glsl",
+    "compute_lif.glsl",
+    "compute_regenLayers.glsl",
+    "compute_individuals.glsl",
+    "compute_seeding.glsl",
+    "compute_seedsource.glsl",
+    "compute_sprob.glsl",
+    "compute_fire.glsl",
+];
 
 /// Upstream sources by path relative to `shaders/`.
 const SOURCES: &[(&str, &str)] = &[
@@ -98,9 +129,13 @@ const SOURCES: &[(&str, &str)] = &[
 /// One replaced line: the file, the upstream line without its indentation, and ours.
 type Patch = (&'static str, &'static str, &'static str);
 
-/// Lines the GLSL front end of naga rejects, with their replacement.
+/// Lines that some shader compiler mistranslates, with their replacement.
 ///
-/// naga does not convert an integer literal to `float` in a `return`.
+/// - naga does not convert an integer literal to `float` in a `return`.
+/// - A burning cell of `compute_fire.glsl` becomes burned and empty with two
+///   read-modify-write calls on the same `species` texel. FXC, the default compiler of wgpu
+///   on Direct3D 12, loses the first store, and the cell stays burning. Both calls write
+///   `BURNED << 6 | 63` whatever the texel held, so one store does the same.
 const PATCHES: &[Patch] = &[
     ("include/lip.glsl", "return 0;", "return 0.0;"),
     (
@@ -109,6 +144,16 @@ const PATCHES: &[Patch] = &[
         "if (h < avg * 0.8) return 1.0;",
     ),
     ("include/vigor.glsl", "return 1;", "return 1.0;"),
+    (
+        "compute_fire.glsl",
+        "encodeBurnFlag(uv, BURNED);",
+        "imageStore(species, uv, uvec4((uint(BURNED) << 6) | 63u, 0, 0, 0));",
+    ),
+    (
+        "compute_fire.glsl",
+        "encodeSpecies(uv, 63);",
+        "// species 63 (empty) is in the store above",
+    ),
 ];
 
 /// The upstream text of `path`.
@@ -171,7 +216,7 @@ fn expand(file: &str) -> Vec<String> {
 /// # Panics
 /// When `file` is not an upstream shader, or a patch no longer applies.
 #[must_use]
-pub fn assemble(file: &str, nb_species: usize) -> String {
+pub fn assemble(file: &str, nb_species: usize, access: ImageAccess) -> String {
     let lines = expand(file);
     let uniforms: Vec<_> = lines.iter().filter_map(|l| loose_uniform(l)).collect();
     let mut out = String::from("#version 450\n#define COMPUTE_SHADER\n");
@@ -190,9 +235,14 @@ pub fn assemble(file: &str, nb_species: usize) -> String {
     let buffer = format!("layout (std430, set = {BUFFER_SET}, binding = ");
     let body = lines.iter().skip_while(|l| !l.starts_with("#version"));
     for line in body.skip(1).filter(|l| loose_uniform(l).is_none()) {
-        let line = line
+        let mut line = line
             .replace("layout (binding = ", &image)
             .replace("layout (std430, binding = ", &buffer);
+        if access == ImageAccess::ReadWrite && line.starts_with(&image) {
+            line = line
+                .replace(") readonly uniform ", ") uniform ")
+                .replace(") writeonly uniform ", ") uniform ");
+        }
         out.push_str(&line);
         out.push('\n');
     }
@@ -219,6 +269,8 @@ pub struct PassShader {
     pub module: naga::Module,
     /// Images the entry point uses: `(name, binding)` in [`IMAGE_SET`].
     pub images: Vec<(String, u32)>,
+    /// How the entry point may access each of its images: `(name, access)`.
+    pub image_access: Vec<(String, naga::StorageAccess)>,
     /// Storage buffers the entry point uses: `(name of the array, binding)` in
     /// [`BUFFER_SET`].
     pub buffers: Vec<(String, u32)>,
@@ -264,8 +316,12 @@ impl PassShader {
     /// # Errors
     /// [`EcosystemError::Gpu`] with the messages of naga when the shader does not parse or
     /// validate.
-    pub fn new(file: &'static str, nb_species: usize) -> Result<Self, EcosystemError> {
-        let text = assemble(file, nb_species);
+    pub fn new(
+        file: &'static str,
+        nb_species: usize,
+        access: ImageAccess,
+    ) -> Result<Self, EcosystemError> {
+        let text = assemble(file, nb_species, access);
         let fail = |what: String| EcosystemError::Gpu(format!("{file}: {what}"));
         let options = naga::front::glsl::Options::from(naga::ShaderStage::Compute);
         let mut module = naga::front::glsl::Frontend::default()
@@ -285,6 +341,7 @@ impl PassShader {
         let mut shader = Self {
             file,
             images: Vec::new(),
+            image_access: Vec::new(),
             buffers: Vec::new(),
             uniforms: Vec::new(),
             uniform_span: 0,
@@ -305,6 +362,13 @@ impl PassShader {
             match (binding.group, ty) {
                 (IMAGE_SET, _) => {
                     let name = global.name.clone().unwrap_or_default();
+                    if let naga::TypeInner::Image {
+                        class: naga::ImageClass::Storage { access, .. },
+                        ..
+                    } = ty
+                    {
+                        self.image_access.push((name.clone(), *access));
+                    }
                     self.images.push((name, binding.binding));
                 }
                 (BUFFER_SET, naga::TypeInner::Struct { members, .. }) => {
@@ -332,27 +396,38 @@ impl PassShader {
     }
 }
 
+/// The accesses the passes of [`PASSES`] bind each image with (with `access` applied),
+/// one entry per distinct access.
+///
+/// # Errors
+/// [`EcosystemError::Gpu`] when a pass does not parse or validate.
+pub fn image_accesses(
+    nb_species: usize,
+    access: ImageAccess,
+) -> Result<HashMap<String, Vec<naga::StorageAccess>>, EcosystemError> {
+    let mut accesses: HashMap<String, Vec<naga::StorageAccess>> = HashMap::new();
+    for file in PASSES {
+        for (name, used) in PassShader::new(file, nb_species, access)?.image_access {
+            let list = accesses.entry(name).or_default();
+            if !list.contains(&used) {
+                list.push(used);
+            }
+        }
+    }
+    Ok(accesses)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// Every upstream compute shader this crate runs.
-    const FILES: [&str; 9] = [
-        "compute_canopy.glsl",
-        "compute_stamp.glsl",
-        "compute_lif.glsl",
-        "compute_regenLayers.glsl",
-        "compute_individuals.glsl",
-        "compute_seeding.glsl",
-        "compute_seedsource.glsl",
-        "compute_sprob.glsl",
-        "compute_fire.glsl",
-    ];
+    const FILES: [&str; 9] = PASSES;
 
     #[test]
     fn every_pass_parses_and_validates() {
         for file in FILES {
-            let shader = PassShader::new(file, 7).unwrap_or_else(|e| panic!("{e}"));
+            let shader =
+                PassShader::new(file, 7, ImageAccess::Declared).unwrap_or_else(|e| panic!("{e}"));
             assert_eq!(
                 shader.module.entry_points[0].workgroup_size,
                 [8, 8, 1],
@@ -364,13 +439,13 @@ mod tests {
 
     #[test]
     fn bindings_are_reflected_by_name() {
-        let lif = PassShader::new("compute_lif.glsl", 3).unwrap();
+        let lif = PassShader::new("compute_lif.glsl", 3, ImageAccess::Declared).unwrap();
         let names: Vec<&str> = lif.images.iter().map(|(name, _)| name.as_str()).collect();
         assert_eq!(names, ["species", "lif", "lips", "stamp"]);
         assert_eq!(lif.buffers, [("lipRadius".to_owned(), 1)]);
         let radius = lif.uniforms.iter().find(|u| u.name == "R").unwrap();
         assert!(!radius.is_float);
-        let regen = PassShader::new("compute_regenLayers.glsl", 3).unwrap();
+        let regen = PassShader::new("compute_regenLayers.glsl", 3, ImageAccess::Declared).unwrap();
         assert!(
             regen
                 .uniforms
@@ -383,7 +458,7 @@ mod tests {
 
     #[test]
     fn loose_uniforms_move_into_the_block() {
-        let text = assemble("compute_seedsource.glsl", 5);
+        let text = assemble("compute_seedsource.glsl", 5, ImageAccess::Declared);
         assert!(text.starts_with("#version 450\n#define COMPUTE_SHADER\n#define nbSpecies 5\n"));
         assert!(text.contains(
             "uniform Uniforms\n{\n    int nx;\n    int ny;\n    int gx;\n    int gy;\n};"
@@ -393,5 +468,32 @@ mod tests {
             "layout (set = 0, binding = 2, r32f) writeonly uniform image2DArray seedCount;"
         ));
         assert!(text.contains("layout (std430, set = 1, binding = 0) readonly buffer Buffer1"));
+    }
+
+    #[test]
+    fn read_write_access_drops_the_qualifiers_of_images_only() {
+        let text = assemble("compute_sprob.glsl", 3, ImageAccess::ReadWrite);
+        let image = |rest: &str| format!("layout (set = 0, binding = {rest};");
+        assert!(text.contains(&image("0, r32f) uniform image2DArray seedCount")));
+        assert!(text.contains(&image("1, r32f) uniform image2DArray sProbs")));
+        assert!(text.contains("layout (std430, set = 1, binding = 0) readonly buffer Buffer2"));
+        for file in FILES {
+            PassShader::new(file, 3, ImageAccess::ReadWrite).unwrap_or_else(|e| panic!("{e}"));
+        }
+    }
+
+    #[test]
+    fn image_accesses_join_the_passes() {
+        use naga::StorageAccess as A;
+        let rw = A::LOAD | A::STORE;
+        let declared = image_accesses(3, ImageAccess::Declared).unwrap();
+        assert_eq!(declared["species"], [rw]);
+        assert!(declared["age"].contains(&rw));
+        assert_eq!(declared["ressources"], [A::LOAD]);
+        let mut seed_count = declared["seedCount"].clone();
+        seed_count.sort_by_key(A::bits);
+        assert_eq!(seed_count, [A::LOAD, A::STORE]);
+        let all = image_accesses(3, ImageAccess::ReadWrite).unwrap();
+        assert!(all.values().all(|a| *a == [rw]), "{all:?}");
     }
 }

@@ -267,12 +267,76 @@ stands for, as section 7.2 of the paper describes:
 5. Every draw is a hash of the cell, so a cell whose mean trees do not change keeps its
    plants.
 
-Their variants are grown in the open, one set per species and band of height
-(`--sapling-bands`, 3 by default, between 1.5 m and 4 m), to the calibrated age of the
-middle of the band, with one level of detail. The same three scenes, with the presets
-`Boxwood=thicket_shrub`, `Pine=pine_like`, `Fir=excurrent_conifer`, `Oak=oak_like` and
-`Beech=forest_grown_broadleaf` (a choice made by eye for these runs, not a calibrated
-mapping):
+Their variants are grown under the canopy (`young::GroupedForest::add_saplings`), with
+one level of detail:
+
+1. **Light.** Each plant keeps the light of its cell: the light interference field of
+   the last simulated year, the share of the open-sky light the crowns around let
+   through.
+2. **Groups.** The plants of a species are cut into `--sapling-bands` bands of height (3
+   by default, between 1.5 m and 4 m) and `--sapling-light-bands` bands of light (2 by
+   default), the light at the quantiles of that species. A group is a species, a band of
+   height and a band of light, and grows `--variants` variants.
+3. **Growth under shade.** A group's variants are grown with `canopy_light` (see
+   [Surroundings](growth.md#surroundings)) set to the median light of its band, so every
+   bud of the self-organizing model sees that much less light: the plant makes fewer
+   shoots and sheds more of its shaded branches. The growth model has a compensation
+   point (a bud makes `floor(alpha * Q)` metamers, so with the usual coefficients a
+   seedling grows nothing under half the open light), so the light is not applied as is:
+   the resource of a single-stem seedling above the one metamer it needs is the share of
+   the light of what it is in the open. Species with the priority split
+   (`excurrent_conifer`) respond weakly and not monotonically to it.
+4. **Age.** The height curve of the species is grown again under that light, and the
+   variants are grown to the cycle at which it is closest to the middle of the height
+   band: a shaded plant is older than an open one of the same height. A group whose
+   curve, or any of whose variants (grown with their own seeds and coefficients), stops
+   below the bottom of its height band under that light is grown in the open instead,
+   rather than scaled up from a stalled seedling.
+5. **Parametric species** (`pine_like`, `oak_like`) do not read light: they keep one band,
+   grown in the open. `--sapling-light-bands 0` grows every species in the open.
+
+The canopy is not grown with the plant as the stand of a mature tree is: the shadow of a
+metamer reaches only `shadow_depth` voxels below it, at scale 1 about 1.8 m for
+`forest_grown_broadleaf`, 1.0 m for `excurrent_conifer` and 0.7 m for `thicket_shrub`, so
+crowns several meters above a young plant would cast it no shade. There are at most
+`species x height bands x light bands x variants` meshes.
+
+On the 2 km scene (700 years, presets `Boxwood=thicket_shrub`, `Pine=pine_like`,
+`Fir=excurrent_conifer`, `Oak=oak_like`, `Beech=forest_grown_broadleaf`, 2 variants), the
+median light of the bands is 0.047 and 0.211 for boxwood, 0.244 and 0.371 for fir, 0.187
+and 0.304 for beech. The young plants take 24 groups instead of 15 and 124 meshes instead
+of 106. Their variants, at the band ages the calibration picks (leaf triangles of level 0,
+mean of the two variants; height and crown width at scale 1):
+
+| Group | Open: age, height, crown, leaf triangles | Shaded: light, age, height, crown, leaf triangles |
+|---|---|---|
+| Fir, 1.5 to 2.3 m | 3, 1.89 m, 1.17 m, 418 | 0.244: 4, 2.27 m, 1.42 m, 779 |
+| Fir, 3.2 to 4 m | 6, 3.70 m, 2.19 m, 2 413 | 0.244: 6, 3.64 m, 2.00 m, 1 777 |
+| Beech, 3.2 to 4 m | 5, 3.46 m, 0.79 m, 297 | 0.187: 9, 3.54 m, 0.78 m, 162 |
+
+The same individual grown open and under the same light, with `arbrume gen
+--surroundings` and `canopy_light` (seed 1):
+
+| Preset, light | Age | Metamers | Leaves | Height | Crown width |
+|---|---|---|---|---|---|
+| `thicket_shrub`, open | 17 | 1 982 | 2 158 | 2.64 m | 3.25 m |
+| `thicket_shrub`, 0.211 | 17 | 187 | 209 | 1.43 m | 1.61 m |
+| `excurrent_conifer`, open | 12 | 420 | 617 | 7.22 m | 4.82 m |
+| `excurrent_conifer`, 0.244 | 12 | 337 | 487 | 7.37 m | 4.53 m |
+| `forest_grown_broadleaf`, open | 30 | 7 060 | 9 045 | 21.5 m | 13.5 m |
+| `forest_grown_broadleaf`, 0.187 | 30 | 250 | 285 | 15.5 m | 4.4 m |
+
+The shrub under shade is a few sparse stems instead of a dense dome, the broadleaf a
+thin pole with a narrow crown; the conifer, whose leader takes the resource first, keeps
+its height and loses a fifth of its shoots. At band heights the broadleaf preset is a
+single stem in the open as well, so its young plants change little, and the fir groups
+differ little from open ones. Near the compensation point the model is irregular, since
+a bud whose share falls under one metamer stops: boxwood stops at 0.4 to 0.6 m at 0.047
+and at 1.0 to 1.6 m at 0.211, below the bottoms of its bands, so all six of its groups
+fall back to the open; on this scene only fir and beech are grown under shade.
+
+The table below was measured with the variants grown in the open, as
+`--sapling-light-bands 0` grows them:
 
 | Scene | Young plants | Drawn in | Their groups | All meshes | Writing the files | `forest_instanced.glb` | `forest_instances.bin` |
 |---|---|---|---|---|---|---|---|
@@ -289,6 +353,29 @@ Presets that stop growing well under the `hmax` of their species are stretched t
 reach it: `spruce_like` stops at 17.5 m and looks sparse as a 25 m fir, where
 `excurrent_conifer` reaches 27 m.
 
+## From Python
+
+The Python package runs the same pipeline with `arbrume.Ecosystem` (see
+[Python bindings](python.md#ecosystems), which also has a Blender script that instances
+the trees on the terrain):
+
+```python
+import arbrume
+
+eco = arbrume.Ecosystem("example", 1000.0, backend="cpu")  # the example preset, --hills 1000
+eco.simulate(200)  # --years 200; may be called in steps
+trees = eco.trees()  # positions, heights, species, ... as NumPy arrays
+maps = eco.maps()  # species, height, light, canopy, regeneration, ... grids
+eco.write("out/ecosystem")  # the files of the command line, without --grow
+forest = eco.grow("out/ecosystem", saplings=True)  # --grow --saplings
+```
+
+The terrain is a side of hills, a heightmap dict or an environment folder; the options
+of `grow` are those of `--grow` with the same defaults. The files `write` gives equal
+those of the command line for the same inputs on the processor backend. The steps around
+the simulation that both share (the scene, the models, the files, the grouped forest)
+are in `arbrume_ecosystem::pipeline`.
+
 ## Backends and equivalence
 
 Both backends work on `Buffers`, which holds every grid in the layout of the upstream
@@ -299,9 +386,12 @@ The graphics backend parses the upstream GLSL with the front end of naga after a
 mechanical edits (include expansion, a uniform block for the loose uniforms, binding
 sets; `UPSTREAM.md` lists them) and keeps the upstream work group sizes and dispatch
 shapes. The state stays on the card from year to year: nothing is read back until the
-trees or the timings are asked for. It needs a card and driver that expose `R8UI`,
-`R16F` and `RG32F` storage images (Vulkan, Direct3D 12 or Metal through wgpu); without
-one, `--backend auto` uses the processor.
+trees or the timings are asked for. It needs a card and driver (Vulkan, Direct3D 12 or
+Metal through wgpu) that bind `R8UI`, `R16F`, `R32F` and `RG32F` storage images with the
+access each pass declares: `species` (`R8UI`) and `age`, `carbonPool` and `regenLayers`
+(`R32F`) read-write, the others read-only or write-only, and on Direct3D 12 all of them
+read-write. A Metal card of read-write tier 1 cannot write and read `R8UI`. Without
+such a card, `--backend auto` uses the processor.
 
 The processor backend computes the same quantities in `f32`, in parallel over rows, and is
 organised for a processor where that pays (`UPSTREAM.md` lists how each module differs
@@ -311,6 +401,77 @@ century (`tests/gpu.rs`); differences can only come from the rounding of `exp`, 
 the trigonometric functions, and from the order of a few sums and products. The fire is the exception, documented in
 `cpu/compute_fire.rs`: the processor reads the state from before the step, the shader
 lets fire run ahead within a step.
+
+### Graphics interfaces
+
+wgpu looks for a card on Vulkan, Direct3D 12 and Metal. The environment variable
+`WGPU_BACKEND` (`vulkan`, `dx12`, `metal`, or a comma list) restricts the search, for the
+command line, the examples and the tests alike; in code, set `GpuOptions::backends`. On
+Direct3D 12, wgpu compiles the shaders with DXC when it finds `dxcompiler.dll` on the
+`PATH` (the Windows SDK ships one in `bin\<version>\x64`), and with the older FXC
+otherwise; `WGPU_DX12_COMPILER=fxc` or `dxc` forces one. OpenGL is not built in. A
+`WGPU_BACKEND` that names none of `vulkan`, `dx12` and `metal` (a typing error, or `gl`)
+is an error, also with `--backend auto`, rather than a reason to fall back to the
+processor.
+
+To test one interface, name it: with `WGPU_BACKEND` set, a missing card fails the tests
+instead of skipping them.
+
+```sh
+WGPU_BACKEND=dx12 cargo test --release -p arbrume-ecosystem --test gpu -- --nocapture
+```
+
+Tested on 2026-12-11 on an NVIDIA GeForce RTX 5070 (driver 610.88), Windows 11 build
+26200, wgpu 31.0.1, with `tests/gpu.rs`:
+
+| Interface | Shader compiler | Texels that differ after each pass | Century: trees per species (processor 4805, 4022, 1) | Cells holding another species | Cells on fire (processor 359) |
+|---|---|---|---|---|---|
+| Vulkan | SPIR-V from naga | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+| Direct3D 12 | FXC | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+| Direct3D 12 | DXC (Windows SDK 10.0.26100) | 0 | 4805, 4022, 1 | 0 of 11 875 | 359 |
+
+Direct3D 12 needs two adaptations, without which the same test failed there (`UPSTREAM.md`
+lists both):
+
+- wgpu 31 puts a barrier between two passes that use the same storage image on Direct3D 12
+  only when the first pass binds it read-write. `compute_seedsource.glsl` writes
+  `seedCount` write-only and `compute_sprob.glsl` reads it read-only, so the seed pass read
+  the counts of the previous year: 65.9 % of the `sProbs` texels differed after the pass,
+  and 1 095 of 11 875 cells held another species after a century. On Direct3D 12 every
+  image is therefore bound read-write; Vulkan and Metal keep the access the shaders declare.
+- FXC loses the first of the two stores that turn a burning cell into a burned, empty one
+  in `compute_fire.glsl`, and the cell stayed burning. One store of the same value
+  replaces them on every interface.
+
+Not tested: Metal, which needs a Mac; Linux, because this machine has no WSL2
+distribution installed. Under Linux the graphics backend uses Vulkan, through the
+vendor driver or a software one such as lavapipe.
+
+Speed on the same card, which another job kept 97 % busy during these runs: the times
+are higher than in the tables below and only compare the interfaces with each other.
+Milliseconds per simulated year, upstream 2 km scene, 100 warm-up years then 100
+measured years, two runs each, interleaved:
+
+| | Vulkan | Direct3D 12, DXC | Direct3D 12, FXC |
+|---|---|---|---|
+| Wall clock | 7.44, 7.54 | 7.84, 8.08 | 16.78, 17.80 |
+| Passes | 7.34, 7.45 | 7.22, 7.44 | 15.98, 16.97 |
+| LIF pass | 5.23, 5.32 | 5.05, 5.38 | 14.12, 15.04 |
+| Mature trees at year 200 | 231 267 | 231 262 | 231 265 |
+
+On the 8 km scene (20 warm-up years, 20 measured, one run) a year takes 76.2 ms on
+Vulkan, 90.0 ms on Direct3D 12 with DXC and 105.2 ms with FXC, the light pass 56.8, 65.5
+and 85.3 ms; the three hold the same 766 026 mature trees. Vulkan is the fastest here,
+and on Direct3D 12 DXC is worth putting on the `PATH`: FXC makes the light pass up to
+2.8 times slower.
+
+### Continuous integration
+
+The GitHub runners of `.github/workflows/ci.yml` have no graphics card. There
+`tests/gpu.rs` prints `skipped` and passes, so CI tests the processor backend and the
+translation of the shaders (they must parse and validate with naga, `src/gpu/shader.rs`),
+not the graphics backend itself. Run `tests/gpu.rs` on a machine with a card, once per
+interface, before changing a shader, `src/gpu/` or the version of wgpu.
 
 ## What it costs
 

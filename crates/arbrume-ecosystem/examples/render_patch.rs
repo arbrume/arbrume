@@ -14,7 +14,8 @@ use std::path::{Path, PathBuf};
 use arbrume_core::mesh::{Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
 use arbrume_ecosystem::saplings::{SaplingSettings, instantiate_saplings};
-use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
+use arbrume_ecosystem::variants::{GroupSettings, GroupedForest, grouped_forest};
+use arbrume_ecosystem::young::SaplingGrowth;
 use arbrume_ecosystem::{
     Backend, Buffers, Climate, EcosystemData, EcosystemError, EcosystemSimulation, ResourceData,
     Settings,
@@ -231,6 +232,7 @@ fn main() -> Result<(), EcosystemError> {
     let growth = SaplingGrowth {
         saplings,
         limit,
+        light_bands: 2,
         variants: 2,
         seed: 1,
         library,

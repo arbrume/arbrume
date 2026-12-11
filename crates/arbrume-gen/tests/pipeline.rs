@@ -324,6 +324,7 @@ fn surroundings_shape_self_organizing_plants_only() {
         envelope: None,
         occluders: vec![Occluder::obstacle(wall.clone())],
         water: None,
+        canopy_light: None,
     };
     let open = GenParams::new(5, 12).with_quality(0.4);
     let walled = open.clone().with_surroundings(surroundings);
@@ -357,6 +358,7 @@ fn surroundings_shape_self_organizing_plants_only() {
         envelope: Some(flat),
         occluders: Vec::new(),
         water: None,
+        canopy_light: None,
     };
     let result = generate(&parametric, &open.with_surroundings(empty));
     assert!(matches!(

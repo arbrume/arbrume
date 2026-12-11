@@ -128,7 +128,7 @@ fn report<'py>(py: Python<'py>, forest: &Forest) -> PyResult<Bound<'py, PyDict>>
 }
 
 /// The result of [`forest_build`] as a dict of raw values.
-fn result<'py>(py: Python<'py>, forest: &Forest) -> PyResult<Bound<'py, PyDict>> {
+pub fn result<'py>(py: Python<'py>, forest: &Forest) -> PyResult<Bound<'py, PyDict>> {
     let dict = PyDict::new(py);
     let mut table = Vec::new();
     arbrume_forest::table::write_binary(&forest.instances, &mut table)
