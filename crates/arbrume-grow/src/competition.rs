@@ -123,6 +123,8 @@ pub struct Competition<'a> {
     markers: Option<Markers>,
     perception: Perception,
     exponent: f32,
+    /// Factor of every exposure under the canopy of the surroundings.
+    light: f32,
     /// Gravimorphism `d` of the species.
     gravimorphism: f32,
     /// Control ellipse that replaces the constant `d`, if any.
@@ -170,6 +172,7 @@ impl<'a> Competition<'a> {
                 angle: model.perception_angle_deg.to_radians(),
             },
             exponent: model.light_exponent,
+            light: surroundings.exposure_factor(model),
             gravimorphism: model.gravimorphism,
             ellipse: model.gravimorphism_ellipse,
             options,
@@ -351,8 +354,10 @@ impl Environment for Competition<'_> {
         let buds = plant.graph.buds_mut();
         buds.exposure.fill(0.0);
         let factors = self.factors.iter();
+        let light = self.light;
         for ((&bud, sensed), factor) in self.buds.iter().zip(&sensed).zip(factors) {
-            buds.exposure[bud as usize] = factor * sensed.exposure.powf(self.exponent);
+            let exposure = sensed.exposure * light;
+            buds.exposure[bud as usize] = factor * exposure.powf(self.exponent);
             buds.preferred[bud as usize] = sensed.preferred;
         }
         self.sensed = sensed;

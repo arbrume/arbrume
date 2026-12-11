@@ -184,6 +184,20 @@ def test_grow(tmp_path: Path) -> None:
     assert (tmp_path / "forest.json").is_file()
 
 
+def test_grow_saplings_by_light() -> None:
+    eco = arbrume.Ecosystem("example", 60.0, backend="cpu")
+    eco.simulate(YEARS)
+    options = dict(lods=1, impostor=False, quality=0.3, age_bands=1, vigor_bands=1)
+    options.update(saplings=True, sapling_bands=1)
+    groups = {}
+    for bands in (0, 2):
+        forest = eco.grow(**options, sapling_light_bands=bands)
+        report = forest.report
+        groups[bands] = report["sapling_groups"]
+        assert report["groups"] + report["sapling_groups"] == len(forest.library)
+    assert groups[0] <= groups[2] <= 2 * groups[0]
+
+
 @pytest.mark.skipif("ARBRUME_CLI" not in os.environ, reason="ARBRUME_CLI is not set")
 def test_files_equal_the_command_line(eco: arbrume.Ecosystem, tmp_path: Path) -> None:
     cli, py = tmp_path / "cli", tmp_path / "py"

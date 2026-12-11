@@ -5,8 +5,9 @@
 //! The keyword options and their defaults are those of the command line:
 //! `min_height` (0 m), `variants` (1 per group), `age_bands` (4), `vigor_bands` (2),
 //! `stand_radius` (6 m), `quality` (1), `lods` (3), `impostor` (`True`), `saplings`
-//! (`False`: the young plants under 4 m) and `sapling_bands` (3). An unknown keyword
-//! raises `TypeError`.
+//! (`False`: the young plants under 4 m), `sapling_bands` (3) and `sapling_light_bands`
+//! (2: bands of the light under the canopy, 0 for the open). An unknown keyword raises
+//! `TypeError`.
 
 use std::path::PathBuf;
 
@@ -53,6 +54,7 @@ fn options(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<GrowOptions> {
         lods: take(&dict, "lods", defaults.lods)?,
         impostor: take(&dict, "impostor", defaults.impostor)?,
         saplings: saplings.then_some(sapling_bands),
+        sapling_light_bands: take(&dict, "sapling_light_bands", defaults.sapling_light_bands)?,
     };
     if let Some((key, _)) = dict.iter().next() {
         return Err(PyTypeError::new_err(format!(

@@ -266,8 +266,9 @@ the trees, grows the variants of each group among their neighbours and returns a
 with `out` it writes the forest files of `--grow` there. Its options are those of
 `--grow`, with the same defaults: `min_height` (0), `variants` (1), `age_bands` (4),
 `vigor_bands` (2), `stand_radius` (6.0), `quality` (1.0), `lods` (3), `impostor`
-(`True`), `saplings` (`False`) and `sapling_bands` (3); an unknown option raises
-`TypeError`.
+(`True`), `saplings` (`False`), `sapling_bands` (3) and `sapling_light_bands` (2, the
+bands of light under the canopy of [Young plants](ecosystem.md#young-plants); 0 grows
+them in the open); an unknown option raises `TypeError`.
 
 Measured on a 16-thread processor and an RTX 5070 (Windows, the release wheel), with the
 example species on 1 km of hills: loading 0.58 s on the processor and 3.7 s on the

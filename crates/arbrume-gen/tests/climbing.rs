@@ -33,6 +33,7 @@ fn around(shape: Shape) -> Surroundings {
         envelope: None,
         occluders: vec![Occluder::obstacle(shape)],
         water: None,
+        canopy_light: None,
     }
 }
 
@@ -170,6 +171,7 @@ fn creeper_covers_rocks_without_entering_them() {
         envelope: None,
         occluders: rocks.iter().cloned().map(Occluder::obstacle).collect(),
         water: None,
+        canopy_light: None,
     };
     let graph = grown("creeper_like", 10, &surroundings);
     let mut on_rock = 0;

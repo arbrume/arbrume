@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use arbrume_core::graph::{NodeId, PlantGraph};
 use arbrume_core::species::Species;
 use arbrume_gen::{GenParams, Generator, LodMesh, LodSettings, TextureCache, TextureOptions};
-use arbrume_gen::{Plant, plant_seed};
+use arbrume_gen::{Plant, Surroundings, plant_seed};
 use rayon::prelude::*;
 
 use crate::error::ForestError;
@@ -96,12 +96,25 @@ fn mean(values: impl Iterator<Item = f32>) -> f32 {
     if count == 0 { 0.0 } else { sum / count as f32 }
 }
 
-/// Builds the variants of every species of `specs`.
+/// Builds the variants of every species of `specs`, grown in the open.
 ///
 /// # Errors
 /// The errors of the generator for any variant.
 pub fn build_library(
     specs: &[VariantSpec],
+    settings: &LibrarySettings,
+) -> Result<Vec<SpeciesVariants>, ForestError> {
+    build_library_in(specs, &[], settings)
+}
+
+/// Builds the variants of every species of `specs`, those of `specs[s]` grown in
+/// `surroundings[s]`; in the open where it is `None` or missing.
+///
+/// # Errors
+/// The errors of the generator for any variant.
+pub fn build_library_in(
+    specs: &[VariantSpec],
+    surroundings: &[Option<Arc<Surroundings>>],
     settings: &LibrarySettings,
 ) -> Result<Vec<SpeciesVariants>, ForestError> {
     let cache = settings
@@ -126,7 +139,8 @@ pub fn build_library(
             let mut generator = Generator::new();
             generator.set_textures(cache.clone());
             generator.set_texture_base(Some(Arc::clone(&bases[s])));
-            build_variant(&mut generator, &specs[s], k, settings)
+            let around = surroundings.get(s).cloned().flatten();
+            build_variant(&mut generator, (&specs[s], around), k, settings)
         })
         .collect();
     let mut library: Vec<SpeciesVariants> = specs
@@ -143,17 +157,20 @@ pub fn build_library(
     Ok(library)
 }
 
-/// Grows and meshes variant `k` of `spec`.
+/// Grows and meshes variant `k` of `spec`, in its surroundings when it has some.
 fn build_variant(
     generator: &mut Generator,
-    spec: &VariantSpec,
+    (spec, surroundings): (&VariantSpec, Option<Arc<Surroundings>>),
     k: u16,
     settings: &LibrarySettings,
 ) -> Result<Variant, ForestError> {
     let start = Instant::now();
     let seed = plant_seed(spec.seed, u32::from(k));
     let individual = spec.species.varied(spec.seed, u32::from(k));
-    let params = GenParams::new(seed, spec.age).with_quality(settings.quality);
+    let mut params = GenParams::new(seed, spec.age).with_quality(settings.quality);
+    if let Some(surroundings) = surroundings {
+        params = params.with_surroundings(surroundings);
+    }
     let plant = generator.generate(&individual, &params)?;
     let levels = generator.lod_chain(&plant, &individual, &settings.lod)?;
     let size = plant.stats.bounds.map_or([0.0; 3], |b| b.size());

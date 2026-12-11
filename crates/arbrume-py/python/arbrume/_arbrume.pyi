@@ -425,5 +425,6 @@ class Ecosystem:
         impostor: bool = True,
         saplings: bool = False,
         sapling_bands: int = 3,
+        sapling_light_bands: int = 2,
     ) -> Forest:
         """Group and grow the trees into a forest; write its files into ``out``."""

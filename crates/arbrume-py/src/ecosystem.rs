@@ -405,7 +405,8 @@ impl Ecosystem {
     /// of `arbrume ecosystem --grow` there. The keyword options and defaults are those of
     /// `--grow`: `min_height` (0), `variants` (1), `age_bands` (4), `vigor_bands` (2),
     /// `stand_radius` (6.0), `quality` (1.0), `lods` (3), `impostor` (`True`), `saplings`
-    /// (`False`) and `sapling_bands` (3); an unknown keyword raises `TypeError`.
+    /// (`False`), `sapling_bands` (3) and `sapling_light_bands` (2); an unknown keyword
+    /// raises `TypeError`.
     #[pyo3(signature = (out=None, **options))]
     fn grow<'py>(
         &self,
