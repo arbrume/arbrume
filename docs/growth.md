@@ -644,36 +644,34 @@ compare options, they are not targets.
 
 - **Shadow grid storage.** `GridStorage::Dense` is one array over the bounding box of
   what was cast, enlarged when a pyramid leaves it; `GridStorage::Sparse` is a hash
-  table of blocks of 8 x 8 x 8 voxels. Casting and reading the shadows of the 19 756
-  nodes of one tree took 3.9 ms dense and 18.9 ms sparse, for 3.9 MB and 1.1 MB of
-  voxels; whole growths are 1.2 to 2.1 times slower with the sparse grid. The default
+  table of blocks of 8 x 8 x 8 voxels. Casting and reading the shadows of the 15 796
+  nodes of one tree took 3.8 ms dense and 9.4 ms sparse, for 3.9 MB and 1.1 MB of
+  voxels; whole growths are 1.2 to 2.0 times slower with the sparse grid. The default
   is dense.
 - **Sensing buds in parallel** (`parallel_buds`). Reading the grid for each bud is a few
-  memory reads; spreading it over the pool changed the growth time by -15 % to +50 %
-  from one run to the next without a consistent gain. The default is sequential.
+  memory reads; spreading it over the pool changed the growth time by -14 % to +26 %
+  across the presets, slower on 11 of 14 preset and age pairs. The default is sequential.
 - **Giving markers to buds in parallel** (`parallel_markers`). The markers are bucketed
   in a hash grid and each bud visits the cells within reach of it, skipping those
   outside its occupancy zone and perception cone; when the buds are not fewer than the
   markers, the buds are bucketed and each marker looks them up instead. Each marker
   keeps its closest claiming bud, and the sums are then made on one thread in marker
   order, so the result does not depend on the threads nor on the way round. One cycle
-  with 6 934 markers and 70 buds took 0.23 to 0.31 ms on one thread and 0.16 to
-  0.18 ms on the pool, against 1.39 ms and 0.19 ms when every marker looked up the buds,
-  measured on a loaded machine; in a batch that already uses every thread it changes
-  nothing. The default is parallel.
+  with 6 934 markers and 70 buds took 0.20 ms on one thread and 0.13 ms on the pool; in
+  a batch that already uses every thread it changes nothing. The default is parallel.
 
 Growth time of one plant, default options (median of 7, milliseconds):
 
 | preset | age | nodes | default | sparse grid | parallel buds | sequential markers |
 |---|---|---|---|---|---|---|
-| `open_grown_broadleaf` | 20 | 3 958 | 3.1 | 4.2 | 3.6 | 3.0 |
-| `open_grown_broadleaf` | 40 | 25 422 | 20.3 | 38.4 | 23.2 | 20.7 |
-| `forest_grown_broadleaf` | 40 | 13 449 | 9.7 | 19.5 | 11.2 | 10.0 |
-| `excurrent_conifer` | 40 | 10 167 | 9.0 | 14.2 | 10.3 | 8.6 |
-| `spreading_decurrent` | 40 | 9 867 | 8.3 | 14.3 | 9.0 | 7.8 |
-| `thicket_shrub` | 20 | 2 390 | 1.1 | 1.8 | 1.1 | 1.1 |
-| `hedge_shrub` | 20 | 3 604 | 1.7 | 2.5 | 2.1 | 1.7 |
-| `envelope_tree` | 20 | 1 905 | 4.6 | 5.8 | 4.9 | 12.9 |
+| `open_grown_broadleaf` | 20 | 3 958 | 3.4 | 4.7 | 3.8 | 3.0 |
+| `open_grown_broadleaf` | 40 | 25 422 | 21.2 | 38.0 | 23.3 | 20.9 |
+| `forest_grown_broadleaf` | 40 | 13 449 | 10.0 | 19.7 | 11.1 | 9.9 |
+| `excurrent_conifer` | 40 | 10 167 | 8.6 | 13.7 | 9.5 | 8.5 |
+| `spreading_decurrent` | 40 | 9 867 | 8.1 | 14.4 | 9.0 | 7.6 |
+| `thicket_shrub` | 20 | 2 390 | 1.3 | 1.8 | 1.1 | 1.1 |
+| `hedge_shrub` | 20 | 3 604 | 1.7 | 2.5 | 1.9 | 1.7 |
+| `envelope_tree` | 20 | 1 905 | 4.2 | 5.5 | 4.5 | 10.2 |
 
 Measured on an AMD Ryzen 7 9700F (8 cores, 16 logical processors) under Windows 11,
 with no other build or benchmark running.
