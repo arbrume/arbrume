@@ -34,6 +34,8 @@ jobs:
         with:
           toolchain: "1.100.0"
       - uses: Swatinem/rust-cache@v2
+      # No graphics card on these runners: tests/gpu.rs skips the graphics backend
+      # (see "Continuous integration" in docs/ecosystem.md).
       - run: cargo test --workspace --all-features
 
   validate:

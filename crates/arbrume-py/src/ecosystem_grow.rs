@@ -5,7 +5,8 @@
 //! The keyword options and their defaults are those of the command line:
 //! `min_height` (0 m), `variants` (1 per group), `age_bands` (4), `vigor_bands` (2),
 //! `stand_radius` (6 m), `quality` (1), `lods` (3), `impostor` (`True`), `saplings`
-//! (`False`: the young plants under 4 m), `sapling_bands` (3), `tile` (256 m: the side of
+//! (`False`: the young plants under 4 m), `sapling_bands` (3), `sapling_light_bands`
+//! (2: bands of the light under the canopy, 0 for the open), `tile` (256 m: the side of
 //! the forest tiles) and `whole_files` (`False`: also the instanced `.glb` and the
 //! instance tables of the whole terrain). An unknown keyword raises `TypeError`, a tile
 //! side under 1 m or a grid of too many tiles `ValueError`.
@@ -55,6 +56,7 @@ fn options(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<GrowOptions> {
         lods: take(&dict, "lods", defaults.lods)?,
         impostor: take(&dict, "impostor", defaults.impostor)?,
         saplings: saplings.then_some(sapling_bands),
+        sapling_light_bands: take(&dict, "sapling_light_bands", defaults.sapling_light_bands)?,
         tile: take(&dict, "tile", defaults.tile)?,
         whole_files: take(&dict, "whole_files", defaults.whole_files)?,
     };

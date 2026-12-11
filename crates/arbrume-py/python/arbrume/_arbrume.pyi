@@ -425,6 +425,7 @@ class Ecosystem:
         impostor: bool = True,
         saplings: bool = False,
         sapling_bands: int = 3,
+        sapling_light_bands: int = 2,
         tile: float = 256.0,
         whole_files: bool = False,
     ) -> Forest:

@@ -22,6 +22,7 @@ pub mod resource_map;
 pub mod saplings;
 pub mod stand;
 pub mod variants;
+pub mod young;
 
 pub use buffers::{Buffers, Dimensions};
 pub use cpu::CpuBackend;

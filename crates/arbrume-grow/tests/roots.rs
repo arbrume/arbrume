@@ -167,6 +167,7 @@ fn roots_go_around_a_rock() {
         envelope: None,
         occluders: vec![Occluder::obstacle(rock.clone())],
         water: None,
+        canopy_light: None,
     };
     for mode in MODES {
         let species = rooted(RootHabit::Tap, mode);

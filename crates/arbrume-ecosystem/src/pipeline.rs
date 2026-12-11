@@ -22,7 +22,8 @@ use crate::error::EcosystemError;
 use crate::resource_map::{Climate, ResourceData};
 use crate::saplings::{SaplingSettings, instantiate_saplings};
 use crate::stand::{StandOptions, instances, write_trees_csv};
-use crate::variants::{GroupSettings, GroupedForest, SaplingGrowth, grouped_forest};
+use crate::variants::{GroupSettings, GroupedForest, grouped_forest};
+use crate::young::SaplingGrowth;
 
 /// Where the terrain and the abiotic maps of a scene come from.
 #[derive(Debug, Clone, PartialEq)]
@@ -207,6 +208,9 @@ pub struct GrowOptions {
     /// The young plants under the sapling limit, in this many bands of height per
     /// species; none when `None`.
     pub saplings: Option<usize>,
+    /// Bands of light per species for the young plants, at the quantiles of the light
+    /// their cells receive under the canopy; 0 grows them in the open.
+    pub sapling_light_bands: usize,
     /// Side of the square forest tiles, in meters (`arbrume_forest::tiles`).
     pub tile: f32,
     /// Also the whole-terrain files: the instanced `.glb` and the instance tables.
@@ -216,7 +220,8 @@ pub struct GrowOptions {
 impl Default for GrowOptions {
     /// The defaults of `arbrume ecosystem --grow`: one variant per group, four height
     /// bands, two vigor bands, neighbours within 6 m, quality 1, three mesh levels and an
-    /// impostor, no young plants, 256 m tiles and no whole-terrain files.
+    /// impostor, no young plants (two bands of light when they are added), 256 m tiles
+    /// and no whole-terrain files.
     fn default() -> Self {
         Self {
             min_height: 0.0,
@@ -228,6 +233,7 @@ impl Default for GrowOptions {
             lods: 3,
             impostor: true,
             saplings: None,
+            sapling_light_bands: 2,
             tile: DEFAULT_TILE_SIZE,
             whole_files: false,
         }
@@ -338,6 +344,7 @@ pub fn grow_forest(
     let growth = SaplingGrowth {
         saplings,
         limit,
+        light_bands: options.sapling_light_bands,
         variants: options.variants.max(1),
         seed: 1,
         library,

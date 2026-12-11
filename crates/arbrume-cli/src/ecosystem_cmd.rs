@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use arbrume_ecosystem::gpu::{GpuBackend, GpuOptions};
 use arbrume_ecosystem::pipeline::{grow_forest, load_scene, set_model, write_outputs};
+use arbrume_ecosystem::variants::GroupedForest;
 use arbrume_ecosystem::{
     Backend, Buffers, CpuBackend, EcosystemData, EcosystemError, EcosystemSimulation, Ground,
     GrowOptions, ResourceData, StandOptions, TreeInfo,
@@ -88,6 +89,10 @@ pub struct EcosystemArgs {
     /// With --saplings: bands of height per species for their variants.
     #[arg(long, default_value_t = 3, requires = "saplings")]
     sapling_bands: usize,
+    /// With --saplings: bands of light per species, at the quantiles of the light their
+    /// cells receive under the canopy; 0 grows them in the open.
+    #[arg(long, default_value_t = 2, requires = "saplings")]
+    sapling_light_bands: usize,
     /// With --grow: bands of height per species.
     #[arg(long, default_value_t = 4, requires = "grow")]
     age_bands: usize,
@@ -294,6 +299,7 @@ fn grow_options(args: &EcosystemArgs) -> GrowOptions {
         lods: args.lods,
         impostor: !args.no_impostor,
         saplings: args.saplings.then_some(args.sapling_bands),
+        sapling_light_bands: args.sapling_light_bands,
         tile: args.files.tile,
         whole_files: args.files.whole_files,
     }
@@ -319,6 +325,7 @@ fn grow(
             grouped.sapling_groups,
             report.sapling_total.as_secs_f64()
         );
+        print_sapling_groups(&grouped);
     }
     let output = options.output();
     let writing = Instant::now();
@@ -342,6 +349,19 @@ fn grow(
         println!("  {} ({} bytes)", file.path.display(), file.bytes);
     }
     Ok(())
+}
+
+/// Prints the light and age of every group of young plants.
+fn print_sapling_groups(grouped: &GroupedForest) {
+    let first = grouped.forest.library.len() - grouped.sapling_groups;
+    let groups = grouped.forest.library[first..].iter();
+    for ((group, spec), light) in groups
+        .zip(&grouped.forest.specs[first..])
+        .zip(&grouped.sapling_light)
+    {
+        let light = light.map_or("open".to_owned(), |l| format!("light {l:.3}"));
+        println!("  {}: {light}, age {}", group.name, spec.age);
+    }
 }
 
 /// Applies the `--model KEY=SPECIES` arguments.
