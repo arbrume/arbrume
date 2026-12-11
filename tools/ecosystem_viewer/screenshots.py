@@ -25,7 +25,8 @@ def main():
         page.on("pageerror", lambda error: print("page error:", error))
         for view in VIEWS:
             page.goto(f"{url}{separator}view={view}")
-            page.wait_for_function("window.viewerReady === true", timeout=180_000)
+            ready = "window.viewerReady === true && window.viewer.idle()"
+            page.wait_for_function(ready, timeout=300_000)
             page.wait_for_timeout(1500)
             page.screenshot(path=out / f"{view}.png")
             print(out / f"{view}.png")
