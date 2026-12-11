@@ -154,11 +154,6 @@ fn write_tiles(
     size: f32,
     out_dir: &Path,
 ) -> Result<Vec<Written>, ForestError> {
-    if !(size.is_finite() && size > 0.0) {
-        return Err(ForestError::Config(format!(
-            "tile side {size} is not positive"
-        )));
-    }
     let mut first = Vec::with_capacity(forest.library.len());
     let mut variants = Vec::new();
     for (s, species) in forest.library.iter().enumerate() {
@@ -179,7 +174,8 @@ fn write_tiles(
     }
     let mask = forest.coupled_mask();
     let terrain = &forest.terrain;
-    let grid = TileGrid::covering(terrain.origin(), terrain.size(), size, &forest.instances);
+    let grid = TileGrid::covering(terrain.origin(), terrain.size(), size, &forest.instances)
+        .map_err(ForestError::Config)?;
     let tiles = split(&forest.instances, &grid, |i, tree| {
         let id = first.get(usize::from(tree.species))? + usize::from(tree.variant);
         (!mask[i]).then_some(id as u16)

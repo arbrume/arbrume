@@ -54,7 +54,7 @@ fn synthetic(count: usize) -> Vec<Instance> {
 }
 
 fn grid(trees: &[Instance], size: f32) -> TileGrid {
-    TileGrid::covering([-150.0, -100.0], [300.0, 200.0], size, trees)
+    TileGrid::covering([-150.0, -100.0], [300.0, 200.0], size, trees).unwrap()
 }
 
 /// Variant id of a synthetic tree.
@@ -111,7 +111,7 @@ fn check_rotation(tree: &Instance, back: &TileTree) {
     let lean = f64::from(axis.y.min(1.0)).acos();
     let off = axis_angle(tree.rotation, back.rotation());
     assert!(
-        off <= 0.0057 / lean.cos(),
+        off <= 0.0056 / lean.cos(),
         "axis off by {off} at lean {lean} {axis:?} {back:?}"
     );
     let (yaw_back, _) = arbrume_forest::tiles::yaw_and_axis(back.rotation());
@@ -162,7 +162,7 @@ fn placed_trees_fall_in_one_tile_each() {
     };
     let settings = PlaceSettings::default();
     let (trees, _) = place(&terrain, &Exclusions::default(), &[rule], &settings).unwrap();
-    let grid = TileGrid::covering(terrain.origin(), terrain.size(), 50.0, &trees);
+    let grid = TileGrid::covering(terrain.origin(), terrain.size(), 50.0, &trees).unwrap();
     assert_eq!((grid.columns, grid.rows), (6, 4));
     let tiles = split(&trees, &grid, |_, t| Some(t.variant));
     let total: usize = tiles.iter().map(|t| t.trees.len()).sum();
@@ -256,4 +256,16 @@ fn a_forest_is_written_as_tiles() {
         }
     }
     assert_eq!(found, forest.instances.len());
+}
+
+#[test]
+fn bad_tile_sides_are_rejected_up_front() {
+    let trees = synthetic(10);
+    for size in [0.0, 0.5, -4.0, f32::NAN, f32::INFINITY] {
+        assert!(TileGrid::covering([0.0, 0.0], [100.0, 100.0], size, &trees).is_err());
+    }
+    let huge = TileGrid::covering([0.0, 0.0], [1.0e5, 1.0e5], 1.0, &trees);
+    assert!(huge.unwrap_err().contains("use larger tiles"));
+    let config = CONFIG.replace("tile = 16.0", "tile = 0.001");
+    assert!(ForestConfig::from_toml_str(&config).is_err());
 }

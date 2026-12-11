@@ -191,14 +191,24 @@ range over 65535). The tilt keeps the trunk axis within `0.0057 / cos(lean)` rad
 colour factor of the tables is not stored. A tree's variant id numbers the variants
 species by species, then variant by variant.
 
-The index `<name>_tiles.json` has the `tile_size`, the grid `origin`, `columns` and
-`rows`, the `quantization` constants (`position_step`, `y_step`, `yaw_step`,
-`scale_steps_per_octave`, `scale_zero`, `tilt_unit` and the record layout), the
-`variants` (id order: `species`, `variant`, `name`, `height` and `file`), and per tile its
-`column`, `row`, `file`, `bytes`, `bounds` `[x0, z0, x1, z1]`, the range `y` of its tree
-bases, its `trees` and its `counts` `[variant id, trees]` per run. Tiles are written in
-parallel; their bytes do not depend on the thread count. `arbrume_forest::tiles` has the
-encoder and `read_tile`.
+The index `<name>_tiles.json` has:
+
+- `format` (`"arbrume-forest-tiles"`), `version` (1), `generator` and `forest` (its name);
+- `tile_size`, the grid `origin` `[x, z]`, `columns` and `rows`;
+- `trees`, the trees in the tiles, and `coupled_left_out`, the coupled trees left out;
+- `quantization`: `position_step`, `y_step`, `yaw_step`, `scale_steps_per_octave`,
+  `scale_zero`, `tilt_unit`, the record layout `record`, and `record_bytes` (12),
+  `header_bytes` (56) and `run_bytes` (8);
+- `variants`, in id order: `species`, `variant`, `name`, `height` and `file`, the variant
+  file, `null` when `output.variants = false`;
+- `tiles`, the non-empty ones: `column`, `row`, `file`, `bytes`, `bounds`
+  `[x0, z0, x1, z1]`, the range `y` of the tree bases, `trees`, and `counts`
+  `[variant id, trees]` per run, in the order of the file.
+
+A tile side under 1 m, or a grid of more than 4 194 304 tiles (empty ones included), is
+refused when the config is read or, for the grid, before any file is written. Tiles are
+written in parallel; their bytes do not depend on the thread count.
+`arbrume_forest::tiles` has the encoder and `read_tile`.
 
 ## Coupled growth
 

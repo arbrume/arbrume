@@ -15,6 +15,7 @@ use arbrume_ecosystem::{
     ResourceData, Settings, Site, StandOptions, TreeInfo,
 };
 use arbrume_export::ExportOptions;
+use arbrume_forest::tiles::TileGrid;
 use arbrume_forest::{Hills, LibrarySettings, OutputConfig, Terrain, table, write_forest};
 use clap::{Args, ValueEnum};
 use serde_json::json;
@@ -123,12 +124,23 @@ pub struct EcosystemArgs {
 #[derive(Debug, Args)]
 struct ForestFiles {
     /// With --grow: side of the square tiles of `forest_tiles/`, in meters.
-    #[arg(long, default_value_t = arbrume_forest::tiles::DEFAULT_TILE_SIZE, requires = "grow")]
+    #[arg(
+        long,
+        default_value_t = arbrume_forest::tiles::DEFAULT_TILE_SIZE,
+        value_parser = parse_tile,
+        requires = "grow"
+    )]
     tile: f32,
     /// With --grow: also the whole-terrain files `forest_instanced.glb`,
     /// `forest_instances.bin` and `forest_instances.csv`.
     #[arg(long, requires = "grow")]
     whole_files: bool,
+}
+
+/// A tile side: a finite number of meters, at least `MIN_TILE_SIZE`.
+fn parse_tile(text: &str) -> Result<f32, String> {
+    let size: f32 = text.parse().map_err(|e| format!("{text}: {e}"))?;
+    arbrume_forest::tiles::check_tile_size(size)
 }
 
 /// The terrain and the abiotic maps of the arguments.
@@ -238,6 +250,10 @@ pub fn run(args: &EcosystemArgs) -> Result<(), CliError> {
     ecosystem.generate_lips();
     set_models(&mut ecosystem, &args.models)?;
     let (terrain, resources) = scene(args)?;
+    if args.grow {
+        let tile = args.files.tile;
+        TileGrid::covering(terrain.origin(), terrain.size(), tile, &[]).map_err(CliError::usage)?;
+    }
     let buffers = Buffers::new(&resources, &ecosystem).map_err(CliError::usage)?;
     let cells = [buffers.dims.nx2, buffers.dims.ny2];
     let Run {

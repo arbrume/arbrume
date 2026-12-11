@@ -13,7 +13,8 @@
 //!
 //! A 56-byte header: the magic `ARBTILE1`, the version (`u32`, 1), the record size
 //! (`u32`, 12), the tree count (`u32`), the run count (`u32`), the tile origin `x0 y0 z0`
-//! (3 `f64`: its west and south edges and the lowest tree base), the tile side (`f32`)
+//! (3 `f64`: `x0` its west edge, `y0` its lowest tree base, `z0` its south edge), the
+//! tile side (`f32`)
 //! and the height step (`f32`). Then one 8-byte run per variant present, in the order of
 //! the records: the variant id (`u16`), 2 zero bytes and the tree count (`u32`). Then one
 //! 12-byte record per tree, sorted by variant and in the order of the forest within one:
@@ -31,7 +32,7 @@
 //! the yaw. The worst errors are half a step: `size / 131070` in `x` and `z` (1.95 mm for
 //! 256 m tiles), `y_step / 2` in height, `pi / 65536` radians (0.0027 degrees) of yaw, a
 //! factor `2^(1/4096)` (0.017 %) of scale, and `1 / 254` on each tilt component, which
-//! keeps the trunk axis within `0.0057 / cos(lean)` radians (0.33 degrees upright).
+//! keeps the trunk axis within `0.0056 / cos(lean)` radians (0.32 degrees upright).
 //! `y_step` is 1 cm, or the largest height range of a tile over 65535 when that is
 //! more. The colour factor of the instance tables is not stored.
 //!
@@ -69,6 +70,25 @@ pub const SCALE_ZERO: f64 = 32768.0;
 /// Tilt code of a unit component.
 pub const TILT_UNIT: f32 = 127.0;
 
+/// Smallest side of a tile, in meters.
+pub const MIN_TILE_SIZE: f32 = 1.0;
+/// Most tiles in a grid, empty ones included.
+pub const MAX_TILES: usize = 1 << 22;
+
+/// `size` when it is a finite tile side of at least [`MIN_TILE_SIZE`] meters.
+///
+/// # Errors
+/// A message saying why it is not.
+pub fn check_tile_size(size: f32) -> Result<f32, String> {
+    if size.is_finite() && size >= MIN_TILE_SIZE {
+        Ok(size)
+    } else {
+        Err(format!(
+            "tile side {size} m: expected a finite side of at least {MIN_TILE_SIZE} m"
+        ))
+    }
+}
+
 /// Largest code of a position or height.
 const CODE_MAX: f64 = 65535.0;
 
@@ -88,9 +108,17 @@ pub struct TileGrid {
 impl TileGrid {
     /// The grid of tiles of side `size` from `origin` over `extent`, widened to hold
     /// every tree of `trees`.
-    #[must_use]
-    pub fn covering(origin: [f32; 2], extent: [f32; 2], size: f32, trees: &[Instance]) -> Self {
-        let size = f64::from(size);
+    ///
+    /// # Errors
+    /// When the side fails [`check_tile_size`] or the grid would have more than
+    /// [`MAX_TILES`] tiles.
+    pub fn covering(
+        origin: [f32; 2],
+        extent: [f32; 2],
+        size: f32,
+        trees: &[Instance],
+    ) -> Result<Self, String> {
+        let size = f64::from(check_tile_size(size)?);
         let base = [f64::from(origin[0]), f64::from(origin[1])];
         let end = [
             base[0] + f64::from(extent[0]),
@@ -109,14 +137,20 @@ impl TileGrid {
         let count = [0, 1].map(|a| {
             let terrain = ((end[a] - start[a]) / size).ceil();
             let trees = ((high[a] - start[a]) / size).floor() + 1.0;
-            terrain.max(trees).max(1.0) as usize
+            terrain.max(trees).max(1.0)
         });
-        Self {
+        if count[0] * count[1] > MAX_TILES as f64 {
+            return Err(format!(
+                "{} x {} tiles of {size} m: more than {MAX_TILES}, use larger tiles",
+                count[0], count[1]
+            ));
+        }
+        Ok(Self {
             origin: start,
             size,
-            columns: count[0],
-            rows: count[1],
-        }
+            columns: count[0] as usize,
+            rows: count[1] as usize,
+        })
     }
 
     /// Column and row of the tile holding the point `(x, z)`.

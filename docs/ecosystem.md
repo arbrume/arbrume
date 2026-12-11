@@ -143,7 +143,14 @@ every meter, and a scale bar. It streams the forest tiles (`forest_tiles.json`):
 250 ms it loads, nearest first and six at a time, the tiles whose box is within `radius`
 meters of the camera (500 by default), with a ground mesh at 2 m for each, and drops the
 tiles farther than 1.2 times the radius; a coarse mesh of the whole terrain lies behind.
-The variant files are loaded the first time a tile needs them. A small local server
+The variant files are loaded the first time a tile needs them; a tile or a variant file
+that cannot be read is reported in the console and skipped. The trees of a variant in a
+tile whose nearest point is far enough for all of them to be at the coarsest level go
+whole into separate meshes, refilled only when that set of tiles changes; the other trees
+choose their level one by one on every camera move. On the 2 km scene seen from 450 m up
+with 63 tiles (2.44 million plants) loaded, a small camera move then takes 3 ms to choose
+the levels and 5 ms to draw the next frame, against 160 ms and 80 ms when every instance
+is refilled, with the same count at each level. A small local server
 serves the folder and cuts heights out of the heightmap:
 
     uv run --no-project --with numpy python tools/ecosystem_viewer/serve.py OUT --open

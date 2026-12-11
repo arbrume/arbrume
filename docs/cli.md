@@ -411,7 +411,7 @@ processor, and writes the mature trees as a table and as instance tables
 | `--quality Q` | 1 | with `--grow`: mesh quality of level 0 |
 | `--lods N` | 3 | with `--grow`: mesh levels of detail per variant |
 | `--no-impostor` | | with `--grow`: leave out the octahedral impostor that ends each chain |
-| `--tile M` | 256 | with `--grow`: side of the square forest tiles `forest_tiles/` ([Forests](forest.md#files)) |
+| `--tile M` | 256 | with `--grow`: side of the square forest tiles `forest_tiles/` ([Forests](forest.md#files)); at least 1 m and at most 4 194 304 tiles over the terrain, checked before the simulation |
 | `--whole-files` | off | with `--grow`: also `forest_instanced.glb`, `forest_instances.bin` and `forest_instances.csv` for the whole terrain |
 | `--out DIR` | required | output directory, created if missing |
 
