@@ -339,9 +339,9 @@ within 2 %.
 
 | Scene | Cells | Mature trees | Upstream, passes | Graphics, passes | Upstream, wall | Graphics, wall | Processor, wall |
 |---|---|---|---|---|---|---|---|
-| 2 km | 1000 x 1000 | 0.30 M | 5.29 | 4.13 | 6.24 | 4.18 | 50 |
-| 4 km | 2000 x 2000 | 1.36 M | 21.08 | 16.65 | 22.42 | 16.70 | 229 |
-| 8 km | 4000 x 4000 | 5.03 M | 82.54 | 65.61 | 83.41 | 65.66 | 849 |
+| 2 km | 1000 x 1000 | 0.30 M | 5.29 | 4.13 | 6.24 | 4.18 | 38 |
+| 4 km | 2000 x 2000 | 1.36 M | 21.08 | 16.65 | 22.42 | 16.70 | 176 |
+| 8 km | 4000 x 4000 | 5.03 M | 82.54 | 65.61 | 83.41 | 65.66 | 635 |
 
 The wall clock is the time of the measured years divided by their number. Upstream waits
 for the card after every year; the graphics backend lets four years queue
@@ -360,15 +360,15 @@ Milliseconds per simulated year.
 
 | Pass | 2 km upstream | 2 km graphics | 4 km upstream | 4 km graphics | 8 km upstream | 8 km graphics | 8 km processor |
 |---|---|---|---|---|---|---|---|
-| Canopy | 0.015 | 0.013 | 0.036 | 0.030 | 0.142 | 0.126 | 5.8 |
-| Stamp | 0.017 | 0.015 | 0.054 | 0.048 | 0.336 | 0.316 | 6.7 |
-| LIF | 3.270 | 2.828 | 13.619 | 11.639 | 52.974 | 45.764 | 59 |
-| RegenLayers | 0.593 | 0.424 | 2.346 | 1.671 | 9.067 | 6.450 | 317 |
-| Individuals | 1.031 | 0.557 | 4.011 | 2.540 | 16.271 | 10.328 | 207 |
-| Seeding | 0.131 | 0.068 | 0.517 | 0.301 | 2.040 | 1.154 | 228 |
-| SeedSource | 0.050 | 0.040 | 0.080 | 0.069 | 0.282 | 0.270 | 7.9 |
-| SeedProb | 0.185 | 0.188 | 0.422 | 0.355 | 1.428 | 1.203 | 17 |
-| Total | 5.290 | 4.131 | 21.084 | 16.652 | 82.537 | 65.609 | 849 |
+| Canopy | 0.015 | 0.013 | 0.036 | 0.030 | 0.142 | 0.126 | 6.1 |
+| Stamp | 0.017 | 0.015 | 0.054 | 0.048 | 0.336 | 0.316 | 7.1 |
+| LIF | 3.270 | 2.828 | 13.619 | 11.639 | 52.974 | 45.764 | 63 |
+| RegenLayers | 0.593 | 0.424 | 2.346 | 1.671 | 9.067 | 6.450 | 190 |
+| Individuals | 1.031 | 0.557 | 4.011 | 2.540 | 16.271 | 10.328 | 164 |
+| Seeding | 0.131 | 0.068 | 0.517 | 0.301 | 2.040 | 1.154 | 179 |
+| SeedSource | 0.050 | 0.040 | 0.080 | 0.069 | 0.282 | 0.270 | 8.0 |
+| SeedProb | 0.185 | 0.188 | 0.422 | 0.355 | 1.428 | 1.203 | 18 |
+| Total | 5.290 | 4.131 | 21.084 | 16.652 | 82.537 | 65.609 | 635 |
 
 The graphics backend is faster than upstream on every pass but one: `SeedProb` at 2 km,
 where the two are within 2 % of each other (3 microseconds on a pass of a fifth of a
@@ -384,15 +384,61 @@ Two choices make the graphics backend this fast:
   2 km.
 
 The processor backend is there for machines without a suitable card and as the reference
-the graphics backend is tested against: at 8 km a year takes it 0.85 seconds, 13 times the
+the graphics backend is tested against: at 8 km a year takes it 0.64 seconds, 10 times the
 graphics backend. Three passes share most of it, the saplings, the mature trees and the
 seeding, which evaluate the response functions of every species in every cell. (Its
 measured years end at year 108 to 150 instead of 700, hence fewer trees: 4.69 M at 8 km.)
-The processor figures were taken with the process at high priority, because another job
-was using most of the cores of the machine.
+The processor figures were taken with the process at high priority, because other jobs
+were using most of the cores of the machine; they are the medians of the runs of the next
+section.
 
 The processor backend does not transcribe the shaders loop for loop. The light pass walks
 the trees that cast shade and multiplies one row of each pattern into the cells it reaches,
 instead of gathering 41 x 41 cells per cell. A growth season runs cell by cell instead of
 grid by grid, the terms of the vigor that do not change within a year are computed once per
 cell and species, and the seed kernel is summed along rows.
+
+### Response functions in SIMD vectors
+
+Each response of the vigor (to the temperature and sunlight of a month, to the moisture,
+slope and wind) costs an exponential. The processor backend evaluates them eight at a time
+with the `f32x8` vectors of the `wide` crate, on stable Rust: one instruction per operation
+when the build targets AVX, two four-lane SSE2 halves in a default `x86_64` build. The
+passes keep their structure and fill the lanes with what they have at hand
+(`src/response.rs` documents it):
+
+- the saplings (`RegenLayers`) read the climate of a cell once for all its species, and put
+  the months of a season in one vector and the moisture, slope and wind with the last
+  month in another;
+- the seeding puts the five terms of a species in one vector;
+- the mature trees (`Individuals`) run the trees of a row eight at a time, month by month,
+  with one vector for their temperatures and one for their sunlight.
+
+The exponential is the Cephes `expf` polynomial written with separate multiplications and
+additions, so a lane gives the same bits whatever the target and whatever the other lanes
+hold, and the result does not depend on the thread count. It is within 2 units in the last
+place where `f32::exp` is within 1: the responses move by a few `1e-7`, and `tests/gpu.rs`
+still finds every pass equal to the graphics backend within its `1e-4` tolerance. A draw
+that falls within that difference of a vigor can go the other way: at 2 km the measured
+years end with 242 751 mature trees instead of 242 750; at 4 and 8 km the counts are
+unchanged (1 352 251 and 4 689 660).
+
+Milliseconds per simulated year of the processor backend before and after, on the machine
+above with the default build, 16 threads at high priority; each figure is the median of 5
+runs at 2 km and 3 runs at 4 and 8 km, before and after alternating. Other jobs were running:
+the Windows processor load was 54 to 100 % just before the runs, and the benchmark process
+got 86 to 94 % of the 16 threads. The runs of each scene agree within 3 %. A run on an idle
+machine is still to be done.
+
+| Pass | 2 km before | 2 km after | 4 km before | 4 km after | 8 km before | 8 km after | 8 km speedup |
+|---|---|---|---|---|---|---|---|
+| RegenLayers | 17.2 | 11.5 | 88.2 | 55.6 | 315 | 190 | 1.66 |
+| Individuals | 10.5 | 8.5 | 58.9 | 47.5 | 206 | 164 | 1.26 |
+| Seeding | 14.4 | 11.5 | 57.6 | 44.8 | 231 | 179 | 1.29 |
+| Other passes | 6.6 | 6.3 | 28.4 | 27.8 | 102 | 102 | 1.00 |
+| Wall clock per year | 48.8 | 37.8 | 233 | 176 | 856 | 635 | 1.35 |
+
+The whole year is 1.29, 1.33 and 1.35 times faster at 2, 4 and 8 km. A build for the
+processor it runs on uses all eight lanes in one instruction: with `RUSTFLAGS="-C
+target-cpu=x86-64-v3"` (AVX2) a year at 2 km takes 31.5 ms instead of 37.8 (median of 3
+runs, same conditions), the seeding 7.8 ms instead of 11.6, with the same 242 751 trees.
