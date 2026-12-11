@@ -28,6 +28,10 @@ the file metadata; the output does not depend on the number of threads. See
 parametric, and self-organizing, in which buds compete for light and a plant responds to
 an envelope, to obstacles and to its neighbours.
 
+The `arbrume` Python package (`crates/arbrume-py`, an abi3 wheel for Python 3.11 and
+Blender 4.2 on) generates trees, stands, forests and ecosystem simulations from Python,
+with NumPy views of the results; `docs/python.md` documents it, Blender examples included.
+
 ## Docs
 
 ```

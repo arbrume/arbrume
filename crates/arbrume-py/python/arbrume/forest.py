@@ -111,6 +111,11 @@ def forest(
         out=None if out is None else os.fspath(out),
         threads=threads,
     )
+    return _forest_of(raw)
+
+
+def _forest_of(raw: dict[str, Any]) -> Forest:
+    """The :class:`Forest` of the raw dict of ``forest_build`` or ``Ecosystem.grow``."""
     instances = np.frombuffer(raw["records"], dtype=INSTANCE_DTYPE, count=raw["count"])
     terrain = dict(raw["terrain"])
     columns, rows = terrain["samples"]
