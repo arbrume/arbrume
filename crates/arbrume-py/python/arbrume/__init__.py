@@ -33,9 +33,11 @@ from arbrume._arbrume import (
     packs,
     packs_dir,
     plant_seed,
+    preset_info,
     preset_toml,
     presets,
     remove_pack,
+    size_curve,
     voxel_mask,
 )
 from arbrume.forest import INSTANCE_DTYPE, Forest, forest
@@ -67,8 +69,10 @@ __all__ = [
     "packs",
     "packs_dir",
     "plant_seed",
+    "preset_info",
     "preset_toml",
     "presets",
     "remove_pack",
+    "size_curve",
     "voxel_mask",
 ]

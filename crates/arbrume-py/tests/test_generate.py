@@ -37,7 +37,7 @@ def test_parameters_reach_the_tree(tree: arbrume.Tree) -> None:
     assert meta["seed"] == 7
     assert meta["age"] == 4
     assert meta["species_name"] == tree.species_name
-    assert meta["stats"] == tree.stats
+    assert {key: tree.stats[key] for key in meta["stats"]} == meta["stats"]
 
 
 def test_overrides_keyword_and_dict_agree() -> None:
@@ -117,3 +117,51 @@ def test_tier_b_junctions_close_the_bark() -> None:
     assert many[0].to_glb() == tier_b.to_glb()
     with pytest.raises(ValueError, match="tier-c"):
         arbrume.generate("oak_like", age=2, junctions="tier-c")
+
+
+def test_size_curve_matches_the_mesh_without_meshing() -> None:
+    for species in ("oak_like", "clump_grass_like", "maple_like_rooted"):
+        sizes = arbrume.size_curve(species, [4, 8], seed=1)
+        assert [size["age"] for size in sizes] == [4, 8]
+        assert sizes[1]["height"] >= sizes[0]["height"]
+        stats = arbrume.generate(species, seed=1, age=8).stats
+        low, high = stats["bounds"]["min"], stats["bounds"]["max"]
+        assert sizes[1]["height"] == pytest.approx(high[1], rel=0.02)
+        assert sizes[1]["crown_base"] == pytest.approx(stats["crown_base"], abs=0.01)
+        if species != "maple_like_rooted":
+            assert sizes[1]["width"] == pytest.approx(
+                [high[0] - low[0], high[2] - low[2]], rel=0.02
+            )
+
+
+def test_preset_info_spans_the_variation_of_a_preset() -> None:
+    info = arbrume.preset_info("clump_grass_like")
+    assert info["ages"] == (1, 3)
+    assert info["smallest"]["height"] < info["largest"]["height"]
+    with pytest.raises(ValueError, match="no preset"):
+        arbrume.preset_info("no_such_plant")
+
+
+def test_leaves_off_and_part_stats() -> None:
+    tree = arbrume.generate("oak_like", seed=1, age=8)
+    wood = arbrume.generate("oak_like", seed=1, age=8, leaves=False)
+    assert [part.kind for part in wood.parts] == ["bark"]
+    assert wood.stats["crown_base"] is None
+    kinds = [part["kind"] for part in tree.stats["parts"]]
+    assert kinds == [part.kind for part in tree.parts]
+    leaf = tree.stats["parts"][kinds.index("leaf")]
+    assert leaf["bounds"]["min"][1] == pytest.approx(tree.stats["crown_base"])
+    assert len(tree.to_glb(leaves=False)) < len(tree.to_glb())
+
+
+def test_an_empty_plant_says_why() -> None:
+    stats = arbrume.generate("oak_like", seed=1, age=0).stats
+    assert stats["bounds"] is None
+    assert "nothing grew" in stats["empty_reason"]
+    assert "empty_reason" not in arbrume.generate("oak_like", seed=1, age=3).stats
+
+
+def test_size_curve_measures_leaf_cards_with_textures() -> None:
+    (size,) = arbrume.size_curve("rosette_herb", [6], seed=1, textures=True)
+    stats = arbrume.generate("rosette_herb", seed=1, age=6, textures=True).stats
+    assert size["height"] == pytest.approx(stats["bounds"]["max"][1], rel=0.02)

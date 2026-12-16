@@ -88,6 +88,51 @@ unknown or invalid override, invalid scale, quality, seed or age),
 `FileNotFoundError` for a missing species file and `TypeError` for an argument of the
 wrong type.
 
+With `leaves=False` the plant is meshed without its leaves, wood alone, which is faster
+and lighter; `tree.to_glb(leaves=False)` and `tree.save_glb(path, leaves=False)` leave
+the leaf parts out of a tree meshed with them.
+
+`tree.stats` holds the counts of the graph and of the mesh, the `bounds` and `height` of
+the whole mesh, and:
+
+- `parts`: one dict per mesh part, its `kind` (`"bark"`, `"leaf"`), `material` name and
+  `bounds` (`None` for an empty part);
+- `crown_base`: the height of the lowest leaf vertex above the base, a clearance under
+  the foliage rather than a forestry crown base (one low shoot sets it, and it is
+  negative for leaves that hang below the base), `None` without leaves;
+- `empty_reason`, only when the mesh is empty (`bounds` is `None`): nothing grew at
+  this age, every branch was shed (shaded out, blocked, past its lifespan), or every
+  the mesh is empty for another reason.
+
+These three keys are computed on first access and are not in `tree.metadata["stats"]`.
+A glb written with `leaves=False` carries `"leaves": false` in its metadata.
+
+### Sizes without meshing
+
+```python
+arbrume.size_curve("oak_like", [5, 10, 20, 40], seed=1)
+# [{'age': 5, 'height': 1.6, 'width': [1.1, 0.9], 'spread': 1.1, 'crown_base': 0.6}, ...]
+arbrume.preset_info("clump_grass_like")
+# {'name': ..., 'ages': (1, 3), 'scales': (0.7, 1.3), 'smallest': {...}, 'largest': {...}}
+```
+
+`size_curve` grows the plant at each age, in parallel, without meshing it, and measures
+it as its mesh would be: `height` above the base, `width` along X and Z, `spread` (the
+larger width) and `crown_base` (lowest leaf point), in meters. The leaves are placed exactly as the mesh
+places them (at the `quality` given, since a lower quality keeps fewer, larger leaves)
+and the wood counts with its radius, so the numbers match `tree.stats` within a
+fraction of a branch radius. A root system is left out. It takes the keyword options
+of `generate`; all but `junctions` change the sizes (`textures=True` measures leaf
+cards, `leaves=False` the wood alone). Growing dominates, so each age costs roughly
+half to most of a `generate`; the ages run in parallel. `preset_info` gives the range of ages and scales of a preset (its
+`[variation]` table) and the sizes of the plant of seed 0 at both ends: youngest at the
+smallest scale and oldest at the largest.
+
+For herbs and grasses the width comes mostly from the leaves: a plant `W` m wide is
+reached by scaling `foliage.length`, which `size_curve` measures directly, e.g.
+`arbrume.size_curve("clump_grass_like", [3], **{"foliage.length": 0.4})`. The comment
+at the top of each preset gives its typical size.
+
 ### Batches
 
 ```python

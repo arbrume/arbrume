@@ -14,6 +14,8 @@
 //!   a plant in an image (see [`fit_image`]).
 //! * `load_pack`, `packs`, `install_pack`, `remove_pack` and `packs_dir` handle species
 //!   packs, whose species `generate` accepts as `"pack_id/name"` (see [`packs`]).
+//! * `size_curve` measures a plant at several ages without meshing it, and
+//!   `preset_info` gives the range of ages, scales and sizes of a preset (see [`size`]).
 //! * `voxel_mask` builds a voxel volume, the `surroundings` keyword places a plant in an
 //!   envelope and among obstacles, and `growth_frames` meshes one plant at several ages
 //!   (see [`surroundings`]).
@@ -40,6 +42,7 @@ mod guides;
 mod job;
 mod packs;
 mod roots;
+mod size;
 mod stand;
 mod surroundings;
 mod tree;
@@ -110,7 +113,8 @@ fn run_detached(py: Python<'_>, jobs: &[Job], threads: Option<i64>) -> PyResult<
 ///
 /// `species` is a preset name, a path to a species TOML file or TOML text. `seed` seeds
 /// the growth and the mesh; `age` is in growth cycles (default 10). Keyword options:
-/// `scale` (default 1), `quality` (mesh quality, default 1), `textures` (procedural
+/// `scale` (default 1), `quality` (mesh quality, default 1), `leaves` (default `True`;
+/// `False` meshes the wood alone), `textures` (procedural
 /// bark and leaf textures on the materials, default `False`), `junctions` (`"tier-a"`,
 /// the default, or `"tier-b"` for one closed bark surface), `surroundings` (a dict with
 /// `envelope`, `occluders` and `water`, or the path of a surroundings TOML file; read by
@@ -220,9 +224,10 @@ fn take<'py>(dict: &Bound<'py, PyDict>, key: &str) -> PyResult<Option<Bound<'py,
 ///
 /// Either `generate_many(species, seeds, age=None, **options)`, one tree per seed, or
 /// `generate_many(jobs, **defaults)` where `jobs` is a list of dicts with the keys of
-/// `generate` (`species` required; `seed`, `age`, `scale`, `quality`, `textures`, `junctions`,
-/// `surroundings`, `overrides`, dotted overrides). `threads` sets the number of worker threads (default: the global
-/// `rayon` pool, all cores or `RAYON_NUM_THREADS`). The trees are in input order and
+/// `generate` (`species` required; `seed`, `age`, `scale`, `quality`, `leaves`,
+/// `textures`, `junctions`, `surroundings`, `overrides`, dotted overrides). `threads`
+/// sets the number of worker threads (default: the global `rayon` pool, all cores or
+/// `RAYON_NUM_THREADS`). The trees are in input order and
 /// equal those of `generate` on each job, whatever the number of threads.
 #[pyfunction]
 #[pyo3(signature = (species, seeds=None, age=None, *, threads=None, **options))]
@@ -289,6 +294,8 @@ fn arbrume_module(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(presets, module)?)?;
     module.add_function(wrap_pyfunction!(preset_toml, module)?)?;
     module.add_function(wrap_pyfunction!(plant_seed, module)?)?;
+    module.add_function(wrap_pyfunction!(size::size_curve, module)?)?;
+    module.add_function(wrap_pyfunction!(size::preset_info, module)?)?;
     module.add_function(wrap_pyfunction!(fit::fit, module)?)?;
     module.add_function(wrap_pyfunction!(fit::distance, module)?)?;
     module.add_function(wrap_pyfunction!(fit_image::fit_image, module)?)?;
