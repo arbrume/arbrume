@@ -454,6 +454,9 @@ stand (`generate_stand`, which does not take them) leave the plant unguided.
 | | `directions`, `normals` | `(s, 3)` | float32 |
 | | `scales`, `births` | `(s,)` | float32, uint16 |
 
+An organ `scale` of 0 marks a leaf left out because it did not fit the surroundings
+([Leaves](growth.md#surroundings)); it is not meshed.
+
 `normals`, `uvs` and `colors` have either one row per vertex or none. The arrays are
 read-only views of the Rust buffers: each property returns a new `ndarray` over the
 same memory (`np.shares_memory(part.vertices, part.vertices)` is true), whose `base` is

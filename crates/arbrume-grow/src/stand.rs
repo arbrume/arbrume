@@ -53,6 +53,7 @@ use crate::climbing;
 use crate::competition::{Competition, EngineOptions, default_envelope};
 use crate::confine::Confined;
 use crate::cycle::{grow_sensed, seed_plant};
+use crate::leaf_fit::fit_leaves;
 use crate::parametric::TropismBlend;
 use crate::plant::Plant;
 use crate::roots;
@@ -176,7 +177,16 @@ pub fn grow_together_with(
         .into_par_iter()
         .zip(sorted.par_iter())
         .map(|(run, standing)| match run {
-            Some(run) => Some(finish(run.plant, &run.cx)),
+            Some(run) => {
+                let mut graph = finish(run.plant, &run.cx);
+                fit_leaves(
+                    &mut graph,
+                    standing.species,
+                    surroundings,
+                    standing.position,
+                );
+                Some(graph)
+            }
             None if is_climber(standing.species) => None,
             None => Some(grow(standing.species, &standing.params)),
         })
@@ -348,6 +358,12 @@ fn grow_climber(
     let plant = climbing::grow_climber_at(&cx, both, options, standing.position);
     let mut graph = finish(plant, &cx);
     climbing::dress(&mut graph, &cx, surroundings, standing.position);
+    fit_leaves(
+        &mut graph,
+        standing.species,
+        surroundings,
+        standing.position,
+    );
     graph
 }
 

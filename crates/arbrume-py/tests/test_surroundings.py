@@ -201,3 +201,19 @@ def test_growth_frames_take_surroundings() -> None:
 def test_errors(call, error: type[Exception], match: str) -> None:
     with pytest.raises(error, match=match):
         call()
+
+
+def test_leaves_are_fitted_to_a_wall_and_an_envelope() -> None:
+    adaptive = {"growth.mode": "self_organizing"}
+    wall = {"shape": "box", "min": [0.4, 0.0, -3.0], "max": [3.0, 4.0, 3.0]}
+    tree = arbrume.generate(
+        "shrub", seed=3, age=6, overrides=adaptive, surroundings={"occluders": [wall]}
+    )
+    leaves = np.concatenate([np.asarray(p.vertices) for p in tree.parts if p.kind != "bark"])
+    assert (leaves[:, 0] > 0.45).mean() < 0.002
+    envelope = {"shape": "ellipsoid", "center": [0, 0.2, 0], "radii": [0.25, 0.2, 0.25]}
+    herb = arbrume.generate(
+        "rosette_herb", seed=1, overrides=adaptive, surroundings={"envelope": envelope}
+    )
+    bounds = herb.stats["bounds"]
+    assert bounds["max"][0] - bounds["min"][0] < 0.6

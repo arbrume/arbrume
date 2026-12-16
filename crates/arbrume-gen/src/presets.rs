@@ -15,11 +15,19 @@ const PRESETS: &[(&str, &str)] = &[
         "barrel_sponge_like",
         include_str!("../species/barrel_sponge_like.toml"),
     ),
+    (
+        "bed_perennial_like",
+        include_str!("../species/bed_perennial_like.toml"),
+    ),
     ("birch_like", include_str!("../species/birch_like.toml")),
     ("broadleaf", include_str!("../species/broadleaf.toml")),
     (
         "bull_kelp_like",
         include_str!("../species/bull_kelp_like.toml"),
+    ),
+    (
+        "clump_grass_like",
+        include_str!("../species/clump_grass_like.toml"),
     ),
     ("conifer", include_str!("../species/conifer.toml")),
     ("creeper_like", include_str!("../species/creeper_like.toml")),

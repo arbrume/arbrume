@@ -530,6 +530,24 @@ with `blocks = false` and a larger `shade`. The shade of occluders also enters `
 central difference over one voxel along each axis is added to the gradient of $s$, so
 buds turn away from a shading wall as well as being darkened by it.
 
+**Leaves.** The envelope and the blocking occluders act on metamers; leaves are placed
+at meshing, after growth. A self-organizing plant or a climber grown in an envelope or
+next to blocking occluders therefore has its leaves fitted once it is grown
+(`arbrume_grow::fit_leaves`): each leaf or twig keeps the largest fraction of its size
+whose reach, from its node along its direction, stays inside the envelope and out of the
+blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
+by bisection. A node outside the envelope, such as the trunk below a floating crown
+envelope, is held to the occluders only. A leaf that would keep less than a quarter of
+its size gets size 0: it stays in the graph (organ indices do not change, `organ_scale`
+is 0 in the annotations) and is not meshed. The reach is the nominal one along the site
+direction at full detail: blade and petiole, plus the stem of a twig, at the largest
+random sizes of the species, so a curved leaf is shortened a little more than it needs.
+The mesher still turns each leaf by up to `orientation_variation_deg`, moves it out to
+the bark and enlarges leaves at a `leaf_fraction` below 1, so a leaf near a wall can
+touch it, more so at lower levels of detail. Climbers are fitted whatever their growth
+mode; other parametric plants ignore the surroundings and keep their leaves; aquatic
+plants are shaped by their water instead.
+
 **Canopy light.** `canopy_light = I` (in `[0, 1]`, unset for open sky) stands for a
 canopy far above the plant, out of reach of the shadow pyramid: the exposure of every bud
 is multiplied by one factor `L` before `light_exponent` applies. `L` is not `I`, because

@@ -507,7 +507,7 @@ impl Surroundings {
     }
 
     /// Whether `point` is inside a blocking occluder.
-    fn obstructed(&self, point: Vec3) -> bool {
+    pub(crate) fn obstructed(&self, point: Vec3) -> bool {
         self.occluders
             .iter()
             .any(|occluder| occluder.blocks && occluder.shape.contains(point))

@@ -1,0 +1,80 @@
+# Bed-perennial-like plant: a flower-bed perennial, a clump of upright leafy stems
+# from the ground, Salvia-, Echinacea- or Phlox-like (the flowers are not drawn).
+#
+# Typical size at age 3: about 0.65 m tall and 0.5 m wide. Every value is a starting
+# point chosen by eye, not a measurement. The stems carry opposite leaves that shrink
+# towards their tips; a few side shoots branch near the top.
+
+schema_version = 0
+name = "Bed-perennial-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 1
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[growth]
+stems = 12
+stem_spread = 0.06
+stem_angle = 18.0
+axis_length = { by_order = [0.5, 0.16] }
+shoot_length = 0.25
+length_variation = 0.2
+internode_length = 0.035
+branch_probability = [[0.0, 0.0], [0.3, 0.0], [0.4, 0.3], [1.0, 0.45]]
+branching_angle = 40.0
+branching_angle_variation = 10.0
+direction_variation = 5.0
+tropism_weight = 0.15
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.012
+taper = [[0.0, 1.0], [1.0, 0.5]]
+flare = 0.0
+radial_segments = [3, 5]
+
+[foliage]
+length = 0.08
+width_ratio = 0.4
+shape = "lanceolate"
+segments = 4
+fold_deg = 15.0
+curvature_deg = 25.0
+petiole_length = 0.05
+inclination_deg = 62.0
+retention_cycles = 3
+size_along_axis = [[0.0, 0.8], [0.3, 1.0], [1.0, 0.5]]
+color = [0.1, 0.27, 0.07]
+hue_variation = 0.08
+brightness_variation = 0.2
+size_variation = 0.2
+orientation_variation_deg = 14.0
+texture_resolution = 128
+margin = { kind = "serrate", teeth = 10, depth = 0.1 }
+
+[bark]
+color = [0.14, 0.26, 0.08]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[variation]
+age = [1, 5]
+scale = [0.7, 1.3]
+weight = 0.6
+
+[variation.jitter]
+"growth.stems" = 0.3
+"growth.axis_length" = 0.2
+"foliage.length" = 0.15
+"foliage.color" = 0.12

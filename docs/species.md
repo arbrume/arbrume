@@ -35,6 +35,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `bamboo_like` | cane | clump of thin green canes, bare below, whorls of twigs and narrow leaves above | 6 | 8 m | 4 m | 5 cm | 75 k |
 | `fern_like` | herb | full shuttlecock of arching fronds with two ranks of feathered pinnae | 2 | 0.8 m | 1.7 m | | 50 k |
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
+| `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
+| `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
 | `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 16 m | 16 m | 0.45 m | 330 k |
 | `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.65 m | 215 k |
 | `excurrent_conifer` | conifer, self-organizing | one straight leader, whorls shorter towards the top, lowest whorls shed (priority model) | 30 | 17.5 m | 9 m | 0.25 m | 165 k |
@@ -190,8 +192,8 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `fern_like` | 2 to 4 | `shrub` | 4 to 14 |
 | `larch_like` | 15 to 50 | `spreading_shrub` | 4 to 12 |
 | `maple_like` | 18 to 50 | `spruce_like` | 12 to 50 |
-| | | `upright_shrub` | 5 to 16 |
-| | | `willow_like` | 24 to 50 |
+| `clump_grass_like` | 1 to 3 | `upright_shrub` | 5 to 16 |
+| `bed_perennial_like` | 1 to 5 | `willow_like` | 24 to 50 |
 | `envelope_tree` | 12 to 22 | `open_grown_broadleaf` | 10 to 25 |
 | `excurrent_conifer` | 12 to 34 | `spreading_decurrent` | 10 to 30 |
 | `forest_grown_broadleaf` | 15 to 45 | `thicket_shrub` | 5 to 11 |

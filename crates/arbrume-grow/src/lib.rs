@@ -71,6 +71,7 @@ mod cycle;
 mod distance_field;
 pub mod guides;
 pub mod history;
+pub mod leaf_fit;
 pub mod markers;
 mod math;
 pub mod parametric;
@@ -95,6 +96,7 @@ pub use guides::{
     grow_guided_with,
 };
 pub use history::{GrowthRecord, radii_at_cycle};
+pub use leaf_fit::{fit_leaves, fits_leaves, leaf_reach};
 pub use markers::{Markers, Perception};
 pub use parametric::{GradientFate, TropismBlend};
 pub use plant::{Meristem, MeristemId, MeristemState, Plant, SiteKind};
@@ -204,6 +206,7 @@ pub fn grow_in_with(
     let cx = params.context(species);
     let mut graph = finish(grow_plant(&cx, surroundings, options), &cx);
     climbing::dress(&mut graph, &cx, surroundings, glam::Vec3::ZERO);
+    leaf_fit::fit_leaves(&mut graph, species, surroundings, glam::Vec3::ZERO);
     graph
 }
 
@@ -232,6 +235,7 @@ pub fn grow_timeline(
     let mut lasting = Vec::new();
     let (mut graph, shown) = finish_with(plant, &cx, Some(&mut lasting));
     climbing::dress(&mut graph, &cx, surroundings, glam::Vec3::ZERO);
+    leaf_fit::fit_leaves(&mut graph, species, surroundings, glam::Vec3::ZERO);
     GrowthRecord {
         graph,
         lasting,
