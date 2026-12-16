@@ -306,6 +306,16 @@ With `sensing = "both"`, a bud takes the $Q$ of the shadow model if it has marke
 otherwise, and the $V$ of its markers. This is the mode for shaping a crown with an
 envelope: the markers fill the volume and the light thins the inside.
 
+In both modes, when the envelope comes from the surroundings, the terminal bud of a stem
+outside it that has no marker (the leader of a plant whose crown envelope floats above
+the ground) keeps the $Q$ it has without markers (1, or that of the shadow model) and
+takes as $V$ the direction to the envelope; the fate stage lets its shoots step only
+towards the envelope. Without it a plant whose base is far below its envelope would stop
+at its first metamers. Every other bud outside the envelope without markers has $Q = 0$,
+so the trunk below the crown stays clear, and so does every bud outside the default
+envelope of a plant given none. In a stand, a plant standing beside the shared envelope
+rather than under it grows its stems towards it.
+
 ### Resource: Borchert-Honda and priority
 
 Each cycle the exposures are summed from the tips to the base over the axes (resting

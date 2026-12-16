@@ -35,6 +35,14 @@ tropism_weight = { by_order = [0.03, 0.04] }
 # The upper third of a cane leans over.
 curvature = { by_order = [[[0.0, 0.0], [0.6, 0.0], [1.0, 110.0]], 30.0] }
 
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 45
+axis_bias = 0.5
+shadow_strength = 0.05
+
 [geometry]
 radius_model = "tapered"
 radius_ratio = 0.003

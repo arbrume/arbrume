@@ -162,6 +162,25 @@ plant. The crowns of `hedge_shrub` and `envelope_tree` are the ones to give an e
 to: in a tight envelope the species with a dense shadow thin out, because light only
 comes from above and their lit surface is the part that is clipped.
 
+**The parametric presets in the self-organizing mode.** The other presets are
+parametric, and a caller can still grow one in the self-organizing mode with the
+override `growth.mode = "self_organizing"`, so that it follows an envelope, avoids
+obstacles and shares light in a stand without a species file of its own. Twenty-two
+of them (the trees and shrubs, `oak_like_rooted`, `maple_like_rooted`,
+`spruce_like_rooted`, `bamboo_like`, `fern_like`, `palm_like` and `sapling`) carry a
+`[growth.self_organization]` table for that case, ignored in their own parametric mode:
+`resource_coefficient`, `axis_bias` and `shadow_strength` were searched on a grid so that
+a plant grown alone in the self-organizing mode, at the middle of the age range, has
+within about 15 % of the triangles, height and width of the parametric plant (the
+default table gave 5 to 70 % of the triangles); the test checks live leaf sites, which
+follow the triangles. `oak_like` stays about 18 % taller and
+`poplar_like` 14 % sparser. A large `resource_coefficient` (up to 45) lets most buds
+flush every cycle, so the plant fills the limits of its curves; it also makes it less
+sensitive to shade, so a shaded plant keeps more of its height. To get the plasticity
+of the default table back, override these three keys (`resource_coefficient = 2`,
+`axis_bias = 0.5`, `shadow_strength = 0.2`). The test
+`crates/arbrume-gen/tests/self_organizing_presets.rs` keeps the two modes alike.
+
 Scenes to try (`--surroundings` takes the TOML file of the surroundings, see
 [Command line](cli.md)):
 

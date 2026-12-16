@@ -36,6 +36,14 @@ gravitropic_setpoint = { by_order = [0.0, 60.0, 80.0, 90.0] }
 tropism_weight = { by_order = [0.1, 0.04, 0.03, 0.02] }
 curvature = { by_order = [0.0, [[0.0, 25.0], [0.5, 0.0], [1.0, -30.0]], 0.0] }
 
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 20
+axis_bias = 0.5
+shadow_strength = 0.1
+
 [geometry]
 radius_model = "tapered"
 radius_ratio = 0.015

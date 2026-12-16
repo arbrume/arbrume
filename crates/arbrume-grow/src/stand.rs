@@ -147,14 +147,7 @@ pub fn grow_together_with(
     let mut runs: Vec<Option<Run>> = sorted
         .iter()
         .zip(&own)
-        .map(|(standing, own)| {
-            start(
-                standing,
-                own.as_ref().unwrap_or(surroundings),
-                surroundings,
-                options,
-            )
-        })
+        .map(|(standing, own)| start(standing, own.as_ref(), surroundings, options))
         .collect();
     let mut grids = shared_grids(&mut runs, options);
     let oldest = plants.iter().map(|p| p.params.age).max().unwrap_or(0);
@@ -368,19 +361,28 @@ fn grow_climber(
 }
 
 /// The run of a self-organizing plant before its first cycle, its environment stage
-/// in `sensed` and its other stages in `surroundings`; `None` for a parametric plant.
+/// in `own` (surroundings with its default envelope) or else `surroundings`, its other
+/// stages in `surroundings`; `None` for a parametric plant.
 fn start<'a>(
     standing: &Standing<'a>,
-    sensed: &'a Surroundings,
+    own: Option<&'a Surroundings>,
     surroundings: &'a Surroundings,
     options: EngineOptions,
 ) -> Option<Run<'a>> {
     if standing.species.growth.mode != GrowthMode::SelfOrganizing || is_climber(standing.species) {
         return None;
     }
+    let default_envelope = own.is_some();
+    let sensed = own.unwrap_or(surroundings);
     let cx = standing.params.context(standing.species);
     let mut stages = Stages {
-        environment: Competition::new(&cx, sensed, options).at(standing.position),
+        environment: if default_envelope {
+            Competition::new(&cx, sensed, options)
+                .at(standing.position)
+                .without_approach()
+        } else {
+            Competition::new(&cx, sensed, options).at(standing.position)
+        },
         fate: ResourceFate::new(cx, surroundings).at(standing.position),
         orientation: Confined::new(TropismBlend::new(cx), &cx, surroundings).at(standing.position),
         shedding: ExposureShedding::new(&cx),

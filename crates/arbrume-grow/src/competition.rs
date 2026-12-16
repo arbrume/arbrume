@@ -15,6 +15,13 @@
 //! * **both**: `Q` of the shadow model for the buds that own markers, 0 for the others,
 //!   and `V` of the markers.
 //!
+//! With markers in the envelope of the surroundings, the terminal bud of a stem outside
+//! it that perceives none (a trunk below a crown envelope floating above the ground)
+//! keeps the exposure it has without markers, and its `V` points to the envelope, so the
+//! plant can reach an envelope that does not hold its base instead of stopping. Other
+//! buds outside the envelope get no light, so the trunk below the crown stays clear.
+//! The fate stage lets a shoot outside step only towards the envelope.
+//!
 //! `Q` is finally raised to the `light_exponent` `kappa` of the species and multiplied by
 //! the gravimorphism factor `b = cos² tau + d sin² tau` of Longay et al. (2012, eq. 1),
 //! `tau` the angle between the vertical and the internode bearing the bud and `d` the
@@ -42,7 +49,7 @@ use crate::plant::Plant;
 use crate::shadow::{GridStorage, ShadowGrid, ShadowParams};
 use crate::stage::{Context, Environment};
 use crate::surroundings::{Shape, Surroundings};
-use arbrume_core::graph::{BudState, PlantGraph};
+use arbrume_core::graph::{BudKind, BudState, PlantGraph};
 use arbrume_core::species::{GravimorphismEllipse, Sensing, Species};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -123,6 +130,8 @@ pub struct Competition<'a> {
     /// Whether an occluder casts shade, which then also steers the buds.
     shading: bool,
     markers: Option<Markers>,
+    /// The envelope of the surroundings, when markers fill it: buds outside head for it.
+    envelope: Option<Shape>,
     perception: Perception,
     exponent: f32,
     /// Factor of every exposure under the canopy of the surroundings.
@@ -139,6 +148,8 @@ pub struct Competition<'a> {
     directions: Vec<Vec3>,
     /// Gravimorphism factor `b` of each live bud.
     factors: Vec<f32>,
+    /// Whether each live bud is the terminal bud of a stem.
+    leaders: Vec<bool>,
     sensed: Vec<Sensed>,
 }
 
@@ -151,7 +162,8 @@ impl<'a> Competition<'a> {
         let unit = growth.internode_unit() * cx.scale;
         let shadow = (model.sensing != Sensing::Markers)
             .then(|| ShadowGrid::new(shadow_params(cx.species, cx.scale), options.storage));
-        let markers = (model.sensing != Sensing::Shadow).then(|| {
+        let sensing_space = model.sensing != Sensing::Shadow;
+        let markers = sensing_space.then(|| {
             let fallback;
             let envelope = if let Some(envelope) = &surroundings.envelope {
                 envelope
@@ -162,6 +174,7 @@ impl<'a> Competition<'a> {
             let density = model.marker_density / (unit * unit * unit);
             Markers::scatter(envelope, cx.seed, density, model.marker_limit)
         });
+        let envelope = surroundings.envelope.clone().filter(|_| sensing_space);
         Self {
             surroundings,
             origin: Vec3::ZERO,
@@ -169,6 +182,7 @@ impl<'a> Competition<'a> {
             foreign: Vec::new(),
             shading: surroundings.occluders.iter().any(|o| o.shade > 0.0),
             markers,
+            envelope,
             perception: Perception {
                 occupancy: model.occupancy_radius * unit,
                 reach: model.perception_distance * unit,
@@ -184,6 +198,7 @@ impl<'a> Competition<'a> {
             positions: Vec::new(),
             directions: Vec::new(),
             factors: Vec::new(),
+            leaders: Vec::new(),
             sensed: Vec::new(),
         }
     }
@@ -193,6 +208,14 @@ impl<'a> Competition<'a> {
     #[must_use]
     pub const fn at(mut self, origin: Vec3) -> Self {
         self.origin = origin;
+        self
+    }
+
+    /// The same environment where buds outside the envelope get no light, as outside
+    /// the default envelope: for an envelope the fate stage does not hold shoots to.
+    #[must_use]
+    pub fn without_approach(mut self) -> Self {
+        self.envelope = None;
         self
     }
 
@@ -285,7 +308,9 @@ impl<'a> Competition<'a> {
         self.positions.clear();
         self.directions.clear();
         self.factors.clear();
+        self.leaders.clear();
         let (nodes, positions) = (graph.bud_nodes(), graph.positions());
+        let (kinds, orders) = (graph.bud_kinds(), graph.orders());
         let directions = graph.bud_directions();
         for (bud, state) in graph.bud_states().iter().enumerate() {
             if *state != BudState::Dead {
@@ -299,9 +324,25 @@ impl<'a> Competition<'a> {
                 });
                 let factor = gravimorphism_factor(axis, d);
                 self.factors.push(factor);
+                let terminal = kinds[bud] == BudKind::Terminal;
+                self.leaders.push(terminal && orders[node.index()] == 0);
             }
         }
     }
+}
+
+/// Unit direction from `point` towards `envelope` when the point is outside it, by
+/// central differences of the distance over a tenth of that distance; `None` inside.
+fn approach(envelope: &Shape, point: Vec3) -> Option<Vec3> {
+    if envelope.contains(point) {
+        return None;
+    }
+    let step = (0.1 * envelope.distance(point)).max(1e-3);
+    let slope = |axis: Vec3| {
+        envelope.distance(point + axis * step) - envelope.distance(point - axis * step)
+    };
+    let gradient = Vec3::new(slope(Vec3::X), slope(Vec3::Y), slope(Vec3::Z));
+    (-gradient).try_normalize()
 }
 
 /// Gravimorphism `d` of a bud heading `bud` on an internode along `axis`, read on the
@@ -357,11 +398,18 @@ impl Environment for Competition<'_> {
                 &self.perception,
                 self.options.parallel_markers,
             );
-            for (bud, towards) in sensed.iter_mut().zip(seen) {
-                if *towards == Vec3::ZERO {
+            let outside = self.envelope.as_ref();
+            let buds = self.positions.iter().zip(&self.leaders);
+            for ((bud, towards), (position, leader)) in sensed.iter_mut().zip(seen).zip(buds) {
+                let approaching = outside.filter(|_| *leader);
+                if *towards != Vec3::ZERO {
+                    bud.preferred = *towards;
+                } else if let Some(heading) = approaching.and_then(|e| approach(e, *position)) {
+                    bud.preferred = heading;
+                } else {
                     bud.exposure = 0.0;
+                    bud.preferred = Vec3::ZERO;
                 }
-                bud.preferred = *towards;
             }
         }
         let buds = plant.graph.buds_mut();
