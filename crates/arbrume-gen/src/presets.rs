@@ -121,6 +121,10 @@ const PRESETS: &[(&str, &str)] = &[
     ),
     ("vine_like", include_str!("../species/vine_like.toml")),
     (
+        "wall_creeper_like",
+        include_str!("../species/wall_creeper_like.toml"),
+    ),
+    (
         "water_lily_like",
         include_str!("../species/water_lily_like.toml"),
     ),

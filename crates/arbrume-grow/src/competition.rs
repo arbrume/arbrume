@@ -50,7 +50,7 @@ use crate::shadow::{GridStorage, ShadowGrid, ShadowParams};
 use crate::stage::{Context, Environment};
 use crate::surroundings::{Shape, Surroundings};
 use arbrume_core::graph::{BudKind, BudState, PlantGraph};
-use arbrume_core::species::{GravimorphismEllipse, Sensing, Species};
+use arbrume_core::species::{Climbing, GravimorphismEllipse, Sensing, Species};
 use glam::Vec3;
 use rayon::prelude::*;
 
@@ -82,14 +82,19 @@ impl Default for EngineOptions {
     }
 }
 
-/// The shadow coefficients of `species` for a run at `scale`.
+/// The shadow coefficients of `species` for a run at `scale`; the strength of a climber
+/// is lowered by its `fill`.
 #[must_use]
 pub fn shadow_params(species: &Species, scale: f32) -> ShadowParams {
     let growth = &species.growth;
     let model = &growth.self_organization;
+    let fill = species
+        .climbing
+        .as_ref()
+        .map_or(1.0, Climbing::shade_factor);
     ShadowParams {
         cell: model.shadow_cell * growth.internode_unit() * scale,
-        strength: model.shadow_strength,
+        strength: model.shadow_strength * fill,
         decay: model.shadow_decay,
         depth: model.shadow_depth,
         full: model.full_exposure,

@@ -46,6 +46,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 8 m | 0.18 m | 130 k |
 | `ivy_like` | climber, self-organizing, adhesive | climbs a wall and fans out over it, wraps over its top and around a window; creeps on open ground. Size on the wall of `examples/climbing/window_wall.toml` | 16 | 4.1 m | 5.8 m | 6 cm | 65 k |
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
+| `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
 | `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.7 m | 445 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.4 m | 400 k |
@@ -122,7 +123,7 @@ random mix is unchanged; scenes that provide water draw them by name
 
 ## Climbing presets
 
-`ivy_like`, `vine_like` and `creeper_like` have a `[climbing]` table
+`ivy_like`, `vine_like`, `creeper_like` and `wall_creeper_like` have a `[climbing]` table
 ([Climbing plants](climbing.md)): their shoots hold the blocking volumes of the
 surroundings and the ground. Their `variation.weight` is 0, so the random sampler never
 draws them: a climber needs a support to be itself, and giving every random plant a wall
@@ -218,6 +219,7 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `forest_grown_broadleaf` | 15 to 45 | `thicket_shrub` | 5 to 11 |
 | `hedge_shrub` | 5 to 10 | `ivy_like` | 8 to 20 |
 | `vine_like` | 6 to 14 | `creeper_like` | 6 to 14 |
+| `wall_creeper_like` | 8 to 20 | | |
 | `oak_like_rooted` | 30 to 70 | `maple_like_rooted` | 18 to 50 |
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
 

@@ -318,7 +318,7 @@ its own fields, so layers can be extended independently.
 | `[foliage]` | `foliage.rs` | which nodes bear leaves (`enabled`, `retention_cycles`, `density`, `per_node`, `min_order`, see [Growth](growth.md)); the leaf, its variation and the `[foliage.twig]` instanced at each site (see [Meshing](mesh.md)) |
 | `[bark]` | `bark.rs` | `color`, `young_color`, `young_radius`, `color_variation`, `roughness`, `texture_size`, `texture` (see [Meshing](mesh.md)) |
 | `[variation]` | `variation.rs` | `age` and `scale` ranges, `weight`, and the `[variation.jitter]` table (below) |
-| `[climbing]` | `climbing.rs` | optional: `attachment` (adhesive, tendril, twining), reach and search distances, gap, droop, tendrils, rootlets, leaf facing ([Climbing plants](climbing.md)) |
+| `[climbing]` | `climbing.rs` | optional: `attachment` (adhesive, tendril, twining), reach and search distances, gap, droop, tendrils, rootlets, leaf facing, fill (self-shade lowered by `(1 - fill)^2`) ([Climbing plants](climbing.md)) |
 | `[roots]` | `roots.rs` | optional: the root system below the collar: `habit` (tap, heart, plate, fibrous), `mode`, primaries, lengths, branching and tropism curves, sinkers, pipe balance, flare, exposure ([Roots](roots.md)) |
 | `[aquatic]` | `aquatic.rs` | optional: growth under water: `water_depth`, `buoyancy`, `surface` (spread, stop), stiffness, buoyancy and drag of stems and leaves, floating leaves, pads, blade floats, and the sub-tables `holdfast`, `tip_float`, `rhizome` and `fan` ([Underwater plants](underwater.md)) |
 

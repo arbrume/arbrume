@@ -9,7 +9,7 @@ use arbrume_grow::{GrowParams, grow_in};
 use glam::Vec3;
 use std::sync::Arc;
 
-const CLIMBERS: [&str; 3] = ["ivy_like", "vine_like", "creeper_like"];
+const CLIMBERS: [&str; 4] = ["ivy_like", "vine_like", "creeper_like", "wall_creeper_like"];
 
 /// A wall 6 m wide and 4 m tall, its face 0.12 m behind the plant.
 fn wall() -> Shape {
