@@ -131,6 +131,17 @@ for every plant; `surroundings` are those of the whole stand, in its frame, and
 A whole lot, trees of 18 m with grasses and herbs of 0.4 m over 30 x 40 m, grows as one
 stand: plants of very different sizes cast their shade on grids of their own voxels.
 
+**Shaded plants and their height.** A self-organizing plant among taller neighbours may
+stay well below the height its age gives alone. A plant dict may carry `target_height`,
+in meters above its base: once the stand has grown, a self-organizing plant whose
+highest branch is still below its target keeps growing, one cycle at a time in the
+shade of the stand, until it reaches the target or has grown as many extra cycles as
+its age. `tree.age` is then the number of cycles it grew (to regenerate the stand, pass
+the original age and target again, not `tree.age`); a tree still below its target
+after that is suppressed by its neighbours. The height is checked before the branches
+bend under their weight, so a tree may come back slightly below a target it reached.
+Parametric plants and climbers ignore `target_height`; `None` means no target.
+
 The trees come back in the order of the plants, each in its own frame with its base at
 the origin: place tree `i` at `plants[i]["position"]`. They do not depend on the order
 of the plants nor on the number of threads, and a stand of one plant at the origin is

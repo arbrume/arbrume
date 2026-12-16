@@ -74,7 +74,8 @@ def generate_stand(
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[Tree]:
-    """Generate trees grown together (each dict has a ``position``), in input order."""
+    """Generate trees grown together (each dict has a ``position``, optionally a
+    ``target_height``), in input order."""
 
 def forest_build(
     config: dict[str, Any] | str,

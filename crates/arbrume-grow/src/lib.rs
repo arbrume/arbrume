@@ -107,7 +107,7 @@ pub use stage::{
     BudFate, BudSite, Context, Environment, Flush, HeadingInput, NoEnvironment, NoShedding,
     Shedding, ShootOrientation, Stages, Straight,
 };
-pub use stand::{Standing, grow_together, grow_together_with};
+pub use stand::{Standing, grow_together, grow_together_to, grow_together_with};
 pub use surroundings::{Occluder, Shape, Surroundings, VoxelMask};
 pub use tubes::Tubes;
 pub use water::Water;

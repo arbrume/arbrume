@@ -4,10 +4,10 @@
 mod common;
 
 use arbrume_core::graph::PlantGraph;
-use arbrume_core::species::{Sensing, Species};
+use arbrume_core::species::{GrowthMode, Sensing, Species};
 use arbrume_grow::{
     EngineOptions, GridStorage, GrowParams, ShadowGrid, ShadowParams, Standing, Surroundings, grow,
-    grow_together, grow_together_with,
+    grow_together, grow_together_to, grow_together_with,
 };
 use common::starter;
 // The fixture list of the other test files.
@@ -247,4 +247,54 @@ fn plants_of_very_different_sizes_keep_their_own_voxels_and_still_shade() {
     let under = (small, Vec3::new(0.3, 0.0, 0.2));
     let shaded = stand_of(&[tall, under]);
     assert_ne!(shaded[1], stand_of(&[under])[0]);
+}
+
+/// Height of the highest live node above the base.
+fn height(graph: &PlantGraph) -> f32 {
+    let live = graph.node_ids().filter(|&node| !graph.is_shed(node));
+    live.map(|node| graph.position(node).y).fold(0.0, f32::max)
+}
+
+#[test]
+fn a_shaded_plant_below_its_target_height_grows_on_and_the_others_are_unchanged() {
+    let species = mixed_species();
+    let stand = mixed(&species);
+    let plain = grow_together(&stand, &Surroundings::none());
+    let options = EngineOptions::default();
+    let mut targets = vec![None; stand.len()];
+    targets[4] = Some(height(&plain[4]) - 0.1);
+    let reached = grow_together_to(&stand, &Surroundings::none(), options, &targets);
+    let same: Vec<Vec<u32>> = reached
+        .iter()
+        .map(|(graph, _)| fingerprint(graph))
+        .collect();
+    assert_eq!(same, plain.iter().map(fingerprint).collect::<Vec<_>>());
+    assert!(
+        reached
+            .iter()
+            .zip(&stand)
+            .all(|((_, age), s)| *age == s.params.age)
+    );
+    targets[4] = Some(height(&plain[4]) + 0.5);
+    assert_eq!(stand[3].species.growth.mode, GrowthMode::Parametric);
+    targets[3] = Some(100.0);
+    let grown = grow_together_to(&stand, &Surroundings::none(), options, &targets);
+    let (graph, age) = &grown[4];
+    graph.check_invariants().unwrap();
+    assert!(*age > stand[4].params.age && *age <= 2 * stand[4].params.age);
+    assert!(height(graph) > height(&plain[4]));
+    for index in 0..4 {
+        assert_eq!(
+            fingerprint(&grown[index].0),
+            fingerprint(&plain[index]),
+            "{index}"
+        );
+        assert_eq!(grown[index].1, stand[index].params.age);
+    }
+    let reversed: Vec<Standing> = stand.iter().rev().copied().collect();
+    let back: Vec<Option<f32>> = targets.iter().rev().copied().collect();
+    let again = grow_together_to(&reversed, &Surroundings::none(), options, &back);
+    for ((graph, age), (want, want_age)) in again.iter().rev().zip(&grown) {
+        assert_eq!((fingerprint(graph), age), (fingerprint(want), want_age));
+    }
 }

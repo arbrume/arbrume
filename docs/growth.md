@@ -611,6 +611,11 @@ all the plants before the next starts:
 3. every plant allocates, grows its shoots and sheds, on its own; the plants of this
    phase run in parallel on the `rayon` pool.
 
+`grow_together_to` takes one optional target height per plant: once the stand has
+grown, a self-organizing plant still below its target grows on, one cycle at a time in
+the shade of the stand, for up to as many extra cycles as its age, and comes back with
+the number of cycles it grew.
+
 No plant sees the growth of another within the same cycle, so the order of the entries
 does not matter. Floating-point sums depend on their order, so the casts are summed in
 an order fixed by the entries themselves (position, then seed, age, scale and species

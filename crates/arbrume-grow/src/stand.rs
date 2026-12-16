@@ -18,9 +18,9 @@
 //! when the entries are permuted; entries equal in all these keys keep their order.
 //!
 //! Going up from the finest voxels, each grid takes the finest plant not yet placed and
-//! every plant whose voxels are at most [`LEVEL_RATIO`] times its own, on its voxels. The pyramid of a species with larger voxels is
-//! rescaled to them: same depth in meters, same fade per meter
-//! ([`crate::ShadowParams::in_cell`]). Plants of very different sizes, trees and herbs,
+//! every plant whose voxels are at most [`LEVEL_RATIO`] times its own, on its voxels.
+//! The pyramid of a species with larger voxels is rescaled to them: same depth in
+//! meters, same fade per meter ([`crate::ShadowParams::in_cell`]). Plants of very different sizes, trees and herbs,
 //! cast into grids of their own voxels instead, since a tree's pyramid rescaled to the
 //! voxels of a herb would take millions of voxels per metamer. A bud reads the shadow of
 //! its own grid plus that of every other grid at its position, the gradients of the
@@ -37,6 +37,9 @@
 //! other plants are grown, each climber grows on its own, in parallel with the other
 //! climbers, with the wood of every other plant ([`Tubes`]) as one more blocking
 //! support that casts no shade.
+//!
+//! A plant given a target height ([`grow_together_to`]) that is still below it once the
+//! stand has grown then grows extra cycles, alone, in the shade the stand casts.
 //!
 //! Parametric plants are grown as by [`crate::grow`]: they neither cast nor sense
 //! shade. Space colonization markers are not shared: each plant scatters its own in its
@@ -138,6 +141,34 @@ pub fn grow_together_with(
     surroundings: &Surroundings,
     options: EngineOptions,
 ) -> Vec<PlantGraph> {
+    let targets = vec![None; plants.len()];
+    grow_together_to(plants, surroundings, options, &targets)
+        .into_iter()
+        .map(|(graph, _)| graph)
+        .collect()
+}
+
+/// Same as [`grow_together_with`], each self-organizing plant with a target height in
+/// `targets` (meters above its base, `None` for none, in the order of `plants`): once
+/// the stand has grown, a plant whose highest node is still below its target grows on
+/// alone, one cycle at a time in the shade of the stand as it stands, until it reaches
+/// the target or has grown as many extra cycles as its age. The height is measured
+/// before bending under weight and lowering the collar of a rooted plant. Climbers and
+/// parametric plants ignore their target. Branches formed in the extra cycles take the
+/// aging angle of a plant of the original age. Returns each graph with the number of
+/// cycles its plant grew.
+///
+/// # Panics
+///
+/// When `targets` and `plants` differ in length.
+#[must_use]
+pub fn grow_together_to(
+    plants: &[Standing],
+    surroundings: &Surroundings,
+    options: EngineOptions,
+    targets: &[Option<f32>],
+) -> Vec<(PlantGraph, u16)> {
+    assert_eq!(targets.len(), plants.len(), "one target per plant");
     let order = canonical_order(plants);
     let sorted: Vec<&Standing> = order.iter().map(|&index| &plants[index]).collect();
     let own: Vec<Option<Surroundings>> = sorted
@@ -166,6 +197,13 @@ pub fn grow_together_with(
             }
         });
     }
+    let sorted_targets: Vec<Option<f32>> = order.iter().map(|&index| targets[index]).collect();
+    grow_to_targets(&mut runs, &mut grids, &sorted_targets);
+    let ages: Vec<u16> = runs
+        .iter()
+        .zip(&sorted)
+        .map(|(run, standing)| run.as_ref().map_or(standing.params.age, |run| run.cx.age))
+        .collect();
     let grown: Vec<Option<PlantGraph>> = runs
         .into_par_iter()
         .zip(sorted.par_iter())
@@ -185,12 +223,55 @@ pub fn grow_together_with(
         })
         .collect();
     let graphs = grow_climbers(grown, &sorted, &own, surroundings, options);
-    let mut slots: Vec<Option<PlantGraph>> =
+    let mut slots: Vec<Option<(PlantGraph, u16)>> =
         std::iter::repeat_with(|| None).take(plants.len()).collect();
-    for (graph, index) in graphs.into_iter().zip(order) {
-        slots[index] = Some(graph);
+    for ((graph, age), index) in graphs.into_iter().zip(ages).zip(order) {
+        slots[index] = Some((graph, age));
     }
     slots.into_iter().flatten().collect()
+}
+
+/// Height of the highest live node of `plant` above its base.
+fn height(plant: &Plant) -> f32 {
+    let graph = &plant.graph;
+    let live = (0..graph.node_count())
+        .filter(|&index| !graph.is_shed(arbrume_core::graph::NodeId(index as u32)));
+    live.map(|index| graph.positions()[index].y)
+        .fold(0.0, f32::max)
+}
+
+/// The extra cycles of the plants of `runs` below their `targets`, in the order of the
+/// runs; see [`grow_together_to`].
+fn grow_to_targets(
+    runs: &mut [Option<Run>],
+    grids: &mut [Option<ShadowGrid>],
+    targets: &[Option<f32>],
+) {
+    let limits: Vec<u16> = runs
+        .iter()
+        .map(|run| run.as_ref().map_or(0, |run| run.cx.age.saturating_mul(2)))
+        .collect();
+    loop {
+        let cycles: Vec<Option<u16>> = runs
+            .iter()
+            .zip(targets.iter().zip(&limits))
+            .map(|(run, (target, limit))| {
+                let run = run.as_ref()?;
+                let short = height(&run.plant) < (*target)?;
+                (short && run.cx.age < *limit).then_some(run.cx.age)
+            })
+            .collect();
+        if cycles.iter().all(Option::is_none) {
+            return;
+        }
+        sense_all(runs, grids, &cycles);
+        runs.par_iter_mut().zip(&cycles).for_each(|(run, cycle)| {
+            if let (Some(run), Some(cycle)) = (run, cycle) {
+                grow_sensed(&mut run.plant, &run.cx, &mut run.stages, *cycle);
+                run.cx.age += 1;
+            }
+        });
+    }
 }
 
 /// Indices of `plants` sorted by position, seed, age, scale and species name.

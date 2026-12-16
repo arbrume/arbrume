@@ -67,3 +67,32 @@ def test_a_lot_of_trees_and_herbs_grows_as_one_stand() -> None:
     trees = arbrume.generate_stand(plants, quality=0.3)
     assert len(trees) == len(plants)
     assert all(tree.stats["bounds"] is not None for tree in trees)
+
+
+def test_a_shaded_plant_with_a_target_height_grows_on() -> None:
+    so = {"growth.mode": "self_organizing"}
+    ring = [
+        {"species": "spruce_like", "seed": i, "age": 10, "position": [x, 0.0, z], "overrides": so}
+        for i, (x, z) in enumerate([(1.2, 0.0), (-1.2, 0.0), (0.0, 1.2), (0.0, -1.2)])
+    ]
+    shrub = {
+        "species": "upright_shrub",
+        "seed": 9,
+        "age": 6,
+        "position": [0, 0, 0],
+        "overrides": so,
+    }
+    *_, plain = arbrume.generate_stand([*ring, shrub], quality=0.3)
+    target = plain.stats["height"] + 0.5
+    *_, grown = arbrume.generate_stand([*ring, {**shrub, "target_height": target}], quality=0.3)
+    assert plain.age == 6
+    assert 6 < grown.age <= 12
+    assert grown.stats["height"] > plain.stats["height"]
+
+
+def test_a_target_height_of_none_is_no_target() -> None:
+    plant = {"species": "shrub", "seed": 3, "age": 4, "position": [0, 0, 0]}
+    (tree,) = arbrume.generate_stand([{**plant, "target_height": None}], quality=0.3)
+    assert vertices(tree) == vertices(arbrume.generate_stand([plant], quality=0.3)[0])
+    with pytest.raises(ValueError, match="target_height of plant 0"):
+        arbrume.generate_stand([{**plant, "target_height": "tall"}])
