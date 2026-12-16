@@ -219,3 +219,32 @@ fn markers_follow_a_plant_standing_away_from_the_origin() {
     let shift = (centroid(&moved[0]) - centroid(&alone)).length();
     assert!(shift < 0.1, "{shift}");
 }
+
+#[test]
+fn plants_of_very_different_sizes_keep_their_own_voxels_and_still_shade() {
+    let species = competing("sizes", Sensing::Shadow);
+    let small = GrowParams {
+        scale: 0.1,
+        ..params(4, 10)
+    };
+    let stand_of = |positions: &[(GrowParams, Vec3)]| -> Vec<Vec<u32>> {
+        let plants: Vec<Standing> = positions
+            .iter()
+            .map(|&(params, position)| Standing {
+                species: &species,
+                params,
+                position,
+            })
+            .collect();
+        let graphs = grow_together(&plants, &Surroundings::none());
+        graphs.iter().map(fingerprint).collect()
+    };
+    let tall = (params(3, 10), Vec3::ZERO);
+    let far = (small, Vec3::new(60.0, 0.0, -45.0));
+    let together = stand_of(&[tall, far]);
+    assert_eq!(together[0], stand_of(&[tall])[0]);
+    assert_eq!(together[1], stand_of(&[far])[0]);
+    let under = (small, Vec3::new(0.3, 0.0, 0.2));
+    let shaded = stand_of(&[tall, under]);
+    assert_ne!(shaded[1], stand_of(&[under])[0]);
+}

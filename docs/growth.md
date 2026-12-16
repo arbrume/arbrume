@@ -589,16 +589,24 @@ an order fixed by the entries themselves (position, then seed, age, scale and sp
 name): permuting the entries gives the same plants to the bit. The number of threads
 and the grid storage do not change them either.
 
-**Each species casts its own shadow.** The grid has the voxels of the species with the
-finest voxels (`shadow_cell` times the internode length and the scale). A plant casts
-with the strength `a`, decay `b` and depth `q_max` of its own species; when its voxels
-are larger than those of the grid, its pyramid is rescaled to the grid: `q_max` times
-the ratio of the edges, rounded, and `b` raised to the inverse ratio, so that the
-pyramid reaches as deep and fades as fast in meters
-(`ShadowParams::in_cell`). A bud reads its exposure `Q = max(C - s + a, 0)` with the
-`C` and `a` of its own species. A plant of a species with coarser voxels than the grid
-reads shade on finer voxels than it would alone, so its growth is not exactly that of
-the same plant alone even far from its neighbours.
+**Each species casts its own shadow.** Plants are grouped into grids by their voxels
+(`shadow_cell` times the internode length and the scale): going up from the finest, each
+grid takes the finest plant not yet placed and every plant whose voxels are at most
+twice its own, and has the voxels of that finest plant. A plant casts with the strength `a`, decay
+`b` and depth `q_max` of its own species; when its voxels are larger than those of the
+grid, its pyramid is rescaled to the grid: `q_max` times the ratio of the edges,
+rounded, and `b` raised to the inverse ratio, so that the pyramid reaches as deep and
+fades as fast in meters (`ShadowParams::in_cell`). A bud reads its exposure
+`Q = max(C - s + a, 0)` with the `C` and `a` of its own species. A plant of a species
+with coarser voxels than its grid reads shade on finer voxels than it would alone, so
+its growth is not exactly that of the same plant alone even far from its neighbours.
+
+**Trees and herbs.** Plants of very different sizes therefore cast into separate grids,
+one per size class: rescaled to the millimetre voxels of a grass,
+the pyramid of an 18 m tree would cover millions of voxels per metamer. A bud then
+reads `s` as the sum of its own grid and of every other grid at its position, and the
+gradient of each other grid brought to its own voxel size, so a herb under a tree is
+shaded by it and a tree over a lawn by the grass, each cast on its own voxels.
 
 **Markers are not shared.** A plant that senses space scatters its own markers: in the
 envelope of the surroundings, or in its default envelope moved to where it stands. Two
@@ -618,9 +626,12 @@ it differs slightly from the plant grown alone even when it has no neighbour: tw
 **Cost.** Phase 1 is the sensing of the `Competition` stage, which casts before it
 reads; a stand with more than one plant sensing light senses twice per cycle, once to
 cast and once to read. Sensing is idempotent, so this costs time, not a different plant.
-The grid covers the whole stand: with the dense storage its memory grows with the area
-of the stand; `grow_together_with` takes `EngineOptions` (a sparse grid for a stand
-spread over a large area).
+A dense grid covers the box of everything cast into it, so its memory grows with the
+area of the stand. Past 2^26 voxels (about 256 MiB of values, briefly more while it
+grows) it turns into the sparse storage with the
+values it holds, which keeps a lot of small plants far apart on fine voxels within
+memory without changing a plant; `grow_together_with` takes `EngineOptions` to choose
+the sparse grid from the start.
 
 `arbrume_gen::Generator::generate_group` grows a stand and meshes each plant; the
 command line writes the stand of a config file (`[[stand]]`, see
@@ -671,7 +682,8 @@ compare options, they are not targets.
   table of blocks of 8 x 8 x 8 voxels. Casting and reading the shadows of the 15 796
   nodes of one tree took 3.8 ms dense and 9.4 ms sparse, for 3.9 MB and 1.1 MB of
   voxels; whole growths are 1.2 to 2.0 times slower with the sparse grid. The default
-  is dense.
+  is dense. Past `DENSE_LIMIT` (2^26 voxels) a dense grid turns sparse with its values,
+  alone or in a stand; the plant does not change.
 - **Sensing buds in parallel** (`parallel_buds`). Reading the grid for each bud is a few
   memory reads; spreading it over the pool changed the growth time by -14 % to +26 %
   across the presets, slower on 11 of 14 preset and age pairs. The default is sequential.

@@ -46,3 +46,24 @@ def test_bad_plants_are_rejected() -> None:
     with pytest.raises(TypeError):
         arbrume.generate_stand(["shrub"])
     assert arbrume.generate_stand([]) == []
+
+
+def test_a_lot_of_trees_and_herbs_grows_as_one_stand() -> None:
+    adaptive = {"growth.mode": "self_organizing"}
+    lot = [("maple_like", 10, 1.3, (0.0, 0.0)), ("spruce_like", 12, 1.0, (10.0, 30.0))]
+    lot += [("ribbon_grass_like", 6, 0.5, (-12.0 + 2.0 * i, 18.0)) for i in range(3)]
+    lot += [("rosette_herb", 5, 0.5, (14.0, -20.0 + 1.5 * i)) for i in range(3)]
+    plants = [
+        {
+            "species": s,
+            "seed": k,
+            "age": a,
+            "scale": sc,
+            "overrides": adaptive,
+            "position": [x, 0, z],
+        }
+        for k, (s, a, sc, (x, z)) in enumerate(lot)
+    ]
+    trees = arbrume.generate_stand(plants, quality=0.3)
+    assert len(trees) == len(plants)
+    assert all(tree.stats["bounds"] is not None for tree in trees)

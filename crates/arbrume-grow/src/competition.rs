@@ -118,6 +118,8 @@ pub struct Competition<'a> {
     /// Position of the plant in the frame of the surroundings and of the grid.
     origin: Vec3,
     shadow: Option<ShadowGrid>,
+    /// Shadow grids of other plants on other voxels, read but not cast into.
+    foreign: Vec<ShadowGrid>,
     /// Whether an occluder casts shade, which then also steers the buds.
     shading: bool,
     markers: Option<Markers>,
@@ -164,6 +166,7 @@ impl<'a> Competition<'a> {
             surroundings,
             origin: Vec3::ZERO,
             shadow,
+            foreign: Vec::new(),
             shading: surroundings.occluders.iter().any(|o| o.shade > 0.0),
             markers,
             perception: Perception {
@@ -205,6 +208,12 @@ impl<'a> Competition<'a> {
         &mut self.shadow
     }
 
+    /// Mutable access to the grids read besides the own one: in a stand, those of the
+    /// plants whose voxels are too far from these to share a grid.
+    pub const fn foreign_mut(&mut self) -> &mut Vec<ShadowGrid> {
+        &mut self.foreign
+    }
+
     /// The markers left, when the species senses space.
     #[must_use]
     pub fn markers(&self) -> Option<&Markers> {
@@ -242,10 +251,14 @@ impl<'a> Competition<'a> {
             };
         };
         let cell = grid.params().cell;
-        let shade = self.surroundings.shade(position, cell, grid.weights());
+        let mut shade = self.surroundings.shade(position, cell, grid.weights());
         let mut gradient = grid.gradient(position);
         if self.shading {
             gradient += self.shade_gradient(position, grid);
+        }
+        for other in &self.foreign {
+            shade += other.shadow(other.cell_of(position));
+            gradient += other.gradient(position) * (cell / other.params().cell);
         }
         Sensed {
             exposure: grid.exposure(position, shade),

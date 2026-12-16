@@ -128,6 +128,8 @@ Each plant is a dict with the keys of a job of `generate_many` (`species` requir
 overrides) plus `position`, three numbers in meters, Y up. Keyword options are defaults
 for every plant; `surroundings` are those of the whole stand, in its frame, and
 `textures` on any plant textures them all. `threads` works as for `generate_many`.
+A whole lot, trees of 18 m with grasses and herbs of 0.4 m over 30 x 40 m, grows as one
+stand: plants of very different sizes cast their shade on grids of their own voxels.
 
 The trees come back in the order of the plants, each in its own frame with its base at
 the origin: place tree `i` at `plants[i]["position"]`. They do not depend on the order
