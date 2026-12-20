@@ -276,6 +276,15 @@ pub struct Foliage {
     /// Variation of leaf brightness in `[0, 1]`: a leaf is darkened by up to this
     /// fraction.
     pub brightness_variation: f32,
+    /// Strength of the clumping of the leaves, in `[0, 1]`: 0 spreads them evenly over
+    /// the crown; above 0 a smooth random field of cells about `clump_size` across thins
+    /// them out between clumps, and at 1 leaves no leaf in the emptiest cells.
+    pub clumping: f32,
+    /// Size in meters of the clumps and gaps of `clumping`.
+    pub clump_size: f32,
+    /// Darkening of the leaves deep inside the crown, in `[0, 1]`: a leaf at the centre
+    /// of the crown is darkened by this fraction, one on its surface not at all.
+    pub inner_shade: f32,
     /// Width and height in texels of the synthesized leaf texture atlas, a power of two
     /// from 16 to 4096.
     pub texture_resolution: u32,
@@ -323,6 +332,9 @@ impl Default for Foliage {
             orientation_variation_deg: 12.0,
             hue_variation: 0.08,
             brightness_variation: 0.25,
+            clumping: 0.0,
+            clump_size: 1.0,
+            inner_shade: 0.0,
             texture_resolution: 512,
             texture_variants: 4,
             texture_variation: 0.3,
@@ -406,7 +418,15 @@ impl Foliage {
         check_range("foliage.orientation_variation_deg", turn, 0.0, 45.0)?;
         check_range("foliage.hue_variation", self.hue_variation, 0.0, 1.0)?;
         let brightness = self.brightness_variation;
-        check_range("foliage.brightness_variation", brightness, 0.0, 1.0)
+        check_range("foliage.brightness_variation", brightness, 0.0, 1.0)?;
+        check_range("foliage.clumping", self.clumping, 0.0, 1.0)?;
+        check_range(
+            "foliage.clump_size",
+            self.clump_size,
+            f32::MIN_POSITIVE,
+            f32::MAX,
+        )?;
+        check_range("foliage.inner_shade", self.inner_shade, 0.0, 1.0)
     }
 }
 
@@ -487,6 +507,18 @@ mod tests {
             },
             Foliage {
                 roughness: 2.0,
+                ..Default::default()
+            },
+            Foliage {
+                clumping: 1.5,
+                ..Default::default()
+            },
+            Foliage {
+                clump_size: 0.0,
+                ..Default::default()
+            },
+            Foliage {
+                inner_shade: -0.1,
                 ..Default::default()
             },
         ];

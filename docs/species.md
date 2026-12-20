@@ -82,7 +82,9 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
 - **Foliage** is carried by twigs (`[foliage.twig]`), several leaves on a stem, placed
   at two or three positions around each node of the last few growth units of every
   axis. The graph stops at fine branches; the twigs stand for the leafy shoots. Conifer
-  twigs are whole branchlets or needle-clad shoots with fins for their bulk.
+  twigs are whole branchlets or needle-clad shoots with fins for their bulk. Broadleaf
+  trees and shrubs hold their leaves in clumps (`clumping = 0.6`, `clump_size` 1 m, 0.4 m
+  for shrubs) and darken the inner ones (`inner_shade = 0.5`).
 - **Trunks** use the pipe model where the crown divides into limbs (maple, oak, willow,
   acacia) and the tapered model where one trunk runs to the top.
 - **Fronds** of the palm are branches with a `branch_lifespan` of a few cycles whose
@@ -239,9 +241,9 @@ and a scale in its ranges and an individual, all from `(seed, index)`
 
 The foliage budget of a preset is set by three numbers: `foliage.per_node` and
 `foliage.density` (twigs per node) and `foliage.twig.leaves`. A broadleaf tree of the
-library carries 3 000 to 6 000 twigs of 5 to 8 leaves at the top of its age range, a
+library carries 3 000 to 6 000 twigs of 8 to 12 leaves at the top of its age range, a
 conifer 3 000 to 5 000 branchlets, each with 8 to 12 needles and two to four fins. At
-full quality that is 100 000 to 300 000 triangles; `MeshOptions::with_quality` and the
+full quality that is 100 000 to 350 000 triangles; `MeshOptions::with_quality` and the
 budget of the random sampler bring a plant to a chosen size by keeping a fraction of the
 twigs, enlarged to preserve the leaf area.
 

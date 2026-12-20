@@ -15,6 +15,10 @@
 //! with the thread count. A fraction `f` keeps the first `ceil(f n)` leaves and
 //! multiplies their size by `sqrt(n / kept)`, which preserves the total leaf area.
 //!
+//! **Clumps and shade.** A site is also dropped by the clumping of the species, and the
+//! colour of a kept leaf darkened by its inner shade ([`crate::crown`]); the shade is
+//! measured over all the leaves before the level of detail keeps a fraction of them.
+//!
 //! **Instance.** A leaf is a template of the species (a single leaf, or one of the
 //! variants of its twig, see [`crate::twig`]) placed in the frame of its site:
 //! `direction`, `normal x direction` and `normal`. The site is on the centerline of the
@@ -30,6 +34,7 @@
 //! fixed range of the buffers, and blocks of instances are filled independently.
 
 use crate::axes::{Mount, Mounting};
+use crate::crown;
 use crate::twig::TemplateSet;
 use crate::{MeshOptions, OrphanLeaves};
 use arbrume_core::graph::{OrganKind, OrganSite, PlantGraph};
@@ -57,6 +62,9 @@ pub(crate) struct LeafSet {
     /// to an ancestor of their axis ([`OrphanLeaves::Reattach`]); empty otherwise, every
     /// leaf then being attached at its own node.
     pub mounts: Vec<Mount>,
+    /// Colour factor of the inner shade of each kept leaf, in buffer order; empty without
+    /// inner shade.
+    pub shades: Vec<f32>,
     /// Scratch of the counting sort: where the next leaf of each bucket goes.
     starts: Vec<u32>,
 }
@@ -87,6 +95,7 @@ pub(crate) fn select_leaves(
 ) {
     set.organs.clear();
     set.mounts.clear();
+    set.shades.clear();
     set.enlargement = 1.0;
     if !foliage.enabled || options.leaf_fraction <= 0.0 {
         return;
@@ -95,9 +104,15 @@ pub(crate) fn select_leaves(
     let retention = foliage.retention_cycles;
     let drop = options.orphan_leaves == OrphanLeaves::Drop;
     let own_kept = |site: &OrganSite| mounting.kept[graph.chain_of(site.node).index()];
-    let live = |site: &OrganSite| bears_leaf(graph, site, options, retention);
+    let clumped = |organ: usize, site: &OrganSite| {
+        crown::kept(foliage, options.seed, organ, graph.position(site.node))
+    };
+    let live = |(organ, site): (usize, &OrganSite)| {
+        bears_leaf(graph, site, options, retention) && clumped(organ, site)
+    };
     let eligible = |(organ, site): (usize, &OrganSite)| {
-        (live(site) && (!drop || own_kept(site))).then(|| (organ, order_key(options.seed, organ)))
+        (live((organ, site)) && (!drop || own_kept(site)))
+            .then(|| (organ, order_key(options.seed, organ)))
     };
     let starts = &mut set.starts;
     starts.clear();
@@ -117,10 +132,17 @@ pub(crate) fn select_leaves(
         set.organs[starts[key] as usize] = organ as u32;
         starts[key] += 1;
     }
+    set.shades = crown::shades(graph, foliage, &set.organs);
     let kept = ((options.leaf_fraction * total as f32).ceil() as usize).clamp(1, total);
     set.organs.truncate(kept);
+    set.shades.truncate(kept);
     let all = if drop {
-        graph.organs().iter().filter(|site| live(site)).count()
+        graph
+            .organs()
+            .iter()
+            .enumerate()
+            .filter(|&leaf| live(leaf))
+            .count()
     } else {
         total
     };
@@ -189,6 +211,8 @@ struct Instancer<'a> {
     mounts: &'a [Mount],
     /// Wind data of each leaf in buffer order, with a zero flutter, or empty.
     wind: &'a [WindVertex],
+    /// Inner shade of each leaf in buffer order, or empty.
+    shades: &'a [f32],
 }
 
 impl Instancer<'_> {
@@ -228,7 +252,8 @@ impl Instancer<'_> {
             .reject_from_normalized(forward)
             .normalize();
         let across = up.cross(forward);
-        let brightness = foliage.brightness_variation.mul_add(-rng.f32(), 1.0);
+        let shade = self.shades.get(slot).copied().unwrap_or(1.0);
+        let brightness = foliage.brightness_variation.mul_add(-rng.f32(), 1.0) * shade;
         let hue = foliage.hue_variation * rng.signed();
         let color = [
             (brightness * (1.0 + hue)).min(1.0),
@@ -370,6 +395,7 @@ pub(crate) fn leaf_instances(source: &LeafSource, options: &MeshOptions) -> Vec<
         turn: source.foliage.orientation_variation_deg.to_radians().tan(),
         mounts: &source.set.mounts,
         wind: &[],
+        shades: &source.set.shades,
     };
     let organs = source.set.organs.iter().enumerate();
     organs
@@ -409,6 +435,7 @@ pub(crate) fn mesh_leaves(source: &LeafSource, options: &MeshOptions, buffers: &
         turn: foliage.orientation_variation_deg.to_radians().tan(),
         mounts: &set.mounts,
         wind,
+        shades: &set.shades,
     };
     let (per_vertex, per_index) = leaf_counts(templates, BLOCK);
     let block = |slices: BlockSlices| {
