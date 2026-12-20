@@ -57,11 +57,11 @@ brightness_variation = 0.3
 twig = { leaves = 10, length = 0.24, inclination_deg = 60.0, bend_deg = 70.0, stem_radius = 0.0015 }
 venation = { veins = 7 }
 margin = { kind = "serrate", teeth = 18, depth = 0.08 }
-
-# White bark on the trunk and the limbs, dark on young wood.
 clumping = 0.6
 clump_size = 1.0
 inner_shade = 0.5
+
+# White bark on the trunk and the limbs, dark on young wood.
 
 [bark]
 color = [0.72, 0.71, 0.66]

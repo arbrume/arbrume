@@ -24,8 +24,9 @@ use glam::Vec3;
 const AZIMUTHS: usize = 16;
 const ELEVATIONS: usize = 8;
 
-/// Counter of the random stream of an organ used to draw whether it is kept.
-const KEEP_DRAW: u64 = 3;
+/// Counter of the draw that keeps a leaf, far past the draws of `Instancer::place`
+/// (counters 2 to 8 of the same organ stream).
+const KEEP_DRAW: u64 = 1 << 32;
 
 /// Value of the lattice point `cell` of the clump field of `seed`, in `[0, 1)`.
 fn lattice(seed: u64, cell: [i32; 3]) -> f32 {
@@ -52,7 +53,7 @@ pub(crate) fn field(seed: u64, point: Vec3, size: f32) -> f32 {
         let mut at = cell;
         for (axis, w) in weights.iter().enumerate() {
             if corner >> axis & 1 == 1 {
-                at[axis] += 1;
+                at[axis] = at[axis].wrapping_add(1);
                 weight *= w;
             } else {
                 weight *= 1.0 - w;

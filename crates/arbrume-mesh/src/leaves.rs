@@ -17,7 +17,7 @@
 //!
 //! **Clumps and shade.** A site is also dropped by the clumping of the species, and the
 //! colour of a kept leaf darkened by its inner shade ([`crate::crown`]); the shade is
-//! measured over all the leaves before the level of detail keeps a fraction of them.
+//! measured over the eligible leaves before `leaf_fraction` keeps a fraction of them.
 //!
 //! **Instance.** A leaf is a template of the species (a single leaf, or one of the
 //! variants of its twig, see [`crate::twig`]) placed in the frame of its site:

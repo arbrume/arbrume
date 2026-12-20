@@ -280,7 +280,7 @@ pub struct Foliage {
     /// the crown; above 0 a smooth random field of cells about `clump_size` across thins
     /// them out between clumps, and at 1 leaves no leaf in the emptiest cells.
     pub clumping: f32,
-    /// Size in meters of the clumps and gaps of `clumping`.
+    /// Size in meters of the clumps and gaps of `clumping`, at least 0.01.
     pub clump_size: f32,
     /// Darkening of the leaves deep inside the crown, in `[0, 1]`: a leaf at the centre
     /// of the crown is darkened by this fraction, one on its surface not at all.
@@ -420,12 +420,7 @@ impl Foliage {
         let brightness = self.brightness_variation;
         check_range("foliage.brightness_variation", brightness, 0.0, 1.0)?;
         check_range("foliage.clumping", self.clumping, 0.0, 1.0)?;
-        check_range(
-            "foliage.clump_size",
-            self.clump_size,
-            f32::MIN_POSITIVE,
-            f32::MAX,
-        )?;
+        check_range("foliage.clump_size", self.clump_size, 0.01, f32::MAX)?;
         check_range("foliage.inner_shade", self.inner_shade, 0.0, 1.0)
     }
 }

@@ -269,8 +269,9 @@ below keeps its order.
 crown. Directions from the centre of all the leaves are binned by azimuth (16 bins) and
 elevation (8 bins); the depth of a leaf is one minus its distance to the centre divided
 by the largest distance of a leaf in its bin, and its colour is multiplied by
-`1 - inner_shade * depth`. Depth is measured before the level of detail drops leaves, so
-a leaf keeps its shade at every level.
+`1 - inner_shade * depth`. Depth is measured before `leaf_fraction` drops leaves, so a
+leaf keeps its shade at every fraction; with `OrphanLeaves::Drop` the leaves of dropped
+axes are left out of the measure and the shade of the others shifts slightly.
 
 ## Level of detail
 
@@ -364,7 +365,7 @@ All defaults are starting points for tuning, not measured values.
 | `orientation_variation_deg` | 12 | largest random rotation of a leaf about each of its axes (at most 45) |
 | `hue_variation` | 0.08 | opposite scaling of the red and blue channels of a leaf, in `[0, 1]` |
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
-| `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters of the clumps and gaps of the leaves (see Foliage) |
+| `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
 | `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
 | `roughness` | 0.6 | roughness of the leaf material |
 | `texture_resolution`, `texture_variants`, `texture_variation` | 512, 4, 0.3 | size, leaf variants and colour variation of the leaf atlas ([Textures](textures.md)) |
