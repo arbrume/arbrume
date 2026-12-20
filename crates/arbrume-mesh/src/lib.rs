@@ -45,6 +45,7 @@
 mod axes;
 mod bark;
 mod blade_float;
+mod crown;
 mod junction;
 mod leaf;
 mod leaves;

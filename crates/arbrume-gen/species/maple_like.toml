@@ -50,15 +50,18 @@ width_ratio = 0.95
 shape = "ovate"
 segments = 2
 inclination_deg = 55.0
-retention_cycles = 3
+retention_cycles = 5
 density = 0.6
 per_node = 2
 color = [0.1, 0.26, 0.04]
 hue_variation = 0.12
 brightness_variation = 0.35
-twig = { leaves = 6, length = 0.26, inclination_deg = 55.0, bend_deg = 20.0, stem_radius = 0.002 }
+twig = { leaves = 9, length = 0.26, inclination_deg = 55.0, bend_deg = 20.0, stem_radius = 0.002 }
 venation = { kind = "palmate", veins = 2, angle_deg = 60.0 }
 margin = { kind = "lobed", depth = 0.35 }
+clumping = 0.6
+clump_size = 1.0
+inner_shade = 0.5
 
 [bark]
 color = [0.15, 0.125, 0.105]

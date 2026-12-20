@@ -257,6 +257,22 @@ same whatever else changes in the plant. The colour is written as a vertex colou
 most 1 per channel, that multiplies the base colour of the material (`foliage.color`,
 unless the stem of a twig raises it, see above).
 
+**Clumps.** Leaves of real crowns gather in clumps with gaps between them. With
+`clumping > 0` a smooth random field over space, value noise on a lattice of spacing
+`clump_size` keyed by the seed, thins the sites out: a leaf is kept with the probability
+`1 - clumping (1 - s)`, where `s` rises smoothly from 0 to 1 as the field goes from 0.3
+to 0.7. At `clumping = 1` the emptiest cells lose all their leaves. Whether a leaf is
+kept depends only on its position, its organ index and the seed, so the level of detail
+below keeps its order.
+
+**Inner shade.** With `inner_shade > 0` a leaf is darkened by how deep it is in the
+crown. Directions from the centre of all the leaves are binned by azimuth (16 bins) and
+elevation (8 bins); the depth of a leaf is one minus its distance to the centre divided
+by the largest distance of a leaf in its bin, and its colour is multiplied by
+`1 - inner_shade * depth`. Depth is measured before `leaf_fraction` drops leaves, so a
+leaf keeps its shade at every fraction; with `OrphanLeaves::Drop` the leaves of dropped
+axes are left out of the measure and the shade of the others shifts slightly.
+
 ## Level of detail
 
 Detail is reduced from the graph, not by decimating a mesh.
@@ -349,6 +365,8 @@ All defaults are starting points for tuning, not measured values.
 | `orientation_variation_deg` | 12 | largest random rotation of a leaf about each of its axes (at most 45) |
 | `hue_variation` | 0.08 | opposite scaling of the red and blue channels of a leaf, in `[0, 1]` |
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
+| `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
+| `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
 | `roughness` | 0.6 | roughness of the leaf material |
 | `texture_resolution`, `texture_variants`, `texture_variation` | 512, 4, 0.3 | size, leaf variants and colour variation of the leaf atlas ([Textures](textures.md)) |
 | `venation`, `margin` | pinnate, entire | veins and edge drawn on the leaf texture ([Textures](textures.md)) |

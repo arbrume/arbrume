@@ -56,15 +56,18 @@ width_ratio = 0.5
 shape = "elliptic"
 segments = 1
 inclination_deg = 45.0
-retention_cycles = 4
+retention_cycles = 6
 density = 0.8
 per_node = 2
 color = [0.05, 0.16, 0.04]
 hue_variation = 0.08
 brightness_variation = 0.3
-twig = { leaves = 8, length = 0.09, divergence_deg = 90.0, inclination_deg = 45.0, bend_deg = 8.0, stem_radius = 0.001 }
+twig = { leaves = 12, length = 0.09, divergence_deg = 90.0, inclination_deg = 45.0, bend_deg = 8.0, stem_radius = 0.001 }
 texture_resolution = 256
 venation = { veins = 4 }
+clumping = 0.6
+clump_size = 0.4
+inner_shade = 0.5
 
 [bark]
 color = [0.14, 0.11, 0.08]
