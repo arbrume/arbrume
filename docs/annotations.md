@@ -255,6 +255,9 @@ Four plants per row, `--annotations skeleton,labels,points=4096,branches,json`, 
 sizes; load times are medians of 20 loads of one plant from a warm disk cache with
 NumPy 2 on one desktop, a record of one machine and not a target.
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | Plant | Nodes | Vertices | `.glb` | `.ann.npz` | `.ann.json` | `.points.ply` | load `.npz` | load `.json` | load `.ply` |
 |---|---|---|---|---|---|---|---|---|---|
 | `thicket_shrub`, age 10 | 652 | 21 121 | 1.3 MB | 0.20 MB | 0.45 MB | 0.12 MB | 1.0 ms | 5.5 ms | 0.1 ms |
@@ -309,6 +312,9 @@ parameters without jitter. Each cell is the mean ± standard deviation over the 
 of the per-plant mean of a local feature, or of a global feature. A preset with no
 branching node (the herbs) has no sibling or parent pair and shows 0.
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | preset | age | plants | sibling angle deg | segment volume m3 | chain length m | length ratio | slope deg | tapering | straightness | tip asymmetry | tips | estimated age |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `acacia_like` | 34 | 64 | 56.2 ± 0.352 | 3.46e-4 ± 2.95e-5 | 0.654 ± 0.0114 | 1.52 ± 0.0214 | 79.1 ± 1.62 | 1.00 ± 0 | 0.991 ± 6.48e-4 | 0.388 ± 6.31e-3 | 680 ± 231 | 26.0 ± 1.94 |
@@ -350,6 +356,9 @@ to touch is worth a look.
 --repeats 7 --batch 128`, without and with `--annotations`, on one 16-thread desktop (a
 record of one machine, not a target): plants per second, generated and exported to memory
 with their annotations.
+
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
 
 | species | age | | none, 1 thread | none, 16 threads | `skeleton,labels,branches`, 1 thread | 16 threads | `skeleton,labels,points=4096,branches,metrics`, 1 thread | 16 threads |
 |---|---|---|---|---|---|---|---|---|

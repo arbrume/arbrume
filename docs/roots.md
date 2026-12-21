@@ -232,6 +232,9 @@ Generation (grow and mesh, full quality, seed 1, median of 7, milliseconds) on a
 Ryzen 7 9700F under Windows 11, measured on a loaded machine, to compare and not as
 targets:
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | preset | age | nodes | root nodes | ms | triangles |
 |---|---|---|---|---|---|
 | `oak_like` | 60 | 5 704 | 0 | 6.9 | 309 492 |

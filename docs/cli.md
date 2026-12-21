@@ -195,8 +195,9 @@ preset within its `[variation.jitter]` table ([Species library](species.md)); an
 plant seed. The file is named `<preset>_<seed>_<i>.glb`. A plant is meshed at
 `--quality` unless that exceeds the triangle or the vertex budget, in which case the
 quality is lowered until the mesh fits: a herb keeps its detail and an old tree stays
-light. The defaults (quality 0.6, 60 000 triangles, 55 000 vertices) keep every file
-under about 3 MB; they are starting points, not measured optima. As everywhere, the
+light. The defaults (quality 0.6, 60 000 triangles, 55 000 vertices) keep a file
+near 3 MB at most; they are starting points, not measured optima. The oldest broadleaf trees
+reach them only near the lowest quality (0.02), where a tenth or less of their twigs is kept. As everywhere, the
 output does not depend on `--jobs`.
 
 **Thumbnails.** `--thumb` renders each plant with the CPU rasterizer

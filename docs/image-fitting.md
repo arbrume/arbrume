@@ -137,6 +137,9 @@ Milliseconds for one plant of a candidate, one thread, at the oldest age of the 
 (`... -- timing`): growing and meshing, drawing the silhouette (256 by 256 samples) and
 describing it. A fit does this for every candidate and seed.
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | preset | age | triangles | grow and mesh ms | draw ms | describe us |
 |---|---|---|---|---|---|
 | sapling | 8 | 5123 | 0.16 | 0.31 | 30.0 |

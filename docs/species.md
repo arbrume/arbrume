@@ -15,11 +15,11 @@ Triangles are those of one plant at the stated age and full quality.
 
 | Preset | Kind | What it looks like | Age | Height | Width | Trunk | Triangles |
 |---|---|---|---|---|---|---|---|
-| `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 190 k |
-| `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.4 m | 180 k |
-| `oak_like` | broadleaf tree | stout upright trunk dividing into heavy crooked limbs, dome wider than tall | 60 | 14 m | 18 m | 0.7 m | 350 k |
-| `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 155 k |
-| `poplar_like` | broadleaf tree | columnar: branches rise close to the trunk in a tall spire | 30 | 19 m | 4.5 m | 0.4 m | 145 k |
+| `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 590 k |
+| `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.4 m | 675 k |
+| `oak_like` | broadleaf tree | stout upright trunk dividing into heavy crooked limbs, dome wider than tall | 60 | 14 m | 18 m | 0.7 m | 935 k |
+| `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 625 k |
+| `poplar_like` | broadleaf tree | columnar: branches rise close to the trunk in a tall spire | 30 | 19 m | 4.5 m | 0.4 m | 530 k |
 | `willow_like` | broadleaf tree | weeping: arching limbs, long branchlets hanging in curtains of narrow leaves | 30 | 12 m | 12.5 m | 0.35 m | 140 k |
 | `acacia_like` | broadleaf tree | umbrella: bare trunk, limbs that rise then flatten into a wide flat top of feathery leaves | 30 | 11 m | 17 m | 0.35 m | 180 k |
 | `sapling` | broadleaf tree | a young whip with a few short side branches and large leaves | 5 | 2.5 m | 1.6 m | 3 cm | 2 k |
@@ -29,9 +29,9 @@ Triangles are those of one plant at the stated age and full quality.
 | `cypress_like` | conifer | columnar: short upright branches and dense dark sprays in a narrow flame | 30 | 12 m | 3 m | 0.25 m | 100 k |
 | `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18 m | 9.5 m | 0.4 m | 200 k |
 | `palm_like` | palm | unbranched trunk crowned by arching feather fronds, old ones drooping | 20 | 7 m | 5.5 m | 0.2 m | 26 k |
-| `shrub` | shrub | rounded dense bush of many stems, small leaves | 8 | 2 m | 3 m | 4 cm | 80 k |
-| `upright_shrub` | shrub | clump of tall canes rising steeply, broad leaves on short side shoots | 10 | 4.5 m | 3.5 m | 6 cm | 90 k |
-| `spreading_shrub` | shrub | stems running out low over the ground, wider than tall, small dark leaves | 8 | 1.1 m | 4 m | 4 cm | 130 k |
+| `shrub` | shrub | rounded dense bush of many stems, small leaves | 8 | 2 m | 3 m | 4 cm | 175 k |
+| `upright_shrub` | shrub | clump of tall canes rising steeply, broad leaves on short side shoots | 10 | 4.5 m | 3.5 m | 6 cm | 185 k |
+| `spreading_shrub` | shrub | stems running out low over the ground, wider than tall, small dark leaves | 8 | 1.1 m | 4 m | 4 cm | 290 k |
 | `bamboo_like` | cane | clump of thin green canes, bare below, whorls of twigs and narrow leaves above | 6 | 8 m | 4 m | 5 cm | 75 k |
 | `fern_like` | herb | full shuttlecock of arching fronds with two ranks of feathered pinnae | 2 | 0.8 m | 1.7 m | | 50 k |
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
@@ -48,8 +48,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
 | `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
-| `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.7 m | 445 k |
-| `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.4 m | 400 k |
+| `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.7 m | 1 080 k |
+| `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.4 m | 1 035 k |
 | `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 280 k |
 | `palm_like_rooted` | palm with roots | `palm_like` over a dense tuft of thin fibrous roots | 25 | 7 m | 5.5 m | 0.2 m | 48 k |
 | `kelp_like` | giant kelp, aquatic | holdfast of branched haptera, a dozen buoyant fronds of ruffled blades each with a float, a canopy spreading on the surface; in 10 m of water | 14 | 10 m | 16 m | 4 cm | 51 k |
@@ -83,7 +83,7 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
   umbrella. The curve starts short at the base: the lowest positions only exist on young
   trees, whose first branches are small.
 - **Foliage** is carried by twigs (`[foliage.twig]`), several leaves on a stem, placed
-  at two or three positions around each node of the last few growth units of every
+  at two to four positions around each node of the last few growth units of every
   axis. The graph stops at fine branches; the twigs stand for the leafy shoots. Conifer
   twigs are whole branchlets or needle-clad shoots with fins for their bulk. The broadleaf
   trees other than the willow and the acacia, and the shrubs, hold their leaves in clumps
@@ -265,11 +265,13 @@ and a scale in its ranges and an individual, all from `(seed, index)`
 
 The foliage budget of a preset is set by three numbers: `foliage.per_node` and
 `foliage.density` (twigs per node) and `foliage.twig.leaves`. At the top of its age range a
-parametric broadleaf tree of the library has 13 000 to 21 000 leaf sites (1 500 to 3 700 for
-the willow and the acacia, 3 400 to 26 000 for the self-organizing trees), each bearing a twig of 8 to 16
+broadleaf tree of the library has 13 000 to 23 000 leaf sites (4 000 to 6 000 for the willow
+and the acacia, 9 000 to 26 000 for the open-grown, forest-grown and spreading decurrent trees),
+each bearing a twig of 8 to 16
 leaves unless `clumping` thins it out; a conifer has 3 500 to 5 700 branchlets (11 000 for
 the excurrent conifer), each with 8 to 18 needles and up to four fins. At full quality
-that is 100 000 to 1 000 000 triangles (about half of it at the middle of the age range);
+that is 100 000 to 1 200 000 triangles (1 300 000 with roots), half to two thirds of it at the
+middle of the age range;
 `MeshOptions::with_quality` and the
 budget of the random sampler bring a plant to a chosen size by keeping a fraction of the
 twigs, enlarged to preserve the leaf area.
