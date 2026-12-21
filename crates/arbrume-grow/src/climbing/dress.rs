@@ -60,7 +60,7 @@ pub fn dress(graph: &mut PlantGraph, cx: &Context, surroundings: &Surroundings, 
         supports: &supports,
         origin,
         seed: cx.seed,
-        thinnest: 0.5 * cx.species.geometry.tip_radius * cx.scale,
+        thinnest: 0.5 * cx.species.geometry.thinned_tip(cx.scale),
     };
     for (index, contact) in held.iter().enumerate() {
         let node = NodeId(index as u32);

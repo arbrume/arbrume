@@ -1,7 +1,7 @@
 # Oak-like broadleaf tree: a stout trunk that soon divides into heavy, crooked limbs
 # reaching far out, under a broad dome wider than it is tall.
 #
-# Typical size at age 60: about 13 m tall, crown 17 m wide, trunk 0.7 m across at the
+# Typical size at age 60: about 13 m tall, crown 17 m wide, trunk 0.8 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -47,8 +47,9 @@ shadow_strength = 0.1
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 1.8
-tip_radius = 0.007
+pipe_exponent = 2.6
+tip_radius = 0.0213
+tip_thinning = 0.67
 flare = 0.8
 
 [foliage]

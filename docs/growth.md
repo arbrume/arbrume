@@ -758,7 +758,9 @@ The `[geometry]` table chooses the model.
 
 - `pipe` (Shinozaki et al. 1964, in the exponent form of Macdonald 1983 used by
   Palubicki et al. 2009, section 4.5): $r^n = \sum r_{child}^n$ from `tip_radius` at the tips,
-  with $n$ the `pipe_exponent`.
+  with $n$ the `pipe_exponent`. `tip_thinning` times `tip_radius` is then taken off every
+  radius. A higher exponent with a thicker tip gives thicker limbs for the same trunk, and
+  the thinning brings the tips back to twigs.
 - `tapered` (Weber and Penn 1995): the base radius of a stem is `radius_ratio` times its
   length; the base radius of a lateral is that of its parent times
   $(L / L_{parent})^{p}$ with $p$ the `child_radius_exponent`, and at most the radius of

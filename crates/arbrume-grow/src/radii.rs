@@ -3,7 +3,8 @@
 //! The pipe model (Shinozaki et al. 1964), in the exponent form of Macdonald (1983) used
 //! by Palubicki et al. (2009, section 4.5), is the basipetal pass of the core:
 //! `r^n = sum of r_child^n` from `tip_radius` at the tips, with the exponent of the
-//! species (2 is the rule of Leonardo, see Eloy 2011).
+//! species (2 is the rule of Leonardo, see Eloy 2011). `tip_thinning` of the tip radius is
+//! then taken off every radius.
 //!
 //! The tapered model follows Weber and Penn (1995):
 //!
@@ -27,9 +28,15 @@ use arbrume_core::species::{RadiusModel, Species};
 pub(crate) fn assign_radii(plant: &mut Plant, species: &Species, scale: f32) {
     let geometry = &species.geometry;
     match geometry.radius_model {
-        RadiusModel::Pipe => plant
-            .graph
-            .pipe_radii(geometry.pipe_exponent, geometry.tip_radius * scale),
+        RadiusModel::Pipe => {
+            let trim = geometry.pipe_trim(scale);
+            plant
+                .graph
+                .pipe_radii(geometry.pipe_exponent, geometry.tip_radius * scale);
+            for radius in plant.graph.radii_mut() {
+                *radius = (*radius - trim).max(0.0);
+            }
+        }
         RadiusModel::Tapered => {
             let radii = tapered_radii(plant, species, scale);
             plant.graph.radii_mut().copy_from_slice(&radii);

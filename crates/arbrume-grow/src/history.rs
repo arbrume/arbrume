@@ -113,6 +113,7 @@ pub fn radii_at_cycle(
 fn pipe(graph: &PlantGraph, species: &Species, scale: f32, cycle: u16, radii: &mut [f32]) {
     let exponent = species.geometry.pipe_exponent;
     let tip_area = (species.geometry.tip_radius * scale).powf(exponent);
+    let trim = species.geometry.pipe_trim(scale);
     let (births, parents) = (graph.births(), graph.parents());
     for node in (0..radii.len()).rev() {
         if births[node] > cycle {
@@ -124,7 +125,7 @@ fn pipe(graph: &PlantGraph, species: &Species, scale: f32, cycle: u16, radii: &m
         } else {
             tip_area
         };
-        radii[node] = area.powf(exponent.recip());
+        radii[node] = (area.powf(exponent.recip()) - trim).max(0.0);
         if parents[node].is_some() {
             radii[parents[node].index()] += area;
         }

@@ -1,7 +1,7 @@
 # Acacia-like umbrella tree: a bare leaning trunk that splits into a few limbs rising
 # steeply and then flattening into a wide, shallow, flat-topped crown of fine foliage.
 #
-# Typical size at age 30: about 11 m tall, crown 16 m wide, trunk 0.45 m across at the
+# Typical size at age 30: about 11 m tall, crown 16 m wide, trunk 0.55 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -57,8 +57,9 @@ shadow_strength = 0.05
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 1.75
-tip_radius = 0.005
+pipe_exponent = 2.55
+tip_radius = 0.0177
+tip_thinning = 0.72
 flare = 0.5
 
 [foliage]

@@ -3,8 +3,9 @@
 //! Two radius models are supported. [`RadiusModel::Pipe`] is the pipe model (Shinozaki
 //! et al. 1964) in the exponent form of Macdonald (1983), as used by Palubicki et al.
 //! (2009, section 4.5): the cross-sections of the children of a node add up,
-//! `r^n = sum of r_child^n`, starting from `tip_radius` at the tips. It follows the
-//! actual branching and is the model of the self-organizing mode.
+//! `r^n = sum of r_child^n`, starting from `tip_radius` at the tips; `tip_thinning` then
+//! takes a constant off every radius, which refines the twigs. It follows the actual
+//! branching and is the model of the self-organizing mode.
 //! [`RadiusModel::Tapered`] is the parametric model of Weber and Penn (1995): the base
 //! radius of an axis is derived from its length, and `taper` shapes it along the axis.
 //!
@@ -48,8 +49,12 @@ pub struct Geometry {
     /// Exponent `n` of the pipe model. 2 conserves cross-section area (Leonardo's rule);
     /// published tree models use 2 to 3.
     pub pipe_exponent: f32,
-    /// Radius in meters of an internode without children (pipe model).
+    /// Radius in meters of an internode without children (pipe model), before
+    /// `tip_thinning`.
     pub tip_radius: f32,
+    /// Fraction of `tip_radius` taken off every radius of the pipe model, in `[0, 1)`:
+    /// the twigs end finer while the limbs and the trunk, much thicker, hardly change.
+    pub tip_thinning: f32,
     /// Trunk base radius divided by trunk length (tapered model; `Ratio` of Weber and
     /// Penn).
     pub radius_ratio: f32,
@@ -146,6 +151,7 @@ impl Default for Geometry {
             radius_model: RadiusModel::default(),
             pipe_exponent: 2.5,
             tip_radius: 0.003,
+            tip_thinning: 0.0,
             radius_ratio: 0.02,
             child_radius_exponent: 1.2,
             flare: 0.5,
@@ -171,10 +177,24 @@ impl Geometry {
         1.0 + self.flare * (100.0_f32.powf(y) - 1.0) / 100.0
     }
 
+    /// Length taken off every radius of the pipe model at `scale` (`tip_thinning`).
+    #[must_use]
+    pub fn pipe_trim(&self, scale: f32) -> f32 {
+        self.tip_thinning * self.tip_radius * scale
+    }
+
+    /// Radius of an internode without children at `scale`, after `tip_thinning` (pipe
+    /// model).
+    #[must_use]
+    pub fn thinned_tip(&self, scale: f32) -> f32 {
+        self.tip_radius * scale - self.pipe_trim(scale)
+    }
+
     pub(super) fn validate(&self) -> Result<(), SpeciesError> {
         let (tiny, max) = (f32::MIN_POSITIVE, f32::MAX);
         check_range("geometry.pipe_exponent", self.pipe_exponent, tiny, max)?;
         check_range("geometry.tip_radius", self.tip_radius, tiny, max)?;
+        check_range("geometry.tip_thinning", self.tip_thinning, 0.0, 0.99)?;
         check_range("geometry.radius_ratio", self.radius_ratio, tiny, max)?;
         check_range(
             "geometry.child_radius_exponent",
