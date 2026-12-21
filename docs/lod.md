@@ -299,6 +299,9 @@ one thread (a record of one machine, not a target). Planning is the search of th
 mesh levels; meshing is the sum over the levels, wind data included; the billboards are
 baked from level 1 into a 1024-texel atlas with 3x3 supersampling.
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | Plant | Level 0 triangles | Levels 1, 2 | Planning | Meshing | Cloud | Cross |
 |---|---|---|---|---|---|---|
 | `broadleaf` 20 | 58 233 | 16 987, 5 173 | 0.8 ms | 1.8 ms | 230 ms (32 tris) | 167 ms |

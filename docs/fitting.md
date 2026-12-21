@@ -139,6 +139,9 @@ features) and to compare two normalised skeletons (`Descriptor::compare`), one t
 plants at the oldest age of their range. A fit normalises each target once and each
 candidate plant once.
 
+The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
+variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+
 | preset | age | nodes | resampled nodes | normalise us | compare us |
 |---|---|---|---|---|---|
 | sapling | 8 | 328 | 639 | 153 | 4.1 |
