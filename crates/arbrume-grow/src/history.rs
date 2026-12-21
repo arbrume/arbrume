@@ -125,7 +125,7 @@ fn pipe(graph: &PlantGraph, species: &Species, scale: f32, cycle: u16, radii: &m
         } else {
             tip_area
         };
-        radii[node] = area.powf(exponent.recip()) - trim;
+        radii[node] = (area.powf(exponent.recip()) - trim).max(0.0);
         if parents[node].is_some() {
             radii[parents[node].index()] += area;
         }

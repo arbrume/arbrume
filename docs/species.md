@@ -90,8 +90,8 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
   (`clumping = 0.6`, `clump_size` 1 m, 0.4 m for shrubs) and darken the inner ones
   (`inner_shade = 0.5`).
 - **Trunks** use the pipe model where the crown divides into limbs (maple, oak, willow,
-  acacia) and the tapered model where one trunk runs to the top. The pipe presets of trees
-  pair an exponent of 2.55 to 3 and a thick tip, for limbs that stay thick far from the
+  acacia) and the tapered model where one trunk runs to the top. The pipe presets of broadleaf
+  trees pair an exponent of 2.55 to 3 and a thick tip, for limbs that stay thick far from the
   trunk, with a `tip_thinning` that brings the twigs back to 5 to 7 mm in radius.
 - **Fronds** of the palm are branches with a `branch_lifespan` of a few cycles whose
   insertion angle grows with their age (`aging_angle`); their leaflets are the leaves.

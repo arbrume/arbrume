@@ -315,7 +315,8 @@ branching node (the herbs) has no sibling or parent pair and shows 0.
 
 Rows of presets other than the palm, the willow, the acacia, the cypress, the bamboo, the sapling, the
 excurrent conifer and the herbs date from sparser presets: those plants now have 1.5 to 3 times the nodes and
-two to four times the triangles.
+two to four times the triangles. The segment volumes of the broadleaf trees also predate thicker limbs: the
+acacia now has about 1.7 times the volume given here and the willow 1.25 times.
 
 | preset | age | plants | sibling angle deg | segment volume m3 | chain length m | length ratio | slope deg | tapering | straightness | tip asymmetry | tips | estimated age |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

@@ -49,7 +49,8 @@ pub struct Geometry {
     /// Exponent `n` of the pipe model. 2 conserves cross-section area (Leonardo's rule);
     /// published tree models use 2 to 3.
     pub pipe_exponent: f32,
-    /// Radius in meters of an internode without children (pipe model).
+    /// Radius in meters of an internode without children (pipe model), before
+    /// `tip_thinning`.
     pub tip_radius: f32,
     /// Fraction of `tip_radius` taken off every radius of the pipe model, in `[0, 1)`:
     /// the twigs end finer while the limbs and the trunk, much thicker, hardly change.
@@ -180,6 +181,13 @@ impl Geometry {
     #[must_use]
     pub fn pipe_trim(&self, scale: f32) -> f32 {
         self.tip_thinning * self.tip_radius * scale
+    }
+
+    /// Radius of an internode without children at `scale`, after `tip_thinning` (pipe
+    /// model).
+    #[must_use]
+    pub fn thinned_tip(&self, scale: f32) -> f32 {
+        self.tip_radius * scale - self.pipe_trim(scale)
     }
 
     pub(super) fn validate(&self) -> Result<(), SpeciesError> {

@@ -84,7 +84,7 @@ impl<'a, O> Climb<'a, O> {
             surroundings,
             origin: Vec3::ZERO,
             scale: cx.scale,
-            offset: climbing.gap + cx.species.geometry.tip_radius * cx.scale,
+            offset: climbing.gap + cx.species.geometry.thinned_tip(cx.scale),
         }
     }
 
@@ -317,7 +317,7 @@ mod tests {
         let mut stage = Climb::new(Straight, &cx, &surroundings);
         let into = Vec3::new(0.0, 0.6, 0.8).normalize();
         let tips = walk(&mut stage, Vec3::new(0.0, 0.5, 0.05), into, 30);
-        let offset = species.climbing.as_ref().unwrap().gap + species.geometry.tip_radius;
+        let offset = species.climbing.as_ref().unwrap().gap + species.geometry.thinned_tip(1.0);
         let distances: Vec<f32> = tips.iter().map(|tip| wall.distance(*tip)).collect();
         assert!(distances.windows(2).all(|pair| pair[1] <= pair[0] + 1e-4));
         assert!(distances.iter().all(|&distance| distance > offset - 1e-4));

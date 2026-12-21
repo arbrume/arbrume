@@ -94,7 +94,7 @@ fn ivy_climbs_a_wall_and_stays_at_the_gap() {
     let wall = wall();
     let graph = grown("ivy_like", 12, &around(wall.clone()));
     let (mut held, mut total, mut top) = (0, 0, 0.0_f32);
-    let organ = 0.5 * species.geometry.tip_radius;
+    let organ = 0.5 * species.geometry.thinned_tip(1.0);
     for (point, radius) in live(&graph).filter(|&(_, radius)| radius > organ) {
         let distance = wall.distance(point);
         assert!(distance > radius, "a stem enters the wall at {point}");

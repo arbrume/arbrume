@@ -34,7 +34,7 @@ pub(crate) fn assign_radii(plant: &mut Plant, species: &Species, scale: f32) {
                 .graph
                 .pipe_radii(geometry.pipe_exponent, geometry.tip_radius * scale);
             for radius in plant.graph.radii_mut() {
-                *radius -= trim;
+                *radius = (*radius - trim).max(0.0);
             }
         }
         RadiusModel::Tapered => {
