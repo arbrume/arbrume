@@ -1,7 +1,7 @@
 # Thicket shrub, self-organizing: several stems from the ground compete for light, the
 # outer ones lean out, and the twigs crowd at the lit surface of a rounded bush.
 #
-# Typical size at age 10: about 1.7 m tall and 2.3 m wide. Every value is a starting
+# Typical size at age 10: about 1.8 m tall and 1.9 m wide. Every value is a starting
 # point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -24,7 +24,7 @@ stem_angle = 22.0
 axis_length = { by_order = [2.4, 1.6, 1.0, 0.5, 0.3] }
 shoot_length = { by_order = [0.3, 0.22, 0.18, 0.15] }
 length_variation = 0.2
-internode_length = { by_order = [0.1, 0.09, 0.08, 0.07] }
+internode_length = { by_order = [0.1, 0.063, 0.056, 0.049] }
 branch_probability = { by_order = [[[0.0, 0.0], [0.08, 0.6], [1.0, 0.7]], 0.6] }
 branching_angle = { by_order = [20.0, 50.0, 55.0, 50.0] }
 branching_angle_variation = 14.0
@@ -51,14 +51,14 @@ tip_radius = 0.002
 flare = 0.2
 
 [foliage]
-length = 0.045
+length = 0.034
 width_ratio = 0.55
 shape = "elliptic"
 segments = 3
 inclination_deg = 50.0
 retention_cycles = 5
 density = 0.7
-per_node = 2
+per_node = 4
 color = [0.07, 0.2, 0.04]
 hue_variation = 0.12
 brightness_variation = 0.35

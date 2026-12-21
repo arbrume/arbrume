@@ -232,8 +232,9 @@ Generation (grow and mesh, full quality, seed 1, median of 7, milliseconds) on a
 Ryzen 7 9700F under Windows 11, measured on a loaded machine, to compare and not as
 targets:
 
-The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
-variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+Rows of presets other than the palm, the willow, the acacia, the cypress, the bamboo, the sapling, the
+excurrent conifer and the herbs date from sparser presets: those plants now have 1.5 to 3 times the nodes and
+two to four times the triangles.
 
 | preset | age | nodes | root nodes | ms | triangles |
 |---|---|---|---|---|---|

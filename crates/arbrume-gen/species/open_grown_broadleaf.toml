@@ -1,7 +1,7 @@
 # Open-grown broadleaf tree, self-organizing: buds compete for light, so the crown fills
 # out on every side, keeps its low limbs and thins out inside where it shades itself.
 #
-# Typical size at age 25: about 16 m tall, crown 17 m wide, trunk 0.5 m across at the
+# Typical size at age 25: about 15 m tall, crown 13 m wide, trunk 0.5 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -23,7 +23,7 @@ environment_weight = 0.15
 axis_length = { by_order = [15.0, 9.0, 6.0, 3.0, 1.5, 1.0] }
 shoot_length = { by_order = [[[0.0, 0.75], [1.0, 0.45]], 0.6, 0.5, 0.45] }
 length_variation = 0.1
-internode_length = { by_order = [0.3, 0.3, 0.28, 0.25] }
+internode_length = { by_order = [0.3, 0.21, 0.196, 0.175] }
 # No branch on the lowest part of the trunk.
 branch_probability = { by_order = [[[0.0, 0.0], [0.08, 0.0], [0.12, 0.7]], 0.7] }
 branching_angle = { by_order = [50.0, 62.0, 55.0, 50.0] }
@@ -48,14 +48,14 @@ tip_radius = 0.006
 flare = 0.5
 
 [foliage]
-length = 0.13
+length = 0.098
 width_ratio = 0.85
 shape = "ovate"
 segments = 2
 inclination_deg = 55.0
 retention_cycles = 5
 density = 0.85
-per_node = 2
+per_node = 4
 color = [0.07, 0.21, 0.04]
 hue_variation = 0.1
 brightness_variation = 0.35

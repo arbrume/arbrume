@@ -34,8 +34,8 @@
 //! of its resource `v`, and a seedling, whose one bud sees `Q = C` (`full_exposure`),
 //! gets `v = alpha * C^e` (`resource_coefficient`, `light_exponent`). With the usual
 //! `alpha = 2`, `C = 1`, a factor under 0.5 grows nothing at all: `forest_grown_broadleaf`
-//! makes 7 060 metamers in 30 cycles in the open, 273 at `L = 0.6`, a bare stem of 30 at
-//! 0.5 and none at 0.45, where real shade-tolerant saplings grow at a few percent of the
+//! in 30 cycles makes a full crown in the open, a bare stem of 30 metamers at `L = 0.5`
+//! and none at 0.45, where real shade-tolerant saplings grow at a few percent of the
 //! open-sky light. `L` is therefore set so that the resource of the seedling above the
 //! one metamer it needs is the share `I` of that in the open:
 //! `alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual

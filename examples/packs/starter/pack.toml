@@ -2,7 +2,7 @@
 format = 1
 id = "starter"
 name = "Arbrume starter pack"
-version = "0.1.1"
+version = "0.1.2"
 authors = ["Arbrume contributors"]
 description = "Four species of the built-in library, as a sample of the pack format: no image assets, procedural textures."
 

@@ -443,6 +443,9 @@ serialized to memory, their time counted in the export column and in the through
 The self-organizing presets, measured this way on one 16-thread desktop (a record of one
 machine, not a target; `grow`, `mesh` and `export` are medians in milliseconds):
 
+These rows date from sparser presets: all but the excurrent conifer now have 1.5 to 3 times the nodes and two
+to four times the triangles, and the self-organizing broadleaf plants are narrower ([Species](species.md)).
+
 | species | age | nodes | triangles | grow | mesh | export | file MB | trees/s (1 thread) | trees/s (16 threads) |
 |---|---|---|---|---|---|---|---|---|---|
 | `open_grown_broadleaf` | 10 | 226 | 16 669 | 0.19 | 0.17 | 0.14 | 1.09 | 2310 | 3638 |

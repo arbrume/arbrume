@@ -64,7 +64,7 @@ distance past its `axis_length` while it sees them. This works with every `sensi
 mode: with `shadow` the markers of the strokes are the only markers.
 
 The reach matters most. A stroke painted beyond the crown is only seen by buds within
-`reach` of it: with the perception distance of `open_grown_broadleaf` (1.2 m), a stroke
+`reach` of it: with the perception distance of `open_grown_broadleaf` (0.84 m), a stroke
 painted 0.5 m past its crown at age 16 drew almost nothing, while with a reach of 6 m the
 crown of the same plant at age 20 reached 2.4 m further into the stroke and its nodes
 filled 78 % of the markers (`tests/guides.rs` in `arbrume-gen`). A plant grows at most
@@ -107,8 +107,8 @@ With `density > 0` the tube of `radius` around the stroke also holds crown marke
 the limb bears leafy shoots.
 
 Measured on `open_grown_broadleaf` at age 20 (`tests/guides.rs`): an S curve 7.1 m long
-drawn from the trunk was followed along its whole length with a mean distance of 0.05 m
-and a largest distance of 0.30 m from the nodes of the axis to the stroke; an S-shaped
+drawn from the trunk was followed along its whole length with a mean distance of 0.03 m
+and a largest distance of 0.21 m from the nodes of the axis to the stroke; an S-shaped
 trunk drawn from the ground, 9.5 m long, with 0.04 m and 0.29 m. The tests require a
 mean below 0.15 m (0.1 m for the trunk), a largest distance below 0.6 m (0.3 m), and 90 %
 of the stroke followed.
@@ -165,7 +165,8 @@ Guides are not applied to the plants of a stand (`generate_group`, `generate_sta
 
 ## Time
 
-Growth of `open_grown_broadleaf`, seed 3, median of 7, release build, on the machine of
+Growth of `open_grown_broadleaf`, seed 3, median of 7, release build (measured on a sparser preset, with
+about half the nodes of today), on the machine of
 [Performance](growth.md#performance-and-engine-options):
 
 | age | nodes | no guides | crown (reach 4 m) | limb | erase | the three |

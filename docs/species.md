@@ -23,11 +23,11 @@ Triangles are those of one plant at the stated age and full quality.
 | `willow_like` | broadleaf tree | weeping: arching limbs, long branchlets hanging in curtains of narrow leaves | 30 | 12 m | 12.5 m | 0.35 m | 140 k |
 | `acacia_like` | broadleaf tree | umbrella: bare trunk, limbs that rise then flatten into a wide flat top of feathery leaves | 30 | 11 m | 17 m | 0.35 m | 180 k |
 | `sapling` | broadleaf tree | a young whip with a few short side branches and large leaves | 5 | 2.5 m | 1.6 m | 3 cm | 2 k |
-| `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 16 m | 6.5 m | 0.3 m | 105 k |
-| `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18 m | 8.5 m | 0.35 m | 160 k |
-| `pine_like` | conifer | cleared trunk, open whorls of upturned limbs, tufts of long needles, rounded top | 45 | 18 m | 12 m | 0.4 m | 260 k |
+| `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 16 m | 6.5 m | 0.3 m | 230 k |
+| `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18 m | 8.5 m | 0.35 m | 370 k |
+| `pine_like` | conifer | cleared trunk, open whorls of upturned limbs, tufts of long needles, rounded top | 45 | 18 m | 12 m | 0.4 m | 700 k |
 | `cypress_like` | conifer | columnar: short upright branches and dense dark sprays in a narrow flame | 30 | 12 m | 3 m | 0.25 m | 100 k |
-| `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18 m | 9.5 m | 0.4 m | 200 k |
+| `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18 m | 9.5 m | 0.4 m | 555 k |
 | `palm_like` | palm | unbranched trunk crowned by arching feather fronds, old ones drooping | 20 | 7 m | 5.5 m | 0.2 m | 26 k |
 | `shrub` | shrub | rounded dense bush of many stems, small leaves | 8 | 2 m | 3 m | 4 cm | 175 k |
 | `upright_shrub` | shrub | clump of tall canes rising steeply, broad leaves on short side shoots | 10 | 4.5 m | 3.5 m | 6 cm | 185 k |
@@ -37,20 +37,20 @@ Triangles are those of one plant at the stated age and full quality.
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
 | `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
 | `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
-| `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 16 m | 16 m | 0.45 m | 330 k |
-| `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.65 m | 215 k |
+| `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 15 m | 13 m | 0.45 m | 1 130 k |
+| `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 28 m | 14 m | 0.65 m | 730 k |
 | `excurrent_conifer` | conifer, self-organizing | one straight leader, whorls shorter towards the top, lowest whorls shed (priority model) | 30 | 17.5 m | 9 m | 0.25 m | 165 k |
-| `spreading_decurrent` | broadleaf tree, self-organizing | short trunk dissolving into wide level limbs, low dome twice as wide as tall | 25 | 9 m | 20 m | 0.45 m | 150 k |
-| `thicket_shrub` | shrub, self-organizing | several leaning stems, twigs crowded at the lit surface of a rounded bush | 10 | 1.7 m | 2.3 m | 2.5 cm | 28 k |
-| `hedge_shrub` | shrub, self-organizing | dense small-leaved bush that fills and stops at a clip volume | 10 | 1.4 m | 2 m | 2.5 cm | 24 k |
-| `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 8 m | 0.18 m | 130 k |
+| `spreading_decurrent` | broadleaf tree, self-organizing | short trunk dissolving into wide level limbs, low dome twice as wide as tall | 25 | 7 m | 15 m | 0.45 m | 450 k |
+| `thicket_shrub` | shrub, self-organizing | several leaning stems, twigs crowded at the lit surface of a rounded bush | 10 | 1.8 m | 1.9 m | 2.5 cm | 60 k |
+| `hedge_shrub` | shrub, self-organizing | dense small-leaved bush that fills and stops at a clip volume | 10 | 1.4 m | 1.4 m | 2.5 cm | 40 k |
+| `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 7.5 m | 0.18 m | 670 k |
 | `ivy_like` | climber, self-organizing, adhesive | climbs a wall and fans out over it, wraps over its top and around a window; creeps on open ground. Size on the wall of `examples/climbing/window_wall.toml` | 16 | 4.1 m | 5.8 m | 6 cm | 65 k |
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
 | `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
 | `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.7 m | 1 080 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.4 m | 1 035 k |
-| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 280 k |
+| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 500 k |
 | `palm_like_rooted` | palm with roots | `palm_like` over a dense tuft of thin fibrous roots | 25 | 7 m | 5.5 m | 0.2 m | 48 k |
 | `kelp_like` | giant kelp, aquatic | holdfast of branched haptera, a dozen buoyant fronds of ruffled blades each with a float, a canopy spreading on the surface; in 10 m of water | 14 | 10 m | 16 m | 4 cm | 51 k |
 | `bull_kelp_like` | bull kelp, aquatic | one whip-like stipe swelling upwards, a single large float at the surface, a tuft of long ruffled blades trailing on it | 12 | 10 m | 5.6 m | 2 cm | 3.2 k |
@@ -265,11 +265,10 @@ and a scale in its ranges and an individual, all from `(seed, index)`
 
 The foliage budget of a preset is set by three numbers: `foliage.per_node` and
 `foliage.density` (twigs per node) and `foliage.twig.leaves`. At the top of its age range a
-broadleaf tree of the library has 13 000 to 23 000 leaf sites (4 000 to 6 000 for the willow
-and the acacia, 9 000 to 26 000 for the open-grown, forest-grown and spreading decurrent trees),
-each bearing a twig of 8 to 16
-leaves unless `clumping` thins it out; a conifer has 3 500 to 5 700 branchlets (11 000 for
-the excurrent conifer), each with 8 to 18 needles and up to four fins. At full quality
+broadleaf tree of the library has 13 000 to 39 000 leaf sites (4 000 to 6 000 for the willow
+and the acacia, 83 000 to 93 000 for the forest-grown tree, whose `clumping` drops most of them),
+each bearing a twig of 8 to 16 leaves unless `clumping` thins it out; a conifer has 10 000 to
+21 000 branchlets (4 000 for the cypress, 11 000 for the excurrent conifer), each with 8 to 18 needles and up to four fins. At full quality
 that is 100 000 to 1 200 000 triangles (1 300 000 with roots), half to two thirds of it at the
 middle of the age range;
 `MeshOptions::with_quality` and the

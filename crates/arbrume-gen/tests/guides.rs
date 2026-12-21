@@ -86,7 +86,7 @@ fn without_strokes_the_plant_is_unchanged() {
 fn a_crown_stroke_fills_the_painted_side() {
     let species = preset(SPECIES).unwrap();
     let (plain, _) = grow(&species, 20, &Guides::none());
-    let points = vec![Vec3::new(5.0, 8.0, 0.0), Vec3::new(8.0, 8.5, 0.0)];
+    let points = vec![Vec3::new(3.2, 8.0, 0.0), Vec3::new(6.2, 8.5, 0.0)];
     let painted = guides(vec![Stroke {
         strength: 2.0,
         reach: 6.0,
@@ -170,7 +170,7 @@ fn a_freeze_keeps_the_grown_part_and_adds_growth() {
     let (frozen, _) = grow(&species, 16, &first);
     let mut later = first.clone();
     later.freezes.push(16);
-    let crown = vec![Vec3::new(5.0, 8.0, 2.0), Vec3::new(7.0, 9.0, 2.0)];
+    let crown = vec![Vec3::new(3.0, 8.0, 2.0), Vec3::new(5.0, 9.0, 2.0)];
     later
         .strokes
         .push(Stroke::new(StrokeKind::Crown, crown.clone(), 1.5).from_cycle(16));
