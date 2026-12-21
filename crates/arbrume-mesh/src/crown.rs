@@ -66,7 +66,7 @@ pub(crate) fn field(seed: u64, point: Vec3, size: f32) -> f32 {
 
 /// Whether the leaf of organ `organ` at `point` survives the clumping of `foliage`.
 pub(crate) fn kept(foliage: &Foliage, seed: u64, organ: usize, point: Vec3) -> bool {
-    if foliage.clumping <= 0.0 {
+    if foliage.clumping <= 0.0 || foliage.bare {
         return true;
     }
     let s = smooth(((field(seed, point, foliage.clump_size) - 0.3) / 0.4).clamp(0.0, 1.0));
@@ -86,7 +86,7 @@ fn bin(d: Vec3) -> usize {
 /// Colour factor of every leaf in `organs`, in that order, for the inner shade of
 /// `foliage`; empty when there is none.
 pub(crate) fn shades(graph: &PlantGraph, foliage: &Foliage, organs: &[u32]) -> Vec<f32> {
-    if foliage.inner_shade <= 0.0 || organs.is_empty() {
+    if foliage.inner_shade <= 0.0 || foliage.bare || organs.is_empty() {
         return Vec::new();
     }
     let sites = graph.organs();

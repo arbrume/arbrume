@@ -90,7 +90,9 @@ wrong type.
 
 With `leaves=False` the plant is meshed without its leaves, wood alone, which is faster
 and lighter; `tree.to_glb(leaves=False)` and `tree.save_glb(path, leaves=False)` leave
-the leaf parts out of a tree meshed with them.
+the leaf parts out of a tree meshed with them. The twigs of a bare plant
+(`overrides={"foliage.bare": True}`) are in the leaf part: `leaves=False` removes them
+too, and `crown_base` is then measured on them.
 
 `tree.stats` holds the counts of the graph and of the mesh, the `bounds` and `height` of
 the whole mesh, and:

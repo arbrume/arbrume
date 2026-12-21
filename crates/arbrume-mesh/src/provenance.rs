@@ -65,6 +65,9 @@ impl Mesher {
                         instance: organ,
                     });
                 }
+                if stem == per_instance {
+                    continue;
+                }
                 runs.push(VertexRun {
                     start: start + stem as u32,
                     len: (per_instance - stem) as u32,

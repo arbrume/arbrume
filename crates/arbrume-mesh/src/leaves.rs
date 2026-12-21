@@ -19,6 +19,7 @@
 //! **Clumps and shade.** A site is also dropped by the clumping of the species, and the
 //! colour of a kept leaf darkened by its inner shade ([`crate::crown`]); the shade is
 //! measured over the eligible leaves before `leaf_fraction` keeps a fraction of them.
+//! Bare twigs (`foliage.bare`) are neither clumped nor shaded.
 //!
 //! **Instance.** A leaf is a template of the species (a single leaf, or one of the
 //! variants of its twig, see [`crate::twig`]) placed in the frame of its site:
@@ -98,7 +99,8 @@ pub(crate) fn select_leaves(
     set.mounts.clear();
     set.shades.clear();
     set.enlargement = 1.0;
-    if !foliage.enabled || options.leaf_fraction <= 0.0 {
+    let no_stem = !foliage.twig.enabled() || foliage.twig.stem_radius <= 0.0;
+    if !foliage.enabled || options.leaf_fraction <= 0.0 || (foliage.bare && no_stem) {
         return;
     }
     let graph = mounting.graph;

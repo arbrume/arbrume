@@ -40,7 +40,8 @@ Everything is a pure function of the plant: the files are byte-identical whateve
 Classes follow the structure of the plant graph ([Plant graph](core.md)). The bark part
 of the mesh holds the axes, the leaf part the instances of the foliage template at the
 organ sites; a twig template is a stem followed by its fins and leaves, so the leading
-vertices of each instance are `twig` and the rest `leaf`. A species without twig
+vertices of each instance are `twig` and the rest `leaf`; on a bare plant (`foliage.bare`)
+all of them are `twig`. A species without twig
 templates has no `twig` vertex. Classes are structural, not botanical: the rachis of a
 palm frond is an axis of the graph and is labelled `branch`, its leaflets `leaf`.
 
