@@ -296,8 +296,8 @@ impl SpeciesTextures {
     /// colour divided by the mean of its texture (at most 1), the roughness factor of the
     /// bark 1 (the roughness map carries it), leaves are alpha-masked at
     /// [`LEAF_ALPHA_CUTOFF`] and their texture coordinates are moved from the atlas of
-    /// `species` to the one of the textures ([`SpeciesTextures::remap`]). Other parts
-    /// are left as they are.
+    /// `species` to the one of the textures ([`SpeciesTextures::remap`]). Other parts,
+    /// and the bare twigs of a species with `foliage.bare`, are left as they are.
     pub fn apply(&self, mesh: &mut TreeMesh, species: &Species) {
         for part in &mut mesh.parts {
             let textures = match part.kind {
@@ -308,6 +308,10 @@ impl SpeciesTextures {
             let Some(textures) = textures else {
                 continue;
             };
+            // Bare twigs keep the plain colour of young bark that their vertices carry.
+            if part.kind == PartKind::Leaf && species.foliage.bare {
+                continue;
+            }
             if part.kind == PartKind::Leaf {
                 self.remap(species, &mut part.buffers.uvs);
             }

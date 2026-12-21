@@ -265,6 +265,15 @@ to 0.7. At `clumping = 1` the emptiest cells lose all their leaves. Whether a le
 kept depends only on its position, its organ index and the seed, so the level of detail
 below keeps its order.
 
+**Bare plants.** `foliage.bare = true` shows the plant after leaf fall, with the same
+skeleton: every twig keeps its stem, loses its leaves and fins, and bears a side shoot
+where each lateral leaf was, `twig.spur_length` of the twig long and leaving the stem as
+the leaf did. These stand for the finest orders of branching, which the skeleton does not
+hold. They are neither clumped nor shaded, take the plain colour of young bark instead of
+the leaf texture, and stay in the leaf part of the mesh, so `leaf_fraction` thins them. A
+species without twig stems (`twig.leaves = 0` or `twig.stem_radius = 0`) shows no foliage
+part at all.
+
 **Inner shade.** With `inner_shade > 0` a leaf is darkened by how deep it is in the
 crown. Directions from the centre of all the leaves are binned by azimuth (16 bins) and
 elevation (8 bins); the depth of a leaf is one minus its distance to the centre divided
@@ -367,6 +376,7 @@ All defaults are starting points for tuning, not measured values.
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
 | `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
 | `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
+| `bare` | `false` | the leaves have fallen: twigs keep their stems and bear side shoots (see Foliage) |
 | `roughness` | 0.6 | roughness of the leaf material |
 | `texture_resolution`, `texture_variants`, `texture_variation` | 512, 4, 0.3 | size, leaf variants and colour variation of the leaf atlas ([Textures](textures.md)) |
 | `venation`, `margin` | pinnate, entire | veins and edge drawn on the leaf texture ([Textures](textures.md)) |
@@ -393,6 +403,7 @@ a compound leaf `length` is that of the whole leaf and `width_ratio` that of a l
 | `fins` | 0 | flat strips along the stem (at most 8) |
 | `fin_width` | 0.02 m | half-width of a fin |
 | `fin_shade` | 0.8 | brightness of the fins relative to the leaves |
+| `spur_length` | 0.6 | length of the side shoots of a bare twig, as a fraction of `length` |
 | `variants` | 4 | versions of the template used by one plant (1 to 16) |
 
 ### `[bark]`

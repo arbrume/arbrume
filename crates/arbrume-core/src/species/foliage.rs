@@ -130,6 +130,9 @@ pub struct Twig {
     /// Brightness of the fins relative to the leaves, in `[0, 1]`: the inside of a
     /// needle-clad shoot is darker than its fringe.
     pub fin_shade: f32,
+    /// Length of the side shoots of a bare twig (`foliage.bare`), one where each lateral
+    /// leaf was, as a fraction of `length`; 0 for none.
+    pub spur_length: f32,
     /// Number of variants of the template used by one plant, from 1 to
     /// [`MAX_TWIG_VARIANTS`].
     pub variants: u32,
@@ -150,6 +153,7 @@ impl Default for Twig {
             fins: 0,
             fin_width: 0.02,
             fin_shade: 0.8,
+            spur_length: 0.6,
             variants: 4,
         }
     }
@@ -179,6 +183,7 @@ impl Twig {
         check_range("foliage.twig.fins", fins, 0.0, MAX_TWIG_FINS as f32)?;
         check_range("foliage.twig.fin_width", self.fin_width, 0.0, max)?;
         check_range("foliage.twig.fin_shade", self.fin_shade, 0.0, 1.0)?;
+        check_range("foliage.twig.spur_length", self.spur_length, 0.0, max)?;
         let variants = self.variants as f32;
         check_range(
             "foliage.twig.variants",
@@ -285,6 +290,10 @@ pub struct Foliage {
     /// Darkening of the leaves deep inside the crown, in `[0, 1]`: a leaf at the centre
     /// of the crown is darkened by this fraction, one on its surface not at all.
     pub inner_shade: f32,
+    /// Whether the leaves have fallen: every twig keeps its stem, bears a side shoot where
+    /// each lateral leaf was (`twig.spur_length`) and loses its leaves and fins; a
+    /// species without twig stems shows nothing. The plant grows the same.
+    pub bare: bool,
     /// Width and height in texels of the synthesized leaf texture atlas, a power of two
     /// from 16 to 4096.
     pub texture_resolution: u32,
@@ -335,6 +344,7 @@ impl Default for Foliage {
             clumping: 0.0,
             clump_size: 1.0,
             inner_shade: 0.0,
+            bare: false,
             texture_resolution: 512,
             texture_variants: 4,
             texture_variation: 0.3,

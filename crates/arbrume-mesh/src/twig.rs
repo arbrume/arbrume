@@ -38,6 +38,11 @@
 //! spray cell, `u` across and `v` along the twig. The geometry does not depend on the
 //! atlas.
 //!
+//! **Bare twigs.** With `foliage.bare` a variant is its stem and, where each lateral leaf
+//! was, a side shoot `twig.spur_length` of the twig long that leaves the stem as the leaf
+//! did: a three-sided pyramid as thick at its base as the stem is there. They stand for
+//! the finest orders of branching, which the skeleton does not hold.
+//!
 //! Every variant has the same number of vertices and indices, so instances keep a fixed
 //! size in the buffers. The variants depend on the species, the tolerance and the mesh
 //! seed only.
@@ -186,6 +191,37 @@ impl TwigBuilder<'_> {
         if terminal > 0 {
             let frame = self.leaf_frame(1.0, None, rng);
             self.add_leaf(&frame, self.leaf_cell(laterals));
+        }
+    }
+
+    /// Adds the side shoots of a bare twig, one per lateral leaf; all vertices are stem.
+    fn spurs(&mut self, rng: &mut Rng) {
+        let twig = self.foliage.twig;
+        let radius = twig.stem_radius / self.foliage.length;
+        let laterals = twig.leaves - u32::from(twig.terminal_leaf).min(twig.leaves);
+        let per_node = u32::from(twig.leaves_per_node);
+        let nodes = laterals.div_ceil(per_node).max(1);
+        let phase = if twig.radial { rng.angle() } else { 0.0 };
+        for index in 0..laterals {
+            let (node, slot) = (index / per_node, index % per_node);
+            let t = (node as f32 + 0.5) / nodes as f32;
+            let azimuth = phase
+                + node as f32 * twig.divergence_deg.to_radians()
+                + TAU * slot as f32 / per_node as f32;
+            let frame = self.leaf_frame(t, Some(azimuth), rng);
+            let across = frame.up.cross(frame.forward);
+            let base = self.out.positions.len() as u32;
+            for corner in 0..3 {
+                let (sin, cos) = (TAU * corner as f32 / 3.0).sin_cos();
+                let radial = across * cos + frame.up * sin;
+                self.vertex(frame.origin + radial * (radius * (1.0 - 0.6 * t)), radial);
+            }
+            let reach = self.length * twig.spur_length * frame.scale / self.leaf_scale;
+            let apex = self.vertex(frame.origin + frame.forward * reach, frame.forward);
+            for corner in 0..3 {
+                let indices = &mut self.out.indices;
+                indices.extend([base + corner, base + (corner + 1) % 3, apex]);
+            }
         }
     }
 
@@ -347,7 +383,12 @@ impl TemplateSet {
                 let mut rng = Rng::new(seed, u32::MAX - variant, Stream::FOLIAGE);
                 builder.stem();
                 stem_vertices = builder.out.positions.len();
-                builder.leaves(&mut rng);
+                if foliage.bare {
+                    builder.spurs(&mut rng);
+                    stem_vertices = builder.out.positions.len();
+                } else {
+                    builder.leaves(&mut rng);
+                }
                 builder.out
             })
             .collect();
@@ -468,6 +509,22 @@ texture_variants = 3
                 "fins use the spray"
             );
         }
+    }
+
+    #[test]
+    fn a_bare_twig_is_a_stem_with_one_side_shoot_per_lateral_leaf() {
+        let bare = set("bare = true\ntwig = { leaves = 5, bend_deg = 0.0 }");
+        let (vertices, indices) = bare.instance_counts();
+        assert_eq!((vertices, indices), (4 + 4 * 4, 9 + 4 * 9));
+        assert_eq!(bare.stem_vertices, vertices);
+        let reach = |set: &TemplateSet| {
+            let sides = set.variants[0].positions.iter().map(|p| p.y.abs());
+            sides.fold(0.0, f32::max)
+        };
+        let long = set("bare = true\ntwig = { leaves = 5, bend_deg = 0.0, spur_length = 1.2 }");
+        assert!(reach(&long) > 1.5 * reach(&bare));
+        let none = set("bare = true\ntwig = { leaves = 5, bend_deg = 0.0, spur_length = 0.0 }");
+        assert!(reach(&none) < 0.1);
     }
 
     #[test]
