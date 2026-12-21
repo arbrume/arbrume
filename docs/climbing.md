@@ -178,6 +178,23 @@ attachment organs. The defaults are starting points for tuning, not measurements
 | `rootlets` | 0 | probability per held node of a rootlet (adhesive habit) |
 | `rootlet_length` | 0.012 | length of a rootlet |
 | `leaf_facing` | 0.8 | weight in `[0, 1]` with which the leaves of held nodes face away from the support |
+| `fill` | 0 | how fully a self-organizing climber covers its supports, in `[0, 1]`: the `shadow_strength` of its metamers is multiplied by `(1 - fill)^2` (see below) |
+
+**Covering a patch.** A self-organizing climber shades its own buds, so on a wall it grows
+as a few leafy stems with bare wall between them. `fill` lowers that self-shading, so
+more buds flush and the shoots close up into a mat. On a 2.5 x 2.4 m patch (a box
+envelope against a wall, the setting of the ArchiDL climbers), the share of the patch
+hidden by `ivy_like` leaves, seen from the front on 5 cm cells, is:
+
+| `fill` | age 7 | age 10 | age 14 | triangles at age 14 |
+|---|---|---|---|---|
+| 0 | 0.51 | 0.69 | 0.73 | 19 k |
+| 0.3 | 0.62 | 0.84 | 0.87 | 39 k |
+| 0.5 | 0.73 | 0.95 | 1.00 | 79 k |
+| 0.7 | 0.82 | 0.99 | 1.00 | 218 k |
+
+The mat also grows out from the wall, up to the depth the envelope allows (0.4 m here).
+`fill` is a species field, set with the override `climbing.fill`.
 
 ## Presets
 
@@ -186,8 +203,9 @@ attachment organs. The defaults are starting points for tuning, not measurements
 | `ivy_like` | adhesive, rootlets | one stem climbs the nearest support and fans out over it; shoots wrap over the top of a wall and fill around a window; on open ground it creeps |
 | `vine_like` | tendril | climbs a post or the posts of a pergola with coiled tendrils, runs along the beams and hangs between them; a wall is too thick for its tendrils, so it sprawls at its foot |
 | `creeper_like` | adhesive, rootlets | four stems run out level over the ground and over rocks and steps, small leaves facing up; a wall stops it |
+| `wall_creeper_like` | adhesive, rootlets (for its pads) | Boston-ivy- or Virginia-creeper-like: climbs a wall fast in long fanning shoots with broad lobed leaves; seeks the wall over the ground (`seek_weight` 0.65, `search_distance` 0.8 against 0.1 and 0.15 for `creeper_like`) |
 
-The three have `variation.weight = 0`: the random sampler (`arbrume gen --random`,
+The four have `variation.weight = 0`: the random sampler (`arbrume gen --random`,
 `RandomSampler`) never draws them, since a climber is only itself with a support, and the
 random mix of earlier versions is unchanged. Generated without surroundings a climber
 creeps on the ground as a ground cover, which is what the generic tests of every preset
@@ -200,6 +218,7 @@ Look at them with the development sheet, which draws the blocking occluders
 arbrume sheet --species ivy_like --ages 10,16,22 --surroundings examples/climbing/window_wall.toml --out ivy.png
 arbrume sheet --species vine_like --ages 6,10,14 --surroundings examples/climbing/pergola.toml --out vine.png
 arbrume sheet --species creeper_like --ages 8,12 --surroundings examples/climbing/rocks.toml --out creeper.png
+arbrume sheet --species wall_creeper_like --ages 6,10,14 --surroundings examples/climbing/window_wall.toml --out wall_creeper.png
 ```
 
 ## Performance

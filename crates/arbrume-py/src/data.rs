@@ -8,9 +8,10 @@
 //! is a newtype or a `glam` vector (parents, chains, positions, organ sites) are flattened
 //! once into the [`SkeletonArrays`] here.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use arbrume_core::graph::{OrganKind, PlantGraph};
+use arbrume_core::mesh::PartKind;
 use arbrume_core::species::Species;
 use arbrume_gen::Plant;
 use bytemuck::cast_slice;
@@ -198,6 +199,7 @@ pub struct TreeData {
     /// The plant: parameters, graph, mesh and statistics.
     pub plant: Plant,
     skeleton: SkeletonArrays,
+    part_stats: OnceLock<serde_json::Map<String, serde_json::Value>>,
 }
 
 impl TreeData {
@@ -208,7 +210,13 @@ impl TreeData {
             species,
             plant,
             skeleton,
+            part_stats: OnceLock::new(),
         }
+    }
+
+    /// [`part_stats`] of the plant, computed once.
+    pub fn part_stats(&self) -> &serde_json::Map<String, serde_json::Value> {
+        self.part_stats.get_or_init(|| part_stats(&self.plant))
     }
 
     /// The bytes and layout of `field`. A part index past the last part gives an empty
@@ -267,4 +275,60 @@ fn view<T: bytemuck::Pod>(values: &[T], element: Element, columns: usize) -> Vie
         element,
         columns,
     }
+}
+
+/// Bounds of `positions` as `{"min": .., "max": ..}`, `Null` when there are none.
+fn bounds_json(positions: &[[f32; 3]]) -> serde_json::Value {
+    let Some(first) = positions.first() else {
+        return serde_json::Value::Null;
+    };
+    let (low, high) = positions.iter().fold((*first, *first), |(low, high), p| {
+        (
+            std::array::from_fn(|axis| low[axis].min(p[axis])),
+            std::array::from_fn(|axis| high[axis].max(p[axis])),
+        )
+    });
+    serde_json::json!({ "min": low, "max": high })
+}
+
+/// Why the mesh of `plant` is empty.
+fn empty_reason(plant: &Plant) -> &'static str {
+    let graph = &plant.graph;
+    if graph.node_count() == 0 {
+        "nothing grew: the plant has no nodes at this age"
+    } else if graph.node_ids().all(|node| graph.is_shed(node)) {
+        "every branch was shed: shaded out, blocked or past its lifespan"
+    } else {
+        "the plant grew but its mesh is empty"
+    }
+}
+
+/// `parts`, `crown_base` and, for an empty mesh, `empty_reason` of `Tree.stats`.
+fn part_stats(plant: &Plant) -> serde_json::Map<String, serde_json::Value> {
+    let parts: Vec<serde_json::Value> = plant
+        .mesh
+        .parts
+        .iter()
+        .map(|part| {
+            serde_json::json!({
+                "kind": format!("{:?}", part.kind).to_lowercase(),
+                "material": part.material.name,
+                "bounds": bounds_json(&part.buffers.positions),
+            })
+        })
+        .collect();
+    let crown_base = plant
+        .mesh
+        .parts
+        .iter()
+        .filter(|part| part.kind == PartKind::Leaf)
+        .flat_map(|part| part.buffers.positions.iter().map(|p| p[1]))
+        .reduce(f32::min);
+    let mut map = serde_json::Map::new();
+    map.insert("parts".to_owned(), parts.into());
+    map.insert("crown_base".to_owned(), crown_base.into());
+    if plant.stats.bounds.is_none() {
+        map.insert("empty_reason".to_owned(), empty_reason(plant).into());
+    }
+    map
 }

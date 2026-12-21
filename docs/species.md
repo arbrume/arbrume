@@ -35,6 +35,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `bamboo_like` | cane | clump of thin green canes, bare below, whorls of twigs and narrow leaves above | 6 | 8 m | 4 m | 5 cm | 75 k |
 | `fern_like` | herb | full shuttlecock of arching fronds with two ranks of feathered pinnae | 2 | 0.8 m | 1.7 m | | 50 k |
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
+| `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
+| `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
 | `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 16 m | 16 m | 0.45 m | 330 k |
 | `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.65 m | 215 k |
 | `excurrent_conifer` | conifer, self-organizing | one straight leader, whorls shorter towards the top, lowest whorls shed (priority model) | 30 | 17.5 m | 9 m | 0.25 m | 165 k |
@@ -44,6 +46,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 8 m | 0.18 m | 130 k |
 | `ivy_like` | climber, self-organizing, adhesive | climbs a wall and fans out over it, wraps over its top and around a window; creeps on open ground. Size on the wall of `examples/climbing/window_wall.toml` | 16 | 4.1 m | 5.8 m | 6 cm | 65 k |
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
+| `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
 | `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.7 m | 445 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.4 m | 400 k |
@@ -123,7 +126,7 @@ random mix is unchanged; scenes that provide water draw them by name
 
 ## Climbing presets
 
-`ivy_like`, `vine_like` and `creeper_like` have a `[climbing]` table
+`ivy_like`, `vine_like`, `creeper_like` and `wall_creeper_like` have a `[climbing]` table
 ([Climbing plants](climbing.md)): their shoots hold the blocking volumes of the
 surroundings and the ground. Their `variation.weight` is 0, so the random sampler never
 draws them: a climber needs a support to be itself, and giving every random plant a wall
@@ -163,6 +166,25 @@ plant. The crowns of `hedge_shrub` and `envelope_tree` are the ones to give an e
 to: in a tight envelope the species with a dense shadow thin out, because light only
 comes from above and their lit surface is the part that is clipped.
 
+**The parametric presets in the self-organizing mode.** The other presets are
+parametric, and a caller can still grow one in the self-organizing mode with the
+override `growth.mode = "self_organizing"`, so that it follows an envelope, avoids
+obstacles and shares light in a stand without a species file of its own. Twenty-two
+of them (the trees and shrubs, `oak_like_rooted`, `maple_like_rooted`,
+`spruce_like_rooted`, `bamboo_like`, `fern_like`, `palm_like` and `sapling`) carry a
+`[growth.self_organization]` table for that case, ignored in their own parametric mode:
+`resource_coefficient`, `axis_bias` and `shadow_strength` were searched on a grid so that
+a plant grown alone in the self-organizing mode, at the middle of the age range, has
+within about 15 % of the triangles, height and width of the parametric plant (the
+default table gave 5 to 70 % of the triangles); the test checks live leaf sites, which
+follow the triangles. `oak_like` stays about 18 % taller and
+`poplar_like` 14 % sparser. A large `resource_coefficient` (up to 45) lets most buds
+flush every cycle, so the plant fills the limits of its curves; it also makes it less
+sensitive to shade, so a shaded plant keeps more of its height. To get the plasticity
+of the default table back, override these three keys (`resource_coefficient = 2`,
+`axis_bias = 0.5`, `shadow_strength = 0.2`). The test
+`crates/arbrume-gen/tests/self_organizing_presets.rs` keeps the two modes alike.
+
 Scenes to try (`--surroundings` takes the TOML file of the surroundings, see
 [Command line](cli.md)):
 
@@ -193,13 +215,14 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `fern_like` | 2 to 4 | `shrub` | 4 to 14 |
 | `larch_like` | 15 to 50 | `spreading_shrub` | 4 to 12 |
 | `maple_like` | 18 to 50 | `spruce_like` | 12 to 50 |
-| | | `upright_shrub` | 5 to 16 |
-| | | `willow_like` | 24 to 50 |
+| `clump_grass_like` | 1 to 3 | `upright_shrub` | 5 to 16 |
+| `bed_perennial_like` | 1 to 5 | `willow_like` | 24 to 50 |
 | `envelope_tree` | 12 to 22 | `open_grown_broadleaf` | 10 to 25 |
 | `excurrent_conifer` | 12 to 34 | `spreading_decurrent` | 10 to 30 |
 | `forest_grown_broadleaf` | 15 to 45 | `thicket_shrub` | 5 to 11 |
 | `hedge_shrub` | 5 to 10 | `ivy_like` | 8 to 20 |
 | `vine_like` | 6 to 14 | `creeper_like` | 6 to 14 |
+| `wall_creeper_like` | 8 to 20 | | |
 | `oak_like_rooted` | 30 to 70 | `maple_like_rooted` | 18 to 50 |
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
 

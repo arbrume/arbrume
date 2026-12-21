@@ -8,8 +8,9 @@
 //! preset nor a file and looks like neither TOML (no `=`, no `[`, no newline) is reported
 //! as an unknown preset or a missing file.
 //!
-//! The keyword options are `scale`, `quality`, `textures` (a bool: procedural textures,
-//! see `docs/textures.md`), `junctions` (`"tier-a"` or `"tier-b"`, see
+//! The keyword options are `scale`, `quality`, `leaves` (a bool, default `True`;
+//! `False` meshes the wood alone), `textures` (a bool: procedural textures, see
+//! `docs/textures.md`), `junctions` (`"tier-a"` or `"tier-b"`, see
 //! `docs/junctions.md`), `surroundings` (see [`crate::surroundings`]), `guides` (see
 //! [`crate::guides`]), `roots` and `soil` (see [`crate::roots`]) and `overrides`
 //! (a dict of dotted paths); every other keyword is one more override, so
@@ -54,6 +55,8 @@ pub struct Options {
     pub guides: Option<Arc<Guides>>,
     /// Ground and resources the roots grow in.
     pub soil: Option<Arc<arbrume_gen::Soil>>,
+    /// Whether the mesh has leaves (`leaves=False` meshes the wood alone).
+    pub leaves: bool,
 }
 
 /// Largest number of species in the texture cache before it is emptied.
@@ -74,7 +77,7 @@ pub fn texture_cache() -> Arc<TextureCache> {
 }
 
 impl Options {
-    /// Reads `kwargs`: `scale`, `quality`, `textures`, `junctions`, `surroundings`,
+    /// Reads `kwargs`: `scale`, `quality`, `leaves`, `textures`, `junctions`, `surroundings`,
     /// `water`, `guides`, `overrides` and dotted overrides.
     pub fn parse(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
         let mut options = Self {
@@ -86,6 +89,7 @@ impl Options {
             surroundings: None,
             guides: None,
             soil: None,
+            leaves: true,
         };
         let Some(kwargs) = kwargs else {
             return Ok(options);
@@ -108,6 +112,11 @@ impl Options {
                 "guides" => options.guides = crate::guides::parse(&value)?,
                 "soil" => options.soil = crate::roots::parse_soil(&value)?,
                 "roots" | "water" if value.is_none() => {}
+                "leaves" => {
+                    options.leaves = value
+                        .extract::<bool>()
+                        .map_err(|_| PyTypeError::new_err("`leaves` must be a bool".to_owned()))?;
+                }
                 "textures" => {
                     options.textures = value.extract::<bool>().map_err(|_| {
                         PyTypeError::new_err("`textures` must be a bool".to_owned())
@@ -176,6 +185,9 @@ pub fn params(seed: u64, age: u16, options: &Options) -> GenParams {
     params.surroundings.clone_from(&options.surroundings);
     params.guides.clone_from(&options.guides);
     params.soil.clone_from(&options.soil);
+    if !options.leaves {
+        params.mesh.leaf_fraction = 0.0;
+    }
     params
 }
 

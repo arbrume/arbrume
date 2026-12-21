@@ -263,7 +263,8 @@ pub struct OrganSite {
     pub direction: Vec3,
     /// Unit normal of the organ (for a leaf, the upper side of the blade).
     pub normal: Vec3,
-    /// Size factor applied to the species organ size.
+    /// Size factor applied to the species organ size; 0 for a leaf left out because it
+    /// did not fit its surroundings, which the mesher skips.
     pub scale: f32,
     /// Growth cycle in which the organ appeared.
     pub birth: u16,

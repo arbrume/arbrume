@@ -21,7 +21,9 @@
 //! far and reallocates when a pyramid leaves it. [`GridStorage::Sparse`] keeps blocks of
 //! `8 x 8 x 8` voxels in a hash table and allocates a block the first time it is
 //! written. Both give the same values; `docs/growth.md` has the measurements behind the
-//! default.
+//! default. A dense grid whose box would pass [`DENSE_LIMIT`] voxels, small plants far
+//! apart on fine voxels, turns sparse with the values it holds, so its memory follows
+//! the plants and not the extent of the stand.
 
 use arbrume_core::rng::mix64;
 use glam::{IVec3, Vec3};
@@ -34,6 +36,8 @@ const PAD: i32 = 8;
 const BLOCK_BITS: i32 = 3;
 /// Voxels in a sparse block.
 const BLOCK_CELLS: usize = 1 << (3 * BLOCK_BITS);
+/// Most voxels a dense grid holds (256 MiB of values) before it turns sparse.
+pub const DENSE_LIMIT: usize = 1 << 26;
 
 /// Coefficients of the shadow model, in the notation of the paper.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,11 +99,12 @@ impl Dense {
         inside.then(|| ((local.y * self.size.z + local.z) * self.size.x + local.x) as usize)
     }
 
-    /// Makes the grid cover the box `low..=high`, keeping its values.
-    fn cover(&mut self, low: IVec3, high: IVec3) {
+    /// Makes the grid cover the box `low..=high`, keeping its values. Returns false,
+    /// the grid unchanged, when that would take more than [`DENSE_LIMIT`] voxels.
+    fn cover(&mut self, low: IVec3, high: IVec3) -> bool {
         let max = self.min + self.size;
         if self.size.x > 0 && low.cmpge(self.min).all() && high.cmplt(max).all() {
-            return;
+            return true;
         }
         let (new_min, new_max) = if self.size.x > 0 {
             let grow_low = low.cmplt(self.min);
@@ -112,9 +117,16 @@ impl Dense {
         } else {
             (low - PAD, high + 1 + PAD)
         };
-        let new_size = new_max - new_min;
-        let count = new_size.x as usize * new_size.y as usize * new_size.z as usize;
-        let mut values = vec![0.0_f32; count];
+        let new_size = new_max.as_i64vec3() - new_min.as_i64vec3();
+        let count = new_size
+            .x
+            .saturating_mul(new_size.y)
+            .saturating_mul(new_size.z);
+        if usize::try_from(count).map_or(true, |count| count > DENSE_LIMIT) {
+            return false;
+        }
+        let new_size = new_size.as_ivec3();
+        let mut values = vec![0.0_f32; count as usize];
         let shift = self.min - new_min;
         let width = self.size.x as usize;
         for y in 0..self.size.y {
@@ -130,6 +142,21 @@ impl Dense {
             size: new_size,
             values,
         };
+        true
+    }
+
+    /// Every voxel holding a value, with the value.
+    fn filled(&self) -> impl Iterator<Item = (IVec3, f32)> + '_ {
+        let size = self.size;
+        let rows = (0..size.y).flat_map(move |y| (0..size.z).map(move |z| (y, z)));
+        rows.flat_map(move |(y, z)| {
+            let from = ((y * size.z + z) * size.x) as usize;
+            let row = &self.values[from..from + size.x as usize];
+            (0..size.x)
+                .zip(row)
+                .filter(|(_, value)| value.to_bits() != 0)
+                .map(move |(x, value)| (self.min + IVec3::new(x, y, z), *value))
+        })
     }
 
     /// Adds `amount` to the row `x_low..=x_high` at `(y, z)`, which the grid covers.
@@ -186,6 +213,15 @@ impl Sparse {
         self.blocks.get(&key).map_or(0.0, |&block| {
             self.values[block as usize * BLOCK_CELLS + index]
         })
+    }
+
+    /// The same values as `dense`, in blocks.
+    fn from_dense(dense: &Dense) -> Self {
+        let mut sparse = Self::default();
+        for (cell, value) in dense.filled() {
+            sparse.add_row((cell.y, cell.z), (cell.x, cell.x), value);
+        }
+        sparse
     }
 
     /// Adds `amount` to the row `x_low..=x_high` at `(y, z)`.
@@ -288,7 +324,9 @@ impl ShadowGrid {
         let depth = i32::from(self.params.depth);
         if let Store::Dense(dense) = &mut self.store {
             let reach = IVec3::new(depth, 0, depth);
-            dense.cover(cell - reach - IVec3::Y * depth, cell + reach);
+            if !dense.cover(cell - reach - IVec3::Y * depth, cell + reach) {
+                self.store = Store::Sparse(Sparse::from_dense(dense));
+            }
         }
         for (q, weight) in (0_i32..).zip(&self.weights) {
             let amount = sign * weight;
@@ -330,6 +368,15 @@ impl ShadowGrid {
         let cell = self.cell_of(point);
         let slope = |axis: IVec3| 0.5 * (self.shadow(cell + axis) - self.shadow(cell - axis));
         Vec3::new(slope(IVec3::X), slope(IVec3::Y), slope(IVec3::Z))
+    }
+
+    /// How the voxels are stored now: a dense grid turns sparse past [`DENSE_LIMIT`].
+    #[must_use]
+    pub const fn storage(&self) -> GridStorage {
+        match &self.store {
+            Store::Dense(_) => GridStorage::Dense,
+            Store::Sparse(_) => GridStorage::Sparse,
+        }
     }
 
     /// Number of voxels allocated.
@@ -435,5 +482,40 @@ mod tests {
         }
         let residue = cells(&dense).into_iter().map(f32::from_bits);
         assert!(residue.fold(0.0_f32, |worst, v| worst.max(v.abs())) < 1e-5);
+    }
+
+    #[test]
+    fn a_dense_grid_past_the_limit_turns_sparse_with_its_values() {
+        let fine = ShadowParams {
+            cell: 0.01,
+            ..PARAMS
+        };
+        let mut dense = ShadowGrid::new(fine, GridStorage::Dense);
+        let mut sparse = ShadowGrid::new(fine, GridStorage::Sparse);
+        let points = [
+            Vec3::new(0.3, 0.2, 0.1),
+            Vec3::new(30.0, 0.4, -40.0),
+            Vec3::new(0.31, 0.2, 0.1),
+        ];
+        dense.cast(points[0], 1.0);
+        assert_eq!(dense.storage(), GridStorage::Dense);
+        for &point in &points[1..] {
+            dense.cast(point, 1.0);
+        }
+        for &point in &points {
+            sparse.cast(point, 1.0);
+        }
+        assert_eq!(dense.storage(), GridStorage::Sparse);
+        assert!(dense.allocated_cells() < super::DENSE_LIMIT / 1000);
+        for &point in &points {
+            let origin = dense.cell_of(point);
+            for offset in offsets(-5..6, -5..2, -5..6) {
+                let (a, b) = (
+                    dense.shadow(origin + offset),
+                    sparse.shadow(origin + offset),
+                );
+                assert_eq!(a.to_bits(), b.to_bits(), "{offset}");
+            }
+        }
     }
 }

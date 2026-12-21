@@ -44,3 +44,17 @@ def test_the_climbing_table_overrides_like_any_other() -> None:
         "ivy_like", seed=1, age=8, surroundings=surroundings, **{"climbing.gap": 0.03}
     )
     assert not np.array_equal(bark(held), bark(loose))
+
+
+def test_fill_turns_ivy_into_a_mat_and_the_wall_creeper_climbs() -> None:
+    wall = {"shape": "box", "min": [-4.0, 0.0, -0.45], "max": [4.0, 6.0, -0.15], "shade": 0.0}
+    patch = {"shape": "box", "min": [-1.25, 0.0, -0.2], "max": [1.25, 2.4, 0.4]}
+    surroundings = {"occluders": [wall], "envelope": patch}
+    sparse = arbrume.generate("ivy_like", seed=1, age=10, surroundings=surroundings)
+    mat = arbrume.generate(
+        "ivy_like", seed=1, age=10, surroundings=surroundings, **{"climbing.fill": 0.5}
+    )
+    assert mat.stats["leaf_sites"] > 2 * sparse.stats["leaf_sites"]
+    creeper = arbrume.generate("wall_creeper_like", seed=1, age=10, surroundings=surroundings)
+    ground_cover = arbrume.generate("creeper_like", seed=1, age=10, surroundings=surroundings)
+    assert creeper.stats["bounds"]["max"][1] > 1.5 * ground_cover.stats["bounds"]["max"][1]

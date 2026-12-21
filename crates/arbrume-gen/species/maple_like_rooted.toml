@@ -43,6 +43,14 @@ fork_probability = { by_order = [[[0.0, 0.0], [0.45, 0.0], [0.5, 0.2], [0.7, 0.2
 fork_limit = 1
 fork_angle = 24.0
 
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 20
+axis_bias = 0.55
+shadow_strength = 0.05
+
 [geometry]
 radius_model = "pipe"
 pipe_exponent = 1.85

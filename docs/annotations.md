@@ -108,7 +108,7 @@ primitives, `V` vertices, `B` branches:
 | `organ_node` | `<u4` | O | row of the node bearing the organ site |
 | `organ_kind` | `|u1` | O | 0 leaf, 1 twig, 2 flower, 3 fruit |
 | `organ_direction`, `organ_normal` | `<f4` | O, 3 | unit frame of the organ |
-| `organ_scale` | `<f4` | O | size factor on the species organ size |
+| `organ_scale` | `<f4` | O | size factor on the species organ size; 0 for a leaf fitted out of its surroundings, not meshed |
 | `organ_birth` | `<u2` | O | growth cycle in which the organ appeared |
 | `part_kind` | `|u1` | P | kind of each `.glb` primitive, in file order: 0 bark, 1 leaf, 2 billboard |
 | `part_offsets` | `<u4` | P + 1 | first vertex of each primitive, then `V` |

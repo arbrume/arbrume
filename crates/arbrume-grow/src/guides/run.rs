@@ -62,7 +62,9 @@ pub fn grow_guided_with(
         return (graph, unguided_report(guides));
     }
     let (plant, report) = grow_plant(&cx, surroundings, guides, options);
-    (finish(plant, &cx), report)
+    let mut graph = finish(plant, &cx);
+    crate::leaf_fit::fit_leaves(&mut graph, species, surroundings, glam::Vec3::ZERO);
+    (graph, report)
 }
 
 /// Same as [`grow_guided`], keeping the leaf sites of every metamer so that the plant can
@@ -81,7 +83,8 @@ pub fn grow_guided_timeline(
     let cx = params.context(species);
     let (plant, report) = grow_plant(&cx, surroundings, guides, EngineOptions::default());
     let mut lasting = Vec::new();
-    let (graph, shown) = finish_with(plant, &cx, Some(&mut lasting));
+    let (mut graph, shown) = finish_with(plant, &cx, Some(&mut lasting));
+    crate::leaf_fit::fit_leaves(&mut graph, species, surroundings, glam::Vec3::ZERO);
     let record = GrowthRecord {
         graph,
         lasting,

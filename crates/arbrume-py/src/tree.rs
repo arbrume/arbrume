@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use arbrume_core::mesh::PartKind;
 use arbrume_export::{GlbOptions, write_glb};
 use arbrume_gen::{GENERATOR, metadata};
 use pyo3::prelude::*;
@@ -43,13 +44,24 @@ impl Tree {
     }
 
     /// The glb bytes of the tree, root node named `name`, `extras` added to the
-    /// metadata.
-    fn glb(&self, name: String, extras: Option<&Bound<'_, PyDict>>) -> PyResult<Vec<u8>> {
+    /// metadata; without `leaves`, the leaf parts are left out and the metadata has
+    /// `"leaves": false` (its `stats` stay those of the whole mesh).
+    fn glb(
+        &self,
+        name: String,
+        extras: Option<&Bound<'_, PyDict>>,
+        leaves: bool,
+    ) -> PyResult<Vec<u8>> {
         let mut value = metadata(&self.data.species, &self.data.plant);
-        if let (Some(extras), serde_json::Value::Object(map)) = (extras, &mut value)
-            && let serde_json::Value::Object(added) = py_to_json(extras.as_any())?
-        {
-            map.extend(added);
+        if let serde_json::Value::Object(map) = &mut value {
+            if !leaves {
+                map.insert("leaves".to_owned(), false.into());
+            }
+            if let Some(extras) = extras
+                && let serde_json::Value::Object(added) = py_to_json(extras.as_any())?
+            {
+                map.extend(added);
+            }
         }
         let options = GlbOptions {
             name,
@@ -57,7 +69,14 @@ impl Tree {
             extras: Some(value),
         };
         let mut bytes = Vec::new();
-        write_glb(&self.data.plant.mesh, &options, &mut bytes).map_err(glb_error)?;
+        let mesh = &self.data.plant.mesh;
+        if leaves {
+            write_glb(mesh, &options, &mut bytes).map_err(glb_error)?;
+        } else {
+            let mut wood = mesh.clone();
+            wood.parts.retain(|part| part.kind != PartKind::Leaf);
+            write_glb(&wood, &options, &mut bytes).map_err(glb_error)?;
+        }
         Ok(bytes)
     }
 }
@@ -91,11 +110,17 @@ impl Tree {
         }
     }
 
-    /// Statistics: nodes, chains, leaf sites, vertices, triangles, bounds, height.
+    /// Statistics: nodes, chains, leaf sites, vertices, triangles, bounds, height,
+    /// `parts` (kind, material name and bounds of each mesh part), `crown_base` (lowest
+    /// leaf vertex, `None` without leaves) and, when the mesh is empty, `empty_reason`.
+    /// These three keys are not in the `stats` of `metadata`.
     #[getter]
     fn stats<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        let value = serde_json::to_value(self.data.plant.stats)
+        let mut value = serde_json::to_value(self.data.plant.stats)
             .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        if let serde_json::Value::Object(map) = &mut value {
+            map.extend(self.data.part_stats().clone());
+        }
         json_to_py(py, &value)
     }
 
@@ -147,31 +172,34 @@ impl Tree {
         self.data.species.name.clone()
     }
 
-    /// The tree as binary glTF bytes.
-    #[pyo3(signature = (name="tree", extras=None))]
+    /// The tree as binary glTF bytes; `leaves=False` leaves the leaf parts out.
+    #[pyo3(signature = (name="tree", extras=None, leaves=true))]
     fn to_glb<'py>(
         &self,
         py: Python<'py>,
         name: &str,
         extras: Option<&Bound<'py, PyDict>>,
+        leaves: bool,
     ) -> PyResult<Bound<'py, PyBytes>> {
-        let bytes = self.glb(name.to_owned(), extras)?;
+        let bytes = self.glb(name.to_owned(), extras, leaves)?;
         Ok(PyBytes::new(py, &bytes))
     }
 
     /// Writes the tree to a `.glb` file; the root node is named after the file stem.
-    #[pyo3(signature = (path, name=None, extras=None))]
+    /// `leaves=False` leaves the leaf parts out.
+    #[pyo3(signature = (path, name=None, extras=None, leaves=true))]
     fn save_glb(
         &self,
         path: PathBuf,
         name: Option<String>,
         extras: Option<&Bound<'_, PyDict>>,
+        leaves: bool,
     ) -> PyResult<()> {
         let name = name.unwrap_or_else(|| {
             path.file_stem()
                 .map_or_else(|| "tree".to_owned(), |s| s.to_string_lossy().into_owned())
         });
-        let bytes = self.glb(name, extras)?;
+        let bytes = self.glb(name, extras, leaves)?;
         std::fs::write(path, bytes)?;
         Ok(())
     }

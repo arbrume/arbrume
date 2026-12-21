@@ -73,6 +73,11 @@ pub struct Climbing {
     /// away from the support and towards the light; 0 leaves them as the phyllotaxis
     /// places them.
     pub leaf_facing: f32,
+    /// How fully a self-organizing climber covers its supports, in `[0, 1]`: the shadow
+    /// its metamers cast (`shadow_strength`) is multiplied by `(1 - fill)^2`, so its own
+    /// leaves shade its buds less and more of them flush. 0 keeps the shade of the
+    /// species; 0.5 turns a few leafy stems of ivy into a mat (`docs/climbing.md`).
+    pub fill: f32,
 }
 
 impl Default for Climbing {
@@ -93,6 +98,7 @@ impl Default for Climbing {
             rootlets: 0.0,
             rootlet_length: 0.012,
             leaf_facing: 0.8,
+            fill: 0.0,
         }
     }
 }
@@ -133,7 +139,15 @@ impl Climbing {
         check_range("climbing.tendril_turns", self.tendril_turns, 0.0, 50.0)?;
         check_range("climbing.rootlets", self.rootlets, 0.0, 1.0)?;
         check_range("climbing.rootlet_length", self.rootlet_length, 0.0, max)?;
-        check_range("climbing.leaf_facing", self.leaf_facing, 0.0, 1.0)
+        check_range("climbing.leaf_facing", self.leaf_facing, 0.0, 1.0)?;
+        check_range("climbing.fill", self.fill, 0.0, 1.0)
+    }
+
+    /// Factor `(1 - fill)^2` of the shadow strength of the species.
+    #[must_use]
+    pub fn shade_factor(&self) -> f32 {
+        let open = 1.0 - self.fill.clamp(0.0, 1.0);
+        open * open
     }
 }
 

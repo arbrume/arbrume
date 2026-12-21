@@ -306,6 +306,16 @@ With `sensing = "both"`, a bud takes the $Q$ of the shadow model if it has marke
 otherwise, and the $V$ of its markers. This is the mode for shaping a crown with an
 envelope: the markers fill the volume and the light thins the inside.
 
+In both modes, when the envelope comes from the surroundings, the terminal bud of a stem
+outside it that has no marker (the leader of a plant whose crown envelope floats above
+the ground) keeps the $Q$ it has without markers (1, or that of the shadow model) and
+takes as $V$ the direction to the envelope; the fate stage lets its shoots step only
+towards the envelope. Without it a plant whose base is far below its envelope would stop
+at its first metamers. Every other bud outside the envelope without markers has $Q = 0$,
+so the trunk below the crown stays clear, and so does every bud outside the default
+envelope of a plant given none. In a stand, a plant standing beside the shared envelope
+rather than under it grows its stems towards it.
+
 ### Resource: Borchert-Honda and priority
 
 Each cycle the exposures are summed from the tips to the base over the axes (resting
@@ -530,6 +540,24 @@ with `blocks = false` and a larger `shade`. The shade of occluders also enters `
 central difference over one voxel along each axis is added to the gradient of $s$, so
 buds turn away from a shading wall as well as being darkened by it.
 
+**Leaves.** The envelope and the blocking occluders act on metamers; leaves are placed
+at meshing, after growth. A self-organizing plant or a climber grown in an envelope or
+next to blocking occluders therefore has its leaves fitted once it is grown
+(`arbrume_grow::fit_leaves`): each leaf or twig keeps the largest fraction of its size
+whose reach, from its node along its direction, stays inside the envelope and out of the
+blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
+by bisection. A node outside the envelope, such as the trunk below a floating crown
+envelope, is held to the occluders only. A leaf that would keep less than a quarter of
+its size gets size 0: it stays in the graph (organ indices do not change, `organ_scale`
+is 0 in the annotations) and is not meshed. The reach is the nominal one along the site
+direction at full detail: blade and petiole, plus the stem of a twig, at the largest
+random sizes of the species, so a curved leaf is shortened a little more than it needs.
+The mesher still turns each leaf by up to `orientation_variation_deg`, moves it out to
+the bark and enlarges leaves at a `leaf_fraction` below 1, so a leaf near a wall can
+touch it, more so at lower levels of detail. Climbers are fitted whatever their growth
+mode; other parametric plants ignore the surroundings and keep their leaves; aquatic
+plants are shaped by their water instead.
+
 **Canopy light.** `canopy_light = I` (in `[0, 1]`, unset for open sky) stands for a
 canopy far above the plant, out of reach of the shadow pyramid: the exposure of every bud
 is multiplied by one factor `L` before `light_exponent` applies. `L` is not `I`, because
@@ -583,22 +611,35 @@ all the plants before the next starts:
 3. every plant allocates, grows its shoots and sheds, on its own; the plants of this
    phase run in parallel on the `rayon` pool.
 
+`grow_together_to` takes one optional target height per plant: once the stand has
+grown, a self-organizing plant still below its target grows on, one cycle at a time in
+the shade of the stand, for up to as many extra cycles as its age, and comes back with
+the number of cycles it grew.
+
 No plant sees the growth of another within the same cycle, so the order of the entries
 does not matter. Floating-point sums depend on their order, so the casts are summed in
 an order fixed by the entries themselves (position, then seed, age, scale and species
 name): permuting the entries gives the same plants to the bit. The number of threads
 and the grid storage do not change them either.
 
-**Each species casts its own shadow.** The grid has the voxels of the species with the
-finest voxels (`shadow_cell` times the internode length and the scale). A plant casts
-with the strength `a`, decay `b` and depth `q_max` of its own species; when its voxels
-are larger than those of the grid, its pyramid is rescaled to the grid: `q_max` times
-the ratio of the edges, rounded, and `b` raised to the inverse ratio, so that the
-pyramid reaches as deep and fades as fast in meters
-(`ShadowParams::in_cell`). A bud reads its exposure `Q = max(C - s + a, 0)` with the
-`C` and `a` of its own species. A plant of a species with coarser voxels than the grid
-reads shade on finer voxels than it would alone, so its growth is not exactly that of
-the same plant alone even far from its neighbours.
+**Each species casts its own shadow.** Plants are grouped into grids by their voxels
+(`shadow_cell` times the internode length and the scale): going up from the finest, each
+grid takes the finest plant not yet placed and every plant whose voxels are at most
+twice its own, and has the voxels of that finest plant. A plant casts with the strength `a`, decay
+`b` and depth `q_max` of its own species; when its voxels are larger than those of the
+grid, its pyramid is rescaled to the grid: `q_max` times the ratio of the edges,
+rounded, and `b` raised to the inverse ratio, so that the pyramid reaches as deep and
+fades as fast in meters (`ShadowParams::in_cell`). A bud reads its exposure
+`Q = max(C - s + a, 0)` with the `C` and `a` of its own species. A plant of a species
+with coarser voxels than its grid reads shade on finer voxels than it would alone, so
+its growth is not exactly that of the same plant alone even far from its neighbours.
+
+**Trees and herbs.** Plants of very different sizes therefore cast into separate grids,
+one per size class: rescaled to the millimetre voxels of a grass,
+the pyramid of an 18 m tree would cover millions of voxels per metamer. A bud then
+reads `s` as the sum of its own grid and of every other grid at its position, and the
+gradient of each other grid brought to its own voxel size, so a herb under a tree is
+shaded by it and a tree over a lawn by the grass, each cast on its own voxels.
 
 **Markers are not shared.** A plant that senses space scatters its own markers: in the
 envelope of the surroundings, or in its default envelope moved to where it stands. Two
@@ -618,9 +659,12 @@ it differs slightly from the plant grown alone even when it has no neighbour: tw
 **Cost.** Phase 1 is the sensing of the `Competition` stage, which casts before it
 reads; a stand with more than one plant sensing light senses twice per cycle, once to
 cast and once to read. Sensing is idempotent, so this costs time, not a different plant.
-The grid covers the whole stand: with the dense storage its memory grows with the area
-of the stand; `grow_together_with` takes `EngineOptions` (a sparse grid for a stand
-spread over a large area).
+A dense grid covers the box of everything cast into it, so its memory grows with the
+area of the stand. Past 2^26 voxels (about 256 MiB of values, briefly more while it
+grows) it turns into the sparse storage with the
+values it holds, which keeps a lot of small plants far apart on fine voxels within
+memory without changing a plant; `grow_together_with` takes `EngineOptions` to choose
+the sparse grid from the start.
 
 `arbrume_gen::Generator::generate_group` grows a stand and meshes each plant; the
 command line writes the stand of a config file (`[[stand]]`, see
@@ -671,7 +715,8 @@ compare options, they are not targets.
   table of blocks of 8 x 8 x 8 voxels. Casting and reading the shadows of the 15 796
   nodes of one tree took 3.8 ms dense and 9.4 ms sparse, for 3.9 MB and 1.1 MB of
   voxels; whole growths are 1.2 to 2.0 times slower with the sparse grid. The default
-  is dense.
+  is dense. Past `DENSE_LIMIT` (2^26 voxels) a dense grid turns sparse with its values,
+  alone or in a stand; the plant does not change.
 - **Sensing buds in parallel** (`parallel_buds`). Reading the grid for each bud is a few
   memory reads; spreading it over the pool changed the growth time by -14 % to +26 %
   across the presets, slower on 11 of 14 preset and age pairs. The default is sequential.

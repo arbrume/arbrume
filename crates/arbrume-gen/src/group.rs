@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use arbrume_core::species::Species;
-use arbrume_grow::{Standing, Surroundings, grow_together};
+use arbrume_grow::{EngineOptions, Standing, Surroundings, grow_together_to};
 use glam::Vec3;
 
 use crate::batch::{Budget, Generator};
@@ -37,21 +37,67 @@ impl Generator {
     /// [`GenError::InvalidParam`] when the entries give different surroundings or a
     /// position that is not finite.
     pub fn generate_group(&mut self, entries: &[GroupEntry]) -> Result<Vec<Plant>, GenError> {
+        self.generate_group_to(entries, &vec![None; entries.len()])
+    }
+
+    /// [`Generator::generate_group`] with a target height per entry, in meters above the
+    /// base of the plant (`None` for none): a self-organizing plant shaded below its
+    /// target grows on for up to as many extra cycles as its age
+    /// (`arbrume_grow::grow_together_to`). The `age` in the parameters of each returned
+    /// plant is the number of cycles it grew.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Generator::generate_group`], and [`GenError::InvalidParam`] when
+    /// `targets` and `entries` differ in length or a target is not positive and finite.
+    pub fn generate_group_to(
+        &mut self,
+        entries: &[GroupEntry],
+        targets: &[Option<f32>],
+    ) -> Result<Vec<Plant>, GenError> {
+        check_targets(entries, targets)?;
         let surroundings = group_surroundings(entries)?;
         let open = Surroundings::none();
         let standing = entries
             .iter()
             .map(|(species, params, position)| standing(species, params, *position))
             .collect::<Result<Vec<_>, _>>()?;
-        let graphs = grow_together(&standing, surroundings.as_deref().unwrap_or(&open));
+        let shared = surroundings.as_deref().unwrap_or(&open);
+        let options = EngineOptions::default();
+        let graphs = grow_together_to(&standing, shared, options, targets);
         let mut plants = Vec::with_capacity(entries.len());
-        for ((species, params, _), graph) in entries.iter().zip(graphs) {
+        for ((species, params, _), (graph, age)) in entries.iter().zip(graphs) {
             let mut plant = Plant::default();
-            let graph = crate::rooted::add(species, params, &open, graph);
-            self.mesh_grown(species, params, &Budget::NONE, graph, &mut plant)?;
+            let params = GenParams {
+                age,
+                ..params.clone()
+            };
+            let graph = crate::rooted::add(species, &params, &open, graph);
+            self.mesh_grown(species, &params, &Budget::NONE, graph, &mut plant)?;
             plants.push(plant);
         }
         Ok(plants)
+    }
+}
+
+/// Checks that `targets` has one positive, finite height or `None` per entry.
+fn check_targets(entries: &[GroupEntry], targets: &[Option<f32>]) -> Result<(), GenError> {
+    if targets.len() != entries.len() {
+        return Err(GenError::InvalidParam {
+            field: "target_height",
+            reason: format!("{} targets for {} plants", targets.len(), entries.len()),
+        });
+    }
+    match targets
+        .iter()
+        .flatten()
+        .find(|h| !(h.is_finite() && **h > 0.0))
+    {
+        Some(bad) => Err(GenError::InvalidParam {
+            field: "target_height",
+            reason: format!("{bad} is not positive and finite"),
+        }),
+        None => Ok(()),
     }
 }
 

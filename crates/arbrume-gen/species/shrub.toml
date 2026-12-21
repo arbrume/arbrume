@@ -35,6 +35,14 @@ gnarl = { by_order = [14.0, 18.0, 14.0] }
 gravitropic_setpoint = { by_order = [20.0, 55.0, 70.0] }
 tropism_weight = { by_order = [0.05, 0.04, 0.03] }
 
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 20
+axis_bias = 0.55
+shadow_strength = 0.05
+
 [geometry]
 radius_model = "tapered"
 radius_ratio = 0.012

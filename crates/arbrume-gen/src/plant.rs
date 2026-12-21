@@ -33,7 +33,8 @@ pub struct Stats {
     pub nodes: usize,
     /// Chains (axes) of the graph.
     pub chains: usize,
-    /// Leaf sites of the graph. The mesh may hold fewer leaves (`leaf_fraction`).
+    /// Leaf sites of the graph, those of size 0 (fitted out of the surroundings)
+    /// included. The mesh may hold fewer leaves (`leaf_fraction`, size 0).
     pub leaf_sites: usize,
     /// Vertices of the mesh, all parts.
     pub vertices: usize,

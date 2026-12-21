@@ -538,3 +538,26 @@ fn a_trunk_rises_into_a_floating_voxel_envelope_as_into_an_analytic_one() {
     );
     assert!(analytic_top > centre.y + 0.5 * radius && voxel_top > centre.y + 0.5 * radius);
 }
+
+#[test]
+fn with_markers_a_leader_climbs_into_a_floating_envelope_on_a_clear_trunk() {
+    for sensing in [Sensing::Markers, Sensing::Both] {
+        let species = competing(sensing, Allocation::BorchertHonda);
+        let envelope = Shape::Box {
+            min: Vec3::new(-2.0, 3.0, -2.0),
+            max: Vec3::new(2.0, 6.0, 2.0),
+        };
+        let surroundings = Surroundings {
+            envelope: Some(envelope.clone()),
+            ..Surroundings::none()
+        };
+        let graph = grow_in(&species, &params(3, 20), &surroundings);
+        let (inside, _) = inside_and_height(&graph, &envelope);
+        assert!(inside > 50, "{sensing:?}: {inside} nodes in the envelope");
+        let low_laterals = (0..graph.node_count()).filter(|&index| {
+            let node = arbrume_core::graph::NodeId(index as u32);
+            !graph.is_shed(node) && graph.orders()[index] > 0 && graph.positions()[index].y < 2.0
+        });
+        assert_eq!(low_laterals.count(), 0, "{sensing:?}");
+    }
+}

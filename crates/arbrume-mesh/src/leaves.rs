@@ -1,7 +1,8 @@
 //! Leaf instancing: which organ sites get a leaf, in what order, and the leaf part of
 //! the mesh.
 //!
-//! **Selection.** A site gets a leaf when its kind is `Leaf` and its node is not shed.
+//! **Selection.** A site gets a leaf when its kind is `Leaf`, its size factor is positive
+//! (a leaf fitted out of its surroundings has 0) and its node is not shed.
 //! With an age cut at cycle `c`, the site and its node must be born by `c`, and the leaf
 //! must not be older than the retention of the species (`c - birth < retention_cycles`).
 //!
@@ -76,7 +77,7 @@ fn order_key(seed: u64, organ: usize) -> usize {
 
 /// `true` when `site` bears a leaf under `options`.
 fn bears_leaf(graph: &PlantGraph, site: &OrganSite, options: &MeshOptions, retention: u16) -> bool {
-    let live = site.kind == OrganKind::Leaf && !graph.is_shed(site.node);
+    let live = site.kind == OrganKind::Leaf && site.scale > 0.0 && !graph.is_shed(site.node);
     let Some(cycle) = options.max_cycle else {
         return live;
     };

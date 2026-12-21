@@ -28,6 +28,7 @@ def generate(
     *,
     scale: float = 1.0,
     quality: float = 1.0,
+    leaves: bool = True,
     textures: bool = False,
     junctions: Literal["tier-a", "tier-b"] = "tier-a",
     surroundings: _Surroundings | None = None,
@@ -48,6 +49,7 @@ def generate_many(
     threads: int | None = None,
     scale: float = 1.0,
     quality: float = 1.0,
+    leaves: bool = True,
     textures: bool = False,
     junctions: Literal["tier-a", "tier-b"] = "tier-a",
     surroundings: _Surroundings | None = None,
@@ -67,6 +69,7 @@ def generate_stand(
     threads: int | None = None,
     scale: float = 1.0,
     quality: float = 1.0,
+    leaves: bool = True,
     textures: bool = False,
     junctions: Literal["tier-a", "tier-b"] = "tier-a",
     surroundings: _Surroundings | None = None,
@@ -74,7 +77,8 @@ def generate_stand(
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[Tree]:
-    """Generate trees grown together (each dict has a ``position``), in input order."""
+    """Generate trees grown together (each dict has a ``position``, optionally a
+    ``target_height``), in input order."""
 
 def forest_build(
     config: dict[str, Any] | str,
@@ -86,6 +90,24 @@ def forest_build(
 ) -> dict[str, Any]:
     """Place (and grow) a forest; raw records and lists, see ``arbrume.forest``."""
 
+def size_curve(
+    species: _Species,
+    ages: Sequence[int],
+    seed: int = 0,
+    *,
+    scale: float = 1.0,
+    quality: float = 1.0,
+    leaves: bool = True,
+    textures: bool = False,
+    surroundings: _Surroundings | None = None,
+    overrides: dict[str, Any] | None = None,
+    **dotted_overrides: Any,
+) -> list[dict[str, Any]]:
+    """Height, width, spread and crown base at each age, grown without meshing."""
+
+def preset_info(name: str) -> dict[str, Any]:
+    """Ages, scales and the sizes of a preset at both ends of its range."""
+
 def growth_frames(
     species: _Species,
     seed: int = 0,
@@ -94,6 +116,7 @@ def growth_frames(
     *,
     scale: float = 1.0,
     quality: float = 1.0,
+    leaves: bool = True,
     textures: bool = False,
     junctions: Literal["tier-a", "tier-b"] = "tier-a",
     surroundings: _Surroundings | None = None,
@@ -314,12 +337,15 @@ class Tree:
     def scale(self) -> float: ...
     @property
     def species_name(self) -> str: ...
-    def to_glb(self, name: str = "tree", extras: dict[str, Any] | None = None) -> bytes: ...
+    def to_glb(
+        self, name: str = "tree", extras: dict[str, Any] | None = None, leaves: bool = True
+    ) -> bytes: ...
     def save_glb(
         self,
         path: str | os.PathLike[str],
         name: str | None = None,
         extras: dict[str, Any] | None = None,
+        leaves: bool = True,
     ) -> None: ...
 
 _Terrain = float | dict[str, Any] | str | os.PathLike[str]

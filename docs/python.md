@@ -88,6 +88,51 @@ unknown or invalid override, invalid scale, quality, seed or age),
 `FileNotFoundError` for a missing species file and `TypeError` for an argument of the
 wrong type.
 
+With `leaves=False` the plant is meshed without its leaves, wood alone, which is faster
+and lighter; `tree.to_glb(leaves=False)` and `tree.save_glb(path, leaves=False)` leave
+the leaf parts out of a tree meshed with them.
+
+`tree.stats` holds the counts of the graph and of the mesh, the `bounds` and `height` of
+the whole mesh, and:
+
+- `parts`: one dict per mesh part, its `kind` (`"bark"`, `"leaf"`), `material` name and
+  `bounds` (`None` for an empty part);
+- `crown_base`: the height of the lowest leaf vertex above the base, a clearance under
+  the foliage rather than a forestry crown base (one low shoot sets it, and it is
+  negative for leaves that hang below the base), `None` without leaves;
+- `empty_reason`, only when the mesh is empty (`bounds` is `None`): nothing grew at
+  this age, every branch was shed (shaded out, blocked, past its lifespan), or every
+  the mesh is empty for another reason.
+
+These three keys are computed on first access and are not in `tree.metadata["stats"]`.
+A glb written with `leaves=False` carries `"leaves": false` in its metadata.
+
+### Sizes without meshing
+
+```python
+arbrume.size_curve("oak_like", [5, 10, 20, 40], seed=1)
+# [{'age': 5, 'height': 1.6, 'width': [1.1, 0.9], 'spread': 1.1, 'crown_base': 0.6}, ...]
+arbrume.preset_info("clump_grass_like")
+# {'name': ..., 'ages': (1, 3), 'scales': (0.7, 1.3), 'smallest': {...}, 'largest': {...}}
+```
+
+`size_curve` grows the plant at each age, in parallel, without meshing it, and measures
+it as its mesh would be: `height` above the base, `width` along X and Z, `spread` (the
+larger width) and `crown_base` (lowest leaf point), in meters. The leaves are placed exactly as the mesh
+places them (at the `quality` given, since a lower quality keeps fewer, larger leaves)
+and the wood counts with its radius, so the numbers match `tree.stats` within a
+fraction of a branch radius. A root system is left out. It takes the keyword options
+of `generate`; all but `junctions` change the sizes (`textures=True` measures leaf
+cards, `leaves=False` the wood alone). Growing dominates, so each age costs roughly
+half to most of a `generate`; the ages run in parallel. `preset_info` gives the range of ages and scales of a preset (its
+`[variation]` table) and the sizes of the plant of seed 0 at both ends: youngest at the
+smallest scale and oldest at the largest.
+
+For herbs and grasses the width comes mostly from the leaves: a plant `W` m wide is
+reached by scaling `foliage.length`, which `size_curve` measures directly, e.g.
+`arbrume.size_curve("clump_grass_like", [3], **{"foliage.length": 0.4})`. The comment
+at the top of each preset gives its typical size.
+
 ### Batches
 
 ```python
@@ -128,6 +173,19 @@ Each plant is a dict with the keys of a job of `generate_many` (`species` requir
 overrides) plus `position`, three numbers in meters, Y up. Keyword options are defaults
 for every plant; `surroundings` are those of the whole stand, in its frame, and
 `textures` on any plant textures them all. `threads` works as for `generate_many`.
+A whole lot, trees of 18 m with grasses and herbs of 0.4 m over 30 x 40 m, grows as one
+stand: plants of very different sizes cast their shade on grids of their own voxels.
+
+**Shaded plants and their height.** A self-organizing plant among taller neighbours may
+stay well below the height its age gives alone. A plant dict may carry `target_height`,
+in meters above its base: once the stand has grown, a self-organizing plant whose
+highest branch is still below its target keeps growing, one cycle at a time in the
+shade of the stand, until it reaches the target or has grown as many extra cycles as
+its age. `tree.age` is then the number of cycles it grew (to regenerate the stand, pass
+the original age and target again, not `tree.age`); a tree still below its target
+after that is suppressed by its neighbours. The height is checked before the branches
+bend under their weight, so a tree may come back slightly below a target it reached.
+Parametric plants and climbers ignore `target_height`; `None` means no target.
 
 The trees come back in the order of the plants, each in its own frame with its base at
 the origin: place tree `i` at `plants[i]["position"]`. They do not depend on the order
@@ -451,6 +509,9 @@ stand (`generate_stand`, which does not take them) leave the plant unguided.
 | `Organs` | `nodes`, `kinds` | `(s,)` | int32, uint8 |
 | | `directions`, `normals` | `(s, 3)` | float32 |
 | | `scales`, `births` | `(s,)` | float32, uint16 |
+
+An organ `scale` of 0 marks a leaf left out because it did not fit the surroundings
+([Leaves](growth.md#surroundings)); it is not meshed.
 
 `normals`, `uvs` and `colors` have either one row per vertex or none. The arrays are
 read-only views of the Rust buffers: each property returns a new `ndarray` over the
