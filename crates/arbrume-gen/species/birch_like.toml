@@ -24,8 +24,8 @@ axis_length = { by_order = [
 ] }
 shoot_length = { by_order = [[[0.0, 0.75], [1.0, 0.25]], [[0.0, 0.45], [1.0, 0.2]], 0.35, 0.3] }
 length_variation = 0.2
-internode_length = { by_order = [0.32, 0.3, 0.22, 0.18] }
-branch_probability = { by_order = [0.65, [[0.0, 0.0], [0.15, 0.6], [1.0, 0.7]], 0.55] }
+internode_length = { by_order = [0.32, 0.3, 0.154, 0.126] }
+branch_probability = { by_order = [0.65, [[0.0, 0.0], [0.15, 0.6], [1.0, 0.7]], 0.88] }
 bare_base = { by_order = [0.22, 0.0, 0.0] }
 branching_angle = { by_order = [50.0, [[0.0, 60.0], [0.6, 42.0], [1.0, 28.0]], 60.0, 60.0] }
 branching_angle_variation = 8.0
@@ -51,14 +51,14 @@ taper = [[0.0, 1.0], [0.7, 0.5], [1.0, 0.08]]
 flare = 0.4
 
 [foliage]
-length = 0.08
+length = 0.06
 width_ratio = 0.75
 shape = "ovate"
 segments = 2
 inclination_deg = 60.0
 retention_cycles = 5
 density = 0.75
-per_node = 2
+per_node = 3
 color = [0.11, 0.29, 0.055]
 hue_variation = 0.15
 brightness_variation = 0.3

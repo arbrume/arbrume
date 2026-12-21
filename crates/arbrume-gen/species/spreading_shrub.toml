@@ -30,7 +30,7 @@ axis_length = { by_order = [
 ] }
 shoot_length = { by_order = [[[0.0, 0.4], [1.0, 0.15]], 0.25, 0.15] }
 length_variation = 0.25
-internode_length = { by_order = [0.12, 0.1, 0.08] }
+internode_length = { by_order = [0.12, 0.1, 0.056] }
 branch_probability = { by_order = [[[0.0, 0.0], [0.15, 0.6], [1.0, 0.75]], 0.4] }
 branching_angle = { by_order = [20.0, 55.0, 55.0] }
 branching_angle_variation = 20.0
@@ -56,7 +56,7 @@ taper = [[0.0, 1.0], [1.0, 0.15]]
 flare = 0.0
 
 [foliage]
-length = 0.04
+length = 0.03
 width_ratio = 0.6
 shape = "elliptic"
 segments = 2
@@ -64,7 +64,7 @@ fold_deg = 20.0
 inclination_deg = 55.0
 retention_cycles = 8
 density = 0.6
-per_node = 2
+per_node = 4
 color = [0.045, 0.14, 0.04]
 hue_variation = 0.1
 brightness_variation = 0.35

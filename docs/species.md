@@ -265,11 +265,12 @@ and a scale in its ranges and an individual, all from `(seed, index)`
 
 The foliage budget of a preset is set by three numbers: `foliage.per_node` and
 `foliage.density` (twigs per node) and `foliage.twig.leaves`. At the top of its age range a
-broadleaf tree of the library has 4 000 to 6 000 leaf sites (9 000 to 26 000 for the
-open-grown, forest-grown and spreading decurrent trees), each bearing a twig of 8 to 16
+parametric broadleaf tree of the library has 13 000 to 21 000 leaf sites (1 500 to 3 700 for
+the willow and the acacia, 3 400 to 26 000 for the self-organizing trees), each bearing a twig of 8 to 16
 leaves unless `clumping` thins it out; a conifer has 3 500 to 5 700 branchlets (11 000 for
 the excurrent conifer), each with 8 to 18 needles and up to four fins. At full quality
-that is 100 000 to 500 000 triangles; `MeshOptions::with_quality` and the
+that is 100 000 to 1 000 000 triangles (about half of it at the middle of the age range);
+`MeshOptions::with_quality` and the
 budget of the random sampler bring a plant to a chosen size by keeping a fraction of the
 twigs, enlarged to preserve the leaf area.
 
