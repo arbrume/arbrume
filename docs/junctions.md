@@ -141,8 +141,8 @@ textures.
 `arbrume bench --junctions` (plant 0 of base seed 1, quality 1, median of 15 meshings with
 a warm mesher, bark and leaves):
 
-The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
-variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+Rows of presets other than the palm, the willow, the acacia, the cypress, the sapling, the excurrent
+conifer and the herbs date from sparser presets: those plants now have two to four times the nodes and triangles.
 
 | species | age | bark triangles A | bark triangles B | mesh ms A | mesh ms B | B / A |
 |---|---|---|---|---|---|---|

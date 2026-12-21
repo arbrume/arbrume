@@ -255,8 +255,8 @@ Four plants per row, `--annotations skeleton,labels,points=4096,branches,json`, 
 sizes; load times are medians of 20 loads of one plant from a warm disk cache with
 NumPy 2 on one desktop, a record of one machine and not a target.
 
-The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
-variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+Rows of presets other than the palm, the willow, the acacia, the cypress, the sapling, the excurrent
+conifer and the herbs date from sparser presets: those plants now have two to four times the nodes and triangles.
 
 | Plant | Nodes | Vertices | `.glb` | `.ann.npz` | `.ann.json` | `.points.ply` | load `.npz` | load `.json` | load `.ply` |
 |---|---|---|---|---|---|---|---|---|---|
@@ -312,8 +312,8 @@ parameters without jitter. Each cell is the mean ± standard deviation over the 
 of the per-plant mean of a local feature, or of a global feature. A preset with no
 branching node (the herbs) has no sibling or parent pair and shows 0.
 
-The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
-variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+Rows of presets other than the palm, the willow, the acacia, the cypress, the sapling, the excurrent
+conifer and the herbs date from sparser presets: those plants now have two to four times the nodes and triangles.
 
 | preset | age | plants | sibling angle deg | segment volume m3 | chain length m | length ratio | slope deg | tapering | straightness | tip asymmetry | tips | estimated age |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -357,8 +357,8 @@ to touch is worth a look.
 record of one machine, not a target): plants per second, generated and exported to memory
 with their annotations.
 
-The rows of `broadleaf`, `maple_like`, `oak_like`, `birch_like`, `poplar_like`, the three shrubs and the rooted
-variants date from sparser presets: those plants now have two to three times the nodes and triangles.
+Rows of presets other than the palm, the willow, the acacia, the cypress, the sapling, the excurrent
+conifer and the herbs date from sparser presets: those plants now have two to four times the nodes and triangles.
 
 | species | age | | none, 1 thread | none, 16 threads | `skeleton,labels,branches`, 1 thread | 16 threads | `skeleton,labels,points=4096,branches,metrics`, 1 thread | 16 threads |
 |---|---|---|---|---|---|---|---|---|

@@ -3,6 +3,7 @@
 //! The bounds on distances and counts below were measured on these plants and leave a
 //! margin; they are regression bounds of this implementation, not properties of trees.
 
+use arbrume_core::curve::OrderCurve;
 use arbrume_core::graph::PlantGraph;
 use arbrume_core::species::Species;
 use arbrume_gen::{
@@ -12,6 +13,13 @@ use arbrume_grow::{EngineOptions, GrowParams, grow_guided, grow_guided_with, gro
 use glam::Vec3;
 
 const SPECIES: &str = "open_grown_broadleaf";
+
+/// The preset with the internodes the strokes below were laid out for.
+fn species() -> Species {
+    let mut species = preset(SPECIES).unwrap();
+    species.growth.internode_length = OrderCurve::constants(&[0.3, 0.3, 0.28, 0.25]).unwrap();
+    species
+}
 
 fn params(age: u16) -> GrowParams {
     GrowParams {
@@ -65,7 +73,7 @@ fn s_curve(start: Vec3, run: f32, rise: f32, swing: f32) -> Vec<Vec3> {
 
 #[test]
 fn without_strokes_the_plant_is_unchanged() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let plain = GenParams::new(3, 14);
     let empty = plain.clone().with_guides(Guides::none());
     let (a, b) = (
@@ -84,7 +92,7 @@ fn without_strokes_the_plant_is_unchanged() {
 
 #[test]
 fn a_crown_stroke_fills_the_painted_side() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let (plain, _) = grow(&species, 20, &Guides::none());
     let points = vec![Vec3::new(5.0, 8.0, 0.0), Vec3::new(8.0, 8.5, 0.0)];
     let painted = guides(vec![Stroke {
@@ -109,7 +117,7 @@ fn a_crown_stroke_fills_the_painted_side() {
 
 #[test]
 fn a_limb_follows_its_stroke() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let points = s_curve(Vec3::new(0.0, 3.0, 0.0), 5.0, 2.5, 1.0);
     let painted = guides(vec![Stroke::new(StrokeKind::Limb, points, 0.4)]);
     let (_, report) = grow(&species, 20, &painted);
@@ -125,7 +133,7 @@ fn a_limb_follows_its_stroke() {
 
 #[test]
 fn a_stroke_from_the_ground_steers_the_trunk() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let points: Vec<Vec3> = (0..=24)
         .map(|step| {
             let t = step as f32 / 24.0;
@@ -148,7 +156,7 @@ fn a_stroke_from_the_ground_steers_the_trunk() {
 
 #[test]
 fn an_erase_stroke_leaves_its_volume_empty() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let points = vec![Vec3::new(3.0, 5.0, 0.0), Vec3::new(3.0, 10.0, 0.0)];
     let (plain, _) = grow(&species, 20, &Guides::none());
     let erased = guides(vec![Stroke::new(StrokeKind::Erase, points.clone(), 1.5)]);
@@ -161,7 +169,7 @@ fn an_erase_stroke_leaves_its_volume_empty() {
 
 #[test]
 fn a_freeze_keeps_the_grown_part_and_adds_growth() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let first = guides(vec![Stroke::new(
         StrokeKind::Crown,
         vec![Vec3::new(-4.0, 7.0, 0.0)],
@@ -213,7 +221,7 @@ fn a_freeze_keeps_the_grown_part_and_adds_growth() {
 
 #[test]
 fn guided_growth_does_not_depend_on_threads() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let painted = guides(vec![
         Stroke::new(StrokeKind::Crown, vec![Vec3::new(4.0, 8.0, 0.0)], 2.0),
         Stroke::new(
@@ -236,7 +244,7 @@ fn guided_growth_does_not_depend_on_threads() {
 
 #[test]
 fn the_last_growth_frame_is_the_guided_plant() {
-    let species = preset(SPECIES).unwrap();
+    let species = species();
     let painted = guides(vec![Stroke::new(
         StrokeKind::Limb,
         s_curve(Vec3::new(0.0, 3.0, 0.0), 4.0, 2.0, 1.0),

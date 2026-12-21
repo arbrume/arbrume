@@ -3,7 +3,7 @@
 # surface. Without surroundings the envelope is an ellipsoid drawn from axis_length; give
 # another one (a cone, a cylinder, a voxel mask) to shape the crown.
 #
-# Typical size at age 25 in its default envelope: about 9.5 m tall, crown 8 m wide. Every
+# Typical size at age 25 in its default envelope: about 9.5 m tall, crown 7.5 m wide. Every
 # value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -24,7 +24,7 @@ environment_weight = 0.35
 axis_length = { by_order = [9.0, 3.5, 3.0, 2.0, 1.0, 0.6] }
 shoot_length = { by_order = [0.6, 0.5, 0.45, 0.4] }
 length_variation = 0.1
-internode_length = { by_order = [0.25, 0.25, 0.22, 0.2] }
+internode_length = { by_order = [0.25, 0.175, 0.154, 0.14] }
 branch_probability = { by_order = [[[0.0, 0.0], [0.15, 0.0], [0.2, 0.7]], 0.65] }
 branching_angle = { by_order = [45.0, 60.0, 55.0, 50.0] }
 branching_angle_variation = 10.0
@@ -51,14 +51,14 @@ tip_radius = 0.005
 flare = 0.5
 
 [foliage]
-length = 0.1
+length = 0.075
 width_ratio = 0.75
 shape = "ovate"
 segments = 2
 inclination_deg = 55.0
 retention_cycles = 6
 density = 0.85
-per_node = 2
+per_node = 4
 color = [0.08, 0.22, 0.05]
 hue_variation = 0.1
 brightness_variation = 0.35
