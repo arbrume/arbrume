@@ -269,8 +269,10 @@ below keeps its order.
 skeleton: every twig keeps its stem, loses its leaves and fins, and bears a side shoot
 where each lateral leaf was, `twig.spur_length` of the twig long and leaving the stem as
 the leaf did. These stand for the finest orders of branching, which the skeleton does not
-hold. They are neither clumped nor shaded, take the plain colour of young bark instead of
-the leaf texture, and stay in the leaf part of the mesh, so `leaf_fraction` thins them. A
+hold. They are neither clumped nor shaded and do not flutter in the wind. They stay in
+the leaf part of the mesh, whose material is then single-sided, not alpha-masked and of
+the colour of young bark, without a texture. `leaf_fraction` thins them and enlarges the
+kept ones as it does leaves; `twig_leaf_fraction` does nothing to them. A
 species without twig stems (`twig.leaves = 0` or `twig.stem_radius = 0`) shows no foliage
 part at all.
 

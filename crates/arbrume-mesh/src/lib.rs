@@ -275,8 +275,9 @@ impl Mesher {
         }
         let foliage = &species.foliage;
         if !self.leaves.organs.is_empty() {
-            leaf.material = opaque("leaf", template.base_color, foliage.roughness, true);
-            leaf.material.alpha_cutoff = foliage.uses_cards().then_some(0.5);
+            let blades = !foliage.bare;
+            leaf.material = opaque("leaf", template.base_color, foliage.roughness, blades);
+            leaf.material.alpha_cutoff = (blades && foliage.uses_cards()).then_some(0.5);
             let source = leaves::LeafSource {
                 graph,
                 foliage,

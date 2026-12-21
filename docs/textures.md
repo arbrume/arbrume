@@ -114,7 +114,8 @@ largest level per channel that leaves at most 0.2 % of its texels clipped, and r
 that mean. `SpeciesTextures::apply` sets the base colour factor of each material to its
 colour (the one the mesher gave it) divided by that mean, at most 1. The vertex colours
 of the mesh (young bark, the shade and hue of each leaf, twig stems) keep their meaning,
-and a textured plant has the mean colour of an untextured one.
+and a textured plant has the mean colour of an untextured one. The twigs of a bare plant
+(`foliage.bare`) get no leaf texture, and none is made for it.
 
 Individuals of a species drawn by `Species::varied` (`--random`, `RandomSampler`) differ
 in colour, leaf width and twig length. They share the textures of their species

@@ -40,8 +40,9 @@
 //!
 //! **Bare twigs.** With `foliage.bare` a variant is its stem and, where each lateral leaf
 //! was, a side shoot `twig.spur_length` of the twig long that leaves the stem as the leaf
-//! did: a three-sided pyramid as thick at its base as the stem is there. They stand for
-//! the finest orders of branching, which the skeleton does not hold.
+//! did: a three-sided pyramid that starts on the stem mesh, as thick as the mesh is there.
+//! They stand for the finest orders of branching, which the skeleton does not hold. The
+//! material takes the colour of young bark, and a bare twig does not flutter.
 //!
 //! Every variant has the same number of vertices and indices, so instances keep a fixed
 //! size in the buffers. The variants depend on the species, the tolerance and the mesh
@@ -197,32 +198,61 @@ impl TwigBuilder<'_> {
     /// Adds the side shoots of a bare twig, one per lateral leaf; all vertices are stem.
     fn spurs(&mut self, rng: &mut Rng) {
         let twig = self.foliage.twig;
-        let radius = twig.stem_radius / self.foliage.length;
-        let laterals = twig.leaves - u32::from(twig.terminal_leaf).min(twig.leaves);
+        if twig.spur_length <= 0.0 {
+            return;
+        }
+        let terminal = u32::from(twig.terminal_leaf).min(twig.leaves);
+        let laterals = twig.leaves - terminal;
         let per_node = u32::from(twig.leaves_per_node);
         let nodes = laterals.div_ceil(per_node).max(1);
         let phase = if twig.radial { rng.angle() } else { 0.0 };
+        let span = if terminal > 0 { 0.92 } else { 1.0 };
         for index in 0..laterals {
             let (node, slot) = (index / per_node, index % per_node);
-            let t = (node as f32 + 0.5) / nodes as f32;
+            let t = span * (node as f32 + 0.5) / nodes as f32;
             let azimuth = phase
                 + node as f32 * twig.divergence_deg.to_radians()
                 + TAU * slot as f32 / per_node as f32;
             let frame = self.leaf_frame(t, Some(azimuth), rng);
             let across = frame.up.cross(frame.forward);
+            let (origin, radius) = self.stem_mesh_at(t);
             let base = self.out.positions.len() as u32;
             for corner in 0..3 {
                 let (sin, cos) = (TAU * corner as f32 / 3.0).sin_cos();
                 let radial = across * cos + frame.up * sin;
-                self.vertex(frame.origin + radial * (radius * (1.0 - 0.6 * t)), radial);
+                self.vertex(origin + radial * radius, radial);
             }
             let reach = self.length * twig.spur_length * frame.scale / self.leaf_scale;
-            let apex = self.vertex(frame.origin + frame.forward * reach, frame.forward);
+            let apex = self.vertex(origin + frame.forward * reach, frame.forward);
             for corner in 0..3 {
                 let indices = &mut self.out.indices;
                 indices.extend([base + corner, base + (corner + 1) % 3, apex]);
             }
         }
+    }
+
+    /// Number of rings of the stem mesh.
+    fn rings(&self) -> u32 {
+        if self.bend.abs() > STEM_BEND { 2 } else { 1 }
+    }
+
+    /// Centre and radius of the stem mesh at `t`: the mesh is straight between its rings
+    /// and its apex, so it leaves the arc of [`Self::stem_frame`].
+    fn stem_mesh_at(&self, t: f32) -> (Vec3, f32) {
+        let radius = self.foliage.twig.stem_radius / self.foliage.length;
+        let rings = self.rings() as f32;
+        let ring = (t * rings).floor().min(rings - 1.0);
+        let (low, high) = (ring / rings, (ring + 1.0) / rings);
+        let along = (t - low) * rings;
+        let width = |at: f32| {
+            if at >= 1.0 {
+                0.0
+            } else {
+                radius * (1.0 - 0.6 * at)
+            }
+        };
+        let centre = self.stem_frame(low).0.lerp(self.stem_frame(high).0, along);
+        (centre, width(low) + (width(high) - width(low)) * along)
     }
 
     /// Adds the stem: rings of three vertices and an apex at the tip.
@@ -231,7 +261,7 @@ impl TwigBuilder<'_> {
         if radius <= 0.0 {
             return;
         }
-        let rings: u32 = if self.bend.abs() > STEM_BEND { 2 } else { 1 };
+        let rings = self.rings();
         let base = self.out.positions.len() as u32;
         for ring in 0..rings {
             let t = ring as f32 / rings as f32;
@@ -361,7 +391,11 @@ impl TemplateSet {
             (twig.leaves as f32 / leaves as f32).sqrt()
         };
         let stem = bark.color_at(0.0);
-        let base_color = foliage.material_color(bark);
+        let base_color = if foliage.bare {
+            stem
+        } else {
+            foliage.material_color(bark)
+        };
         let ratio =
             |color: [f32; 3]| std::array::from_fn(|channel| color[channel] / base_color[channel]);
         let mut stem_vertices = 0;
@@ -392,7 +426,12 @@ impl TemplateSet {
                 builder.out
             })
             .collect();
-        let flutter = variants.iter().map(flutter_of).collect();
+        let still = |v: &LeafTemplate| vec![0.0; v.positions.len()];
+        let flutter = if foliage.bare {
+            variants.iter().map(still).collect()
+        } else {
+            variants.iter().map(flutter_of).collect()
+        };
         Self {
             variants,
             base_color,
@@ -428,6 +467,7 @@ pub(crate) fn flutter_of(template: &LeafTemplate) -> Vec<f32> {
 mod tests {
     use super::TemplateSet;
     use arbrume_core::species::Species;
+    use glam::Vec3;
 
     fn set(foliage: &str) -> TemplateSet {
         let species = Species::from_toml_str(&format!("[foliage]\n{foliage}")).unwrap();
@@ -524,7 +564,22 @@ texture_variants = 3
         let long = set("bare = true\ntwig = { leaves = 5, bend_deg = 0.0, spur_length = 1.2 }");
         assert!(reach(&long) > 1.5 * reach(&bare));
         let none = set("bare = true\ntwig = { leaves = 5, bend_deg = 0.0, spur_length = 0.0 }");
-        assert!(reach(&none) < 0.1);
+        assert_eq!(none.instance_counts(), (4, 9));
+        assert!(bare.flutter[0].iter().all(|&f| f == 0.0));
+        let variant = &bare.variants[0];
+        let tip = variant.positions[3].x;
+        for spur in 0..4 {
+            let corners = &variant.positions[4 + 4 * spur..][..3];
+            let centre = corners.iter().sum::<Vec3>() / 3.0;
+            let expected = 0.92 * (spur as f32 + 0.5) / 4.0 * tip;
+            assert!((centre - Vec3::X * expected).length() < 1e-4, "{centre}");
+            let apex = variant.positions[4 + 4 * spur + 3];
+            let axis = (centre + apex) / 2.0;
+            for triangle in variant.indices[9 + 9 * spur..][..9].chunks(3) {
+                let [a, b, c] = [0, 1, 2].map(|k| variant.positions[triangle[k] as usize]);
+                assert!((b - a).cross(c - a).dot((a + b + c) / 3.0 - axis) > 0.0);
+            }
+        }
     }
 
     #[test]

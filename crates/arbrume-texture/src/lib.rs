@@ -252,7 +252,8 @@ pub fn textures_with_images(
     let mut timings = SynthesisTimings::default();
     let bark = bark_textures(species, options, images, seed, &mut timings);
     let mut atlas = None;
-    let leaf = species.foliage.enabled.then(|| {
+    let foliage = &species.foliage;
+    let leaf = (foliage.enabled && !foliage.bare).then(|| {
         let start = Instant::now();
         let size = resolution(species.foliage.texture_resolution, options);
         let image = images.leaf.as_ref().map(|albedo| asset::LeafImage {

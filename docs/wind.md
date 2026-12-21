@@ -23,7 +23,7 @@ continues its parent in a sympodial plant, is a branch of its own one level down
 |---|---|
 | `x0`, `x1`, `x2`, `x3` | normalized position, 0 at the base and 1 at the tip by arc length along the axis polyline, along the branch of each level that carries the vertex: below its own level, where its lineage leaves that branch; at its own level, where the vertex is; above, 0 |
 | `branch` | index of its own branch in the table, as a float (exact below 2^24) |
-| `flutter` | 0 on bark; on a leaf or twig, its distance from the attachment point over the largest such distance of its template, from 0 to 1 |
+| `flutter` | 0 on bark and on the twigs of a bare plant; on a leaf or twig, its distance from the attachment point over the largest such distance of its template, from 0 to 1 |
 
 A leaf or twig takes the values of the point of the axis it is attached to, so it follows
 its branch; a child where it leaves its parent carries the values of the parent there.
