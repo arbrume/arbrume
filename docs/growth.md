@@ -563,8 +563,8 @@ canopy far above the plant, out of reach of the shadow pyramid: the exposure of 
 is multiplied by one factor `L` before `light_exponent` applies. `L` is not `I`, because
 the model has a compensation point: a bud makes `floor(alpha * Q)` metamers, so a
 seedling, whose bud sees `Q = C`, grows nothing once `alpha * (C L)^e < 1`
-(`forest_grown_broadleaf` makes 7 060 metamers in 30 cycles in the open, 273 at
-`L = 0.6`, a bare stem of 30 at 0.5 and none at 0.45). `L` is set so that the resource
+(`forest_grown_broadleaf` in 30 cycles makes a full crown in the open, a bare stem of 30
+metamers at `L = 0.5` and none at 0.45). `L` is set so that the resource
 of a seedling above that one metamer is the share `I` of what it is in the open,
 `alpha * (C L)^e - 1 = I * (alpha * C^e - 1)`, with the coefficients of the individual.
 The rule is derived for a single-stem seedling with the Borchert-Honda split, which at
@@ -730,6 +730,9 @@ compare options, they are not targets.
   a batch that already uses every thread it changes nothing. The default is parallel.
 
 Growth time of one plant, default options (median of 7, milliseconds):
+
+These rows date from sparser presets: all but the excurrent conifer now have 1.5 to 3 times the nodes and two
+to four times the triangles, and the self-organizing broadleaf plants are narrower ([Species](species.md)).
 
 | preset | age | nodes | default | sparse grid | parallel buds | sequential markers |
 |---|---|---|---|---|---|---|

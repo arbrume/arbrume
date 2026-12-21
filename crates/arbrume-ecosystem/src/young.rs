@@ -29,7 +29,7 @@
 //! The canopy is not grown with the young plant, as the mature trees are with their
 //! neighbours (`grow_coupled`): in the shadow model of Palubicki et al. (2009) a metamer
 //! shades `shadow_depth` voxels of `shadow_cell` internodes below it, at scale 1 about
-//! 1.8 m for `forest_grown_broadleaf`, 1.0 m for `excurrent_conifer` and 0.7 m for
+//! 1.3 m for `forest_grown_broadleaf`, 1.0 m for `excurrent_conifer` and 0.5 m for
 //! `thicket_shrub`. Crowns several meters above a plant under 4 m would cast it no shade,
 //! and growing them for every variant would cost that of the stands of the mature trees.
 //! The light field is the simulation's own answer to how much light gets through.

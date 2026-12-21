@@ -45,7 +45,7 @@ tropism_weight = { by_order = [0.1, 0.05, 0.06] }
 [growth.self_organization]
 resource_coefficient = 4
 axis_bias = 0.48
-shadow_strength = 0.4
+shadow_strength = 0.25
 
 [geometry]
 radius_model = "tapered"

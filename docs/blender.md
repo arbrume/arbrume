@@ -270,6 +270,8 @@ plant, which belong to the other species.
 Time of one stroke drawn in twelve steps (`brush_steps.time_strokes`, Blender 5.3 in
 background on the machine of [Growth](growth.md#performance-and-engine-options)):
 
+Measured on sparser presets: these plants now have two to three times the triangles.
+
 | plant | triangles at quality 1 | each preview at quality 0.25 (median, max) | on release: total (growth and meshing, upload) |
 |---|---|---|---|
 | `envelope_tree`, age 16 | 90 239 | 14.7 ms, 16.9 ms | 36.0 ms (9.6 ms, 25.7 ms) |

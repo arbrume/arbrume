@@ -332,8 +332,8 @@ one level of detail:
    grown in the open. `--sapling-light-bands 0` grows every species in the open.
 
 The canopy is not grown with the plant as the stand of a mature tree is: the shadow of a
-metamer reaches only `shadow_depth` voxels below it, at scale 1 about 1.8 m for
-`forest_grown_broadleaf`, 1.0 m for `excurrent_conifer` and 0.7 m for `thicket_shrub`, so
+metamer reaches only `shadow_depth` voxels below it, at scale 1 about 1.3 m for
+`forest_grown_broadleaf`, 1.0 m for `excurrent_conifer` and 0.5 m for `thicket_shrub`, so
 crowns several meters above a young plant would cast it no shade. There are at most
 `species x height bands x light bands x variants` meshes.
 
@@ -352,6 +352,9 @@ mean of the two variants; height and crown width at scale 1):
 
 The same individual grown open and under the same light, with `arbrume gen
 --surroundings` and `canopy_light` (seed 1):
+
+These rows date from sparser presets: the plants now have about twice the metamers and three times the
+leaves, and crowns about 0.75 times as wide.
 
 | Preset, light | Age | Metamers | Leaves | Height | Crown width |
 |---|---|---|---|---|---|
