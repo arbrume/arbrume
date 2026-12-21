@@ -46,7 +46,7 @@ shadow_strength = 0.05
 [geometry]
 radius_model = "tapered"
 radius_ratio = 0.0085
-child_radius_exponent = 1.1
+child_radius_exponent = 0.88
 taper = [[0.0, 1.0], [0.7, 0.5], [1.0, 0.08]]
 flare = 0.4
 

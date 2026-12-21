@@ -46,8 +46,9 @@ bud_lifespan = 4
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 2.2
-tip_radius = 0.005
+pipe_exponent = 3.0
+tip_radius = 0.0122
+tip_thinning = 0.59
 flare = 0.5
 
 [foliage]

@@ -2,7 +2,7 @@
 # crown. The trunk is favoured and the limbs that fall into the shade of the crown are
 # shed, as in a closed stand.
 #
-# Typical size at age 40: about 28 m tall, crown 14 m wide, trunk 0.7 m across at the
+# Typical size at age 40: about 28 m tall, crown 14 m wide, trunk 0.85 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -43,8 +43,9 @@ bud_lifespan = 3
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 2.1
-tip_radius = 0.006
+pipe_exponent = 2.9
+tip_radius = 0.0197
+tip_thinning = 0.7
 flare = 0.6
 
 [foliage]

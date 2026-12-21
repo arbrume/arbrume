@@ -399,6 +399,27 @@ fn two_trees_side_by_side_lean_apart() {
 }
 
 #[test]
+fn tip_thinning_takes_the_same_length_off_every_radius() {
+    let mut species = fixture();
+    let (age, scale) = (13, 2.0);
+    let params = GrowParams {
+        scale,
+        ..params(6, age)
+    };
+    let full = grow(&species, &params);
+    species.geometry.tip_thinning = 0.6;
+    let thinned = grow(&species, &params);
+    let trim = 0.6 * species.geometry.tip_radius * scale;
+    assert_eq!(full.positions(), thinned.positions());
+    for (full, thinned) in full.radii().iter().zip(thinned.radii()) {
+        assert!(*thinned > 0.0 && (full - trim - thinned).abs() < 1e-6);
+    }
+    let mut radii = Vec::new();
+    radii_at_cycle(&thinned, &species, scale, age - 1, &mut radii);
+    assert_eq!(radii, thinned.radii());
+}
+
+#[test]
 fn a_grown_plant_can_be_shown_at_earlier_ages() {
     let species = fixture();
     let open = Surroundings::none();

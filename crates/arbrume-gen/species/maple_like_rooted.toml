@@ -6,7 +6,7 @@
 # Maple-like broadleaf tree: a short clear trunk, ascending scaffold branches and a wide
 # rounded crown of broad leaves.
 #
-# Typical size at age 40: about 13 m tall, crown 12 m wide, trunk 0.4 m across at the
+# Typical size at age 40: about 13 m tall, crown 12 m wide, trunk 0.6 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -53,8 +53,9 @@ shadow_strength = 0.05
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 1.85
-tip_radius = 0.006
+pipe_exponent = 2.65
+tip_radius = 0.019
+tip_thinning = 0.68
 flare = 0.6
 
 [foliage]

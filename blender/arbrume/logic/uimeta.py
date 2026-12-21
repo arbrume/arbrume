@@ -93,6 +93,7 @@ TABLE: dict[str, Meta] = {
     "geometry.radius_model": Meta("Radius model"),
     "geometry.pipe_exponent": Meta("Pipe exponent", "", 1.5, 3.5),
     "geometry.tip_radius": Meta("Tip radius", "", 0, 0.02),
+    "geometry.tip_thinning": Meta("Tip thinning", "", 0, 0.99),
     "geometry.radius_ratio": Meta("Radius ratio", "", 0, 0.05),
     "geometry.child_radius_exponent": Meta("Child radius exponent", "", 0, 2),
     "geometry.taper": Meta("Taper", "", 0, 1),
