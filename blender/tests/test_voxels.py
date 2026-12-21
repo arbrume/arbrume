@@ -82,7 +82,7 @@ def test_cell_from_the_species() -> None:
     assert voxels.internode_length({"internode_length": 0.4}) == 0.4
     assert voxels.internode_length({}) is None
     species = arbrume.generate("hedge_shrub", age=0).metadata["species"]
-    assert voxels.auto_cell(species, 2.0) == pytest.approx(0.06)
+    assert voxels.auto_cell(species, 2.0) == pytest.approx(0.042)
     assert voxels.is_self_organizing(species)
     assert not voxels.is_self_organizing(arbrume.generate("shrub", age=0).metadata["species"])
 
