@@ -27,14 +27,14 @@
 //! 754 requires, keeps subnormals, and gives the same `abs`, `min`, `max` and comparisons
 //! on numbers, so a lane gives the same bits on every target and whatever the lanes beside
 //! it hold. The targets differ in what `min` and `max` return for NaN: a NaN argument of
-//! [`exp`] is returned as NaN explicitly, like `f32::det_exp`, so that a NaN term (a zero
+//! [`exp`] is returned as NaN explicitly, like `DetMath::det_exp`, so that a NaN term (a zero
 //! range, a NaN input) is still passed over by the `f32::min` of the vigor. [`response_function`]
 //! is the same code on a single lane: whichever lane a term lands in, it gives the same
 //! value, and the result does not depend on the thread count.
 //!
 //! The polynomial is within 2 units in the last place of `e^x` (the test checks it
-//! against `f64`), where `f32::det_exp` of the C runtime is within 1, so a response differs
-//! from one through `f32::det_exp` by a few `1e-7`. That is the same kind of difference as the
+//! against `f64`), where `DetMath::det_exp` is within 1, so a response differs
+//! from one through `DetMath::det_exp` by a few `1e-7`. That is the same kind of difference as the
 //! one from the `exp` of the graphics card, and far inside the `1e-4` relative tolerance of
 //! the comparison with it (`tests/gpu.rs`, which passes). A seed or a death drawn against a
 //! vigor within that difference of the draw can go the other way: on the 2 km scene, 50
@@ -86,7 +86,7 @@ pub fn exp(x: f32x8) -> f32x8 {
     let biased = power + f32x8::splat(127.0 + 8_388_608.0);
     let scale: f32x8 = cast(cast::<f32x8, i32x8>(biased) << 23);
     let result = underflow.select(f32x8::ZERO, mantissa * scale);
-    // The clamp above turns NaN into -87 on some targets: keep NaN as `f32::det_exp` does.
+    // The clamp above turns NaN into -87 on some targets: keep NaN as `DetMath::det_exp` does.
     x.is_nan().select(x, result)
 }
 

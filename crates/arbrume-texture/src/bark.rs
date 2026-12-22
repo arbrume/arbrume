@@ -183,7 +183,7 @@ fn plated(frame: &Frame, uv: Vec2) -> Sample {
     let own = unit(cell.id >> 7) - 0.5;
     Sample {
         height: (edge * surface).clamp(0.0, 1.0),
-        mix: (1.0 - edge).powi(2),
+        mix: (1.0 - edge).det_powi(2),
         tint: 1.0 + pattern.contrast * (0.9 * own + 0.3 * frame.mottle(uv) + 0.3 * flakes),
         warm: (pattern.contrast * (0.5 + own + 0.4 * flakes)).clamp(0.0, 1.0),
         rough: 1.0 + pattern.roughness_variation * (0.7 * (1.0 - edge) - 0.15),
@@ -210,7 +210,7 @@ fn fibrous(frame: &Frame, uv: Vec2) -> Sample {
     let streak = fbm(shifted, [2 * n_u, long.max(1)], 2, frame.seed ^ 0x54);
     Sample {
         height,
-        mix: (1.0 - height).powi(2),
+        mix: (1.0 - height).det_powi(2),
         tint: 1.0 + pattern.contrast * (0.6 * streak + 0.3 * frame.mottle(uv)),
         warm: (pattern.contrast * (0.5 + streak)).clamp(0.0, 1.0),
         rough: 1.0 + pattern.roughness_variation * (0.5 * (1.0 - height) - 0.1),

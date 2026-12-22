@@ -243,7 +243,7 @@ impl<'a> Grid<'a> {
                     continue;
                 }
                 let mean = f32::midpoint(a.spacing, b.spacing);
-                areas[s * n + t] = std::f64::consts::PI * f64::from(mean).powi(2);
+                areas[s * n + t] = std::f64::consts::PI * f64::from(mean).det_powi(2);
                 pair_distance2[s * n + t] = mean * mean;
                 let largest = match settings.mode {
                     Mode::Poisson => mean,
@@ -446,7 +446,7 @@ impl<'a> Grid<'a> {
                 if !wins {
                     continue;
                 }
-                let d2 = (other.x - me.x).powi(2) + (other.z - me.z).powi(2);
+                let d2 = (other.x - me.x).det_powi(2) + (other.z - me.z).det_powi(2);
                 if d2 < self.limit2(me, other) {
                     return true;
                 }

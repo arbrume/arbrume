@@ -144,7 +144,7 @@ fn cmaes_minimises_the_sphere_and_rosenbrock() {
     assert!(minimise(sphere, vec![1.0; 8], 300) < 1e-12);
     let rosenbrock = |x: &[f64]| {
         x.windows(2)
-            .map(|w| 100.0 * (w[1] - w[0] * w[0]).powi(2) + (1.0 - w[0]).powi(2))
+            .map(|w| 100.0 * (w[1] - w[0] * w[0]).det_powi(2) + (1.0 - w[0]).det_powi(2))
             .sum::<f64>()
     };
     assert!(minimise(rosenbrock, vec![0.0; 6], 1500) < 1e-8);

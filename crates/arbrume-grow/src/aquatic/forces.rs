@@ -34,6 +34,7 @@
 use crate::math::UP;
 use crate::water::{GRAVITY, Water};
 use arbrume_core::graph::{NodeId, OrganKind, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Foliage, Species};
 use glam::{Quat, Vec3};
 use std::f32::consts::{FRAC_PI_4, PI};
@@ -175,7 +176,7 @@ fn turn(lever: Vec3, force: Vec3, (length, radius): (f32, f32), stiffness: f32) 
     if radius <= 0.0 {
         return Quat::IDENTITY;
     }
-    let rigidity = stiffness * FRAC_PI_4 * radius.powi(4);
+    let rigidity = stiffness * FRAC_PI_4 * radius.det_powi(4);
     let angle = moment.length() * length / rigidity;
     let aligned = lever.angle_between(force);
     Quat::from_axis_angle(axis, angle.min(aligned))

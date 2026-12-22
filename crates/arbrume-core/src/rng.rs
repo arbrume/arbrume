@@ -37,9 +37,7 @@
 //!
 //! # Reproducibility
 //!
-//! Integer draws are identical on every platform. Floating-point helpers that call
-//! `sin`, `cos`, `ln` or `sqrt` use the platform math library, whose last bit can differ
-//! between targets.
+//! Integer and floating-point draws are identical on every platform (see [`crate::math`]).
 
 use crate::math::DetMath;
 use glam::Vec3;
@@ -299,7 +297,7 @@ mod tests {
         let expected = f64::from(total) / counts.len() as f64;
         counts
             .iter()
-            .map(|&c| (f64::from(c) - expected).powi(2) / expected)
+            .map(|&c| (f64::from(c) - expected).det_powi(2) / expected)
             .sum()
     }
 

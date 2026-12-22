@@ -258,7 +258,7 @@ enum Store {
 /// Shadow `a * b^-q` of one metamer at each depth `q` in `0..=q_max`.
 fn pyramid_weights(params: &ShadowParams) -> Vec<f32> {
     (0..=i32::from(params.depth))
-        .map(|depth| params.strength * params.decay.powi(-depth))
+        .map(|depth| params.strength * params.decay.det_powi(-depth))
         .collect()
 }
 
@@ -428,7 +428,11 @@ mod tests {
             for offset in offsets(-6..7, -6..3, -6..7) {
                 let q = -offset.y;
                 let inside = (0..=4).contains(&q) && offset.x.abs() <= q && offset.z.abs() <= q;
-                let expected = if inside { 0.2 * 0.5_f32.powi(q) } else { 0.0 };
+                let expected = if inside {
+                    0.2 * 0.5_f32.det_powi(q)
+                } else {
+                    0.0
+                };
                 let value = grid.shadow(origin + offset);
                 assert!((value - expected).abs() < 1e-7, "{storage:?} {offset}");
             }

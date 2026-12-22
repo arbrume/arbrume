@@ -411,7 +411,7 @@ fn evaluate(
             let mean = Terms::mean(terms);
             let var = terms
                 .iter()
-                .map(|t| (t.total - mean.total).powi(2))
+                .map(|t| (t.total - mean.total).det_powi(2))
                 .sum::<f64>()
                 / terms.len() as f64;
             (mean, var.sqrt())
@@ -493,7 +493,8 @@ pub(crate) fn spread_variation(space: &Space, good: &[&[f64]], best: &[f64]) -> 
                 .map(|x| (space.clamp(x)[i] - best_x[i]).det_exp())
                 .collect();
             let mean = ratios.iter().sum::<f64>() / ratios.len() as f64;
-            let var = ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / ratios.len() as f64;
+            let var =
+                ratios.iter().map(|r| (r - mean).det_powi(2)).sum::<f64>() / ratios.len() as f64;
             jitter.push((name.clone(), (3.0_f64.sqrt() * var.sqrt()).min(MAX_JITTER)));
         }
     }
@@ -516,7 +517,7 @@ fn rounded(value: &toml::Value) -> toml::Value {
     match value {
         toml::Value::Float(f) if *f != 0.0 && f.is_finite() => {
             let digits = 5 - f.abs().det_log10().floor() as i32;
-            let factor = 10_f64.powi(digits);
+            let factor = 10_f64.det_powi(digits);
             toml::Value::Float((f * factor).round() / factor)
         }
         toml::Value::Array(items) => toml::Value::Array(items.iter().map(rounded).collect()),

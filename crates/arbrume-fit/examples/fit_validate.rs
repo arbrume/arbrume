@@ -461,6 +461,7 @@ fn main() {
 /// The noisy-target runs.
 mod noisy {
     use super::{FitOptions, Path, Rng, Stream, Target, TreeSkeleton, holdout, perturbed, run_fit};
+    use arbrume_core::math::DetMath;
     use arbrume_fit::{DistanceOptions, distance, grow_skeleton};
     use arbrume_gen::plant_seed;
 
@@ -474,7 +475,8 @@ mod noisy {
         for node in skeleton.topological_order().into_iter().rev() {
             let own = usize::try_from(skeleton.parent[node]).map_or(0.0, |p| {
                 let (a, b) = (skeleton.position[node], skeleton.position[p]);
-                ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+                ((a[0] - b[0]).det_powi(2) + (a[1] - b[1]).det_powi(2) + (a[2] - b[2]).det_powi(2))
+                    .sqrt()
             });
             length[node] = own + children[node].iter().map(|&c| length[c]).sum::<f32>();
         }

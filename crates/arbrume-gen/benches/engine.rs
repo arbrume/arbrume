@@ -16,6 +16,7 @@
 //!
 //! Run with `cargo bench -p arbrume-gen --bench engine`.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{GrowthMode, Sensing, Species};
 use arbrume_gen::{preset, presets};
 use arbrume_grow::{EngineOptions, GridStorage, GrowParams, Markers, Perception, ShadowGrid};
@@ -141,7 +142,7 @@ fn bench_structures(criterion: &mut Criterion) {
         reach: model.perception_distance * unit,
         angle: model.perception_angle_deg.to_radians(),
     };
-    let density = model.marker_density / unit.powi(3);
+    let density = model.marker_density / unit.det_powi(3);
     let envelope = default_envelope(&crown, 1.0);
     let markers = Markers::scatter(&envelope, 1, density, model.marker_limit);
     let buds = grow_in_with(&crown, &params(8), &open, EngineOptions::default());

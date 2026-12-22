@@ -40,7 +40,7 @@ fn leaves(side: u32) -> Image {
         let (cx, cy) = (x / 8, y / 8);
         let px = cx as f32 * 8.0 + 2.0 + 4.0 * hash(cx, cy);
         let py = cy as f32 * 8.0 + 2.0 + 4.0 * hash(cy, cx + 7);
-        let d = ((x as f32 + 0.5 - px).powi(2) + (y as f32 + 0.5 - py).powi(2)).sqrt();
+        let d = ((x as f32 + 0.5 - px).det_powi(2) + (y as f32 + 0.5 - py).det_powi(2)).sqrt();
         let a = (1.0 - d / 3.0).clamp(0.0, 1.0);
         [40, 120, 30, (a * 255.0).round() as u8]
     })

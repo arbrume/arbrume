@@ -185,7 +185,7 @@ impl<'a> Painter<'a> {
         let along = p.x.clamp(0.0, end);
         let distance = p.distance(Vec2::new(along, 0.0));
         let coverage = (0.5 + (half - distance) / self.aa()).clamp(0.0, 1.0);
-        let round = (1.0 - (distance / half).min(1.0).powi(2)).sqrt();
+        let round = (1.0 - (distance / half).min(1.0).det_powi(2)).sqrt();
         (coverage, round)
     }
 

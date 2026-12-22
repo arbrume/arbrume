@@ -32,6 +32,7 @@ use crate::axes::Mount;
 use crate::bark::BarkPlan;
 use crate::junction::{Foot, Junction};
 use arbrume_core::graph::{ChainId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{MeshBuffers, WindBranch, WindTable, WindVertex};
 use glam::Vec3;
 use std::f32::consts::PI;
@@ -60,14 +61,14 @@ fn fit_shape(alpha: f64) -> [f32; 2] {
     let (mut s44, mut s46, mut s48, mut b2, mut b4) = (0.0, 0.0, 0.0, 0.0, 0.0);
     for step in 0..=SHAPE_STEPS {
         let x = step as f64 * h;
-        let (x2, x4) = (x * x, x.powi(4));
+        let (x2, x4) = (x * x, x.det_powi(4));
         s44 += x4;
         s46 += x2 * x4;
         s48 += x4 * x4;
         b2 += x2 * u;
         b4 += x4 * u;
         let mid = x + 0.5 * h;
-        let curvature = 0.5 * (1.0 - mid).powi(2) / ((alpha - 1.0) * mid + 1.0).powi(4);
+        let curvature = 0.5 * (1.0 - mid).det_powi(2) / ((alpha - 1.0) * mid + 1.0).det_powi(4);
         slope += curvature * h;
         u += slope * h;
     }

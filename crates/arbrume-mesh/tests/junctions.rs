@@ -261,7 +261,7 @@ fn wind_offset(table: &WindTable, vertex: &[f32; 6], time: f32) -> Vec3 {
         .take(usize::from(own.level) + 1);
     for (k, (&x, &id)) in levels.enumerate() {
         let branch = &table.branches[id as usize];
-        let u = branch.shape[0] * x * x + branch.shape[1] * x.powi(4);
+        let u = branch.shape[0] * x * x + branch.shape[1] * x.det_powi(4);
         let tangent = Vec3::from(branch.tangent);
         let across = (wind - tangent * wind.dot(tangent)).normalize_or_zero();
         let phase = id as f32 * 0.7;

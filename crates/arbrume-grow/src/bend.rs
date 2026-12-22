@@ -45,7 +45,7 @@ fn sag(volume: f32, lever: Vec3, (length, radius): (f32, f32), compliance: f32) 
     if radius <= 0.0 {
         return Quat::IDENTITY;
     }
-    let stiffness = FRAC_PI_4 * radius.powi(4);
+    let stiffness = FRAC_PI_4 * radius.det_powi(4);
     let angle = compliance * volume * reach * length / stiffness;
     let hanging = reach.det_atan2(-lever.y);
     Quat::from_axis_angle(axis, angle.min(hanging))

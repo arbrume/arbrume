@@ -16,6 +16,7 @@
 //!
 //! The vertex colours replace the material colours, so the images show labels only.
 
+use arbrume_core::math::DetMath;
 use std::path::PathBuf;
 
 use arbrume_core::mesh::{MeshBuffers, MeshPart, PartKind, PartLabels, TreeMesh};
@@ -72,7 +73,7 @@ fn closeup(mesh: &TreeMesh, center: [f32; 3], radius: f32) -> TreeMesh {
         let old = std::mem::take(&mut part.buffers);
         let near = |v: u32| {
             let p = old.positions[v as usize];
-            (0..3).map(|k| (p[k] - center[k]).powi(2)).sum::<f32>() <= radius * radius
+            (0..3).map(|k| (p[k] - center[k]).det_powi(2)).sum::<f32>() <= radius * radius
         };
         let mut remap = vec![u32::MAX; old.positions.len()];
         for triangle in old.indices.as_chunks::<3>().0.iter().filter(|t| near(t[0])) {

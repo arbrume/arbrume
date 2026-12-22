@@ -276,12 +276,12 @@ on of `arbrume_core::math::DetMath`; `clippy.toml` refuses those of the standard
 instructions add numbers in another order on ARM than on x86. `sqrt`, `mul_add` and the
 rounding methods are exact everywhere.
 
-The snapshot tests that hash the exact float bits of plants (`snapshot_marker_grid`,
-`snapshot_occluder` and `snapshot_stands` in `arbrume-gen`, `test_snapshot_surroundings.py`
-in `arbrume-py`) compare with one golden file each, `<name>_golden.txt`; with
+The snapshot tests that hash the exact float bits of plants (`snapshot_library`, which
+grows every preset, `snapshot_marker_grid`, `snapshot_occluder` and `snapshot_stands` in
+`arbrume-gen`, `test_snapshot_surroundings.py` in `arbrume-py`) compare with one golden file each, `<name>_golden.txt`; with
 `ARBRUME_REGOLD=1` a test writes its file instead. CI runs them on x86 Linux;
 `.github/workflows/platforms.yml` runs them on ARM Linux, macOS and Windows, by hand or when
-a pull request changes a golden file or the math module.
+a pull request changes a golden file, the math module or the dependencies.
 The GPU passes of `arbrume-ecosystem` are outside this rule.
 
 ## Curves

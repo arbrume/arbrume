@@ -147,7 +147,7 @@ fn draw(
                 continue;
             }
             let index = y * width + x;
-            let round = (1.0 - (distance / half).min(1.0).powi(2)).sqrt();
+            let round = (1.0 - (distance / half).min(1.0).det_powi(2)).sqrt();
             let depth = 0.7 + 0.3 * (p.y.abs() / fin).min(1.0);
             let color = leaf * needle.shade * depth * (0.8 + 0.2 * round + 0.15 * f);
             image.colors[index] = image.colors[index].lerp(color, coverage);

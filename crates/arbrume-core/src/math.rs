@@ -3,7 +3,22 @@
 //! The methods of `f32` and `f64` such as `sin` or `powf` call the math library of the platform, which may round
 //! the last bit differently, and a plant grown from such numbers differs from one system to another. These call
 //! the `libm` crate instead, compiled into the program. `clippy.toml` refuses the methods of the standard library.
-//! `sqrt`, `mul_add` and the rounding methods are exact everywhere and are used as they are.
+//! `powi` is among them: on Windows it calls the `powf` of the platform. `sqrt`, `mul_add` and the rounding methods are exact everywhere and are used as they are.
+
+/// `$x` to the integer power `$n` by repeated squaring, the reciprocal taken last.
+macro_rules! power {
+    ($x:expr, $n:expr) => {{
+        let (mut base, mut left, mut power) = ($x, $n.unsigned_abs(), 1.0);
+        while left > 0 {
+            if left & 1 == 1 {
+                power *= base;
+            }
+            base *= base;
+            left >>= 1;
+        }
+        if $n < 0 { 1.0 / power } else { power }
+    }};
+}
 
 /// The transcendental functions of `f32` and `f64`, each named after the standard method it replaces.
 pub trait DetMath: Copy {
@@ -67,6 +82,9 @@ pub trait DetMath: Copy {
     /// `hypot` of the standard library, with the same bits on every platform.
     #[must_use]
     fn det_hypot(self, other: Self) -> Self;
+    /// `powi` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_powi(self, exponent: i32) -> Self;
     /// `sin_cos` of the standard library, with the same bits on every platform.
     #[must_use]
     fn det_sin_cos(self) -> (Self, Self)
@@ -135,6 +153,9 @@ impl DetMath for f32 {
     fn det_hypot(self, other: Self) -> Self {
         libm::hypotf(self, other)
     }
+    fn det_powi(self, exponent: i32) -> Self {
+        power!(self, exponent)
+    }
     fn det_sin_cos(self) -> (Self, Self) {
         libm::sincosf(self)
     }
@@ -201,7 +222,29 @@ impl DetMath for f64 {
     fn det_hypot(self, other: Self) -> Self {
         libm::hypot(self, other)
     }
+    fn det_powi(self, exponent: i32) -> Self {
+        power!(self, exponent)
+    }
     fn det_sin_cos(self) -> (Self, Self) {
         libm::sincos(self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DetMath;
+
+    #[test]
+    fn integer_powers_are_products() {
+        for x in [1.6_f32, -0.7, 2.0, 1e-3] {
+            assert_eq!(x.det_powi(0).to_bits(), 1.0_f32.to_bits());
+            assert_eq!(x.det_powi(1).to_bits(), x.to_bits());
+            assert_eq!(x.det_powi(3).to_bits(), (x * (x * x)).to_bits());
+            assert_eq!(
+                x.det_powi(-4).to_bits(),
+                (1.0 / ((x * x) * (x * x))).to_bits()
+            );
+        }
+        assert!((1.5_f64.det_powi(40) / 1.5_f64.det_powf(40.0) - 1.0).abs() < 1e-14);
     }
 }

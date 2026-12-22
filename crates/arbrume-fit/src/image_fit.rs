@@ -316,7 +316,7 @@ fn measure(
             let count = terms.len() as f64;
             let var = terms
                 .iter()
-                .map(|t| (t.total - mean.total).powi(2))
+                .map(|t| (t.total - mean.total).det_powi(2))
                 .sum::<f64>()
                 / count;
             let grown = results.iter().filter(|r| r.1 > 0.0).count().max(1);
