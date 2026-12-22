@@ -1,7 +1,7 @@
 # Open-grown broadleaf tree, self-organizing: buds compete for light, so the crown fills
 # out on every side, keeps its low limbs and thins out inside where it shades itself.
 #
-# Typical size at age 25: about 15 m tall, crown 13 m wide, trunk 0.5 m across at the
+# Typical size at age 25: about 14.5 m tall, crown 13 m wide, trunk 0.5 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
