@@ -65,8 +65,8 @@ flare = 0.4
 # A twig is one hanging branchlet: a stem, four fins for the bulk of its needles and a
 # fringe of enlarged needles.
 [foliage]
-length = 0.045
-width_ratio = 0.25
+length = 0.078
+width_ratio = 0.15
 shape = "needle"
 segments = 1
 petiole_length = 0.0

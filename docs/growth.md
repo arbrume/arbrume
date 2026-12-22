@@ -788,7 +788,9 @@ Each leaf is an `OrganSite` of kind `Leaf` on the node that bears it.
 
 A node has `leaves_per_node` sites, at the same azimuths as its buds, or
 `foliage.per_node` sites spread evenly around it when that is set: more sites than the
-phyllotaxis gives thicken the foliage without adding buds. With `r` the
+phyllotaxis gives thicken the foliage without adding buds. On a plagiotropic axis the
+sites only take its two horizontal sides, so more than two per node lie on top of each
+other; shorten the internodes instead. With `r` the
 `foliage.retention_cycles`, a node keeps its leaves when it was born in the last `r`
 cycles, or when it belongs to the last `r` shoots of an axis that has finished growing:
 the tip of a full-grown axis stays leafy, as if it kept making short shoots. In the

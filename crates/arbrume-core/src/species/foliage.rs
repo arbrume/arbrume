@@ -218,7 +218,8 @@ pub struct Foliage {
     pub density: f32,
     /// Number of leaf positions on each node, spread evenly around it; 0 for those of
     /// the phyllotaxis. A count above that of the phyllotaxis thickens the foliage without
-    /// adding buds.
+    /// adding buds. On a plagiotropic axis the sites only take its two horizontal sides,
+    /// so more than two per node lie on top of each other; shorten the internodes instead.
     pub per_node: u8,
     /// Lowest branching order that bears leaves: 1 keeps the stems bare.
     pub min_order: u8,

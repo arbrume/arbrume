@@ -50,7 +50,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
 | `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.8 m | 1 095 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.65 m | 1 035 k |
-| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 540 k |
+| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 550 k |
 | `palm_like_rooted` | palm with roots | `palm_like` over a dense tuft of thin fibrous roots | 25 | 7 m | 5.5 m | 0.2 m | 48 k |
 | `kelp_like` | giant kelp, aquatic | holdfast of branched haptera, a dozen buoyant fronds of ruffled blades each with a float, a canopy spreading on the surface; in 10 m of water | 14 | 10 m | 16 m | 4 cm | 51 k |
 | `bull_kelp_like` | bull kelp, aquatic | one whip-like stipe swelling upwards, a single large float at the surface, a tuft of long ruffled blades trailing on it | 12 | 10 m | 5.6 m | 2 cm | 3.2 k |
