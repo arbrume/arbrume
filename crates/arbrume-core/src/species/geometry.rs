@@ -17,6 +17,7 @@
 
 use super::{SpeciesError, check_curve, check_range};
 use crate::curve::{Curve, OrderCurve};
+use crate::math::DetMath;
 use serde::{Deserialize, Serialize};
 
 /// Fewest sides a cross-section can have and still enclose a volume.
@@ -174,7 +175,7 @@ impl Geometry {
     #[must_use]
     pub fn flare_factor(&self, z: f32) -> f32 {
         let y = (1.0 - 8.0 * z).max(0.0);
-        1.0 + self.flare * (100.0_f32.powf(y) - 1.0) / 100.0
+        1.0 + self.flare * (100.0_f32.det_powf(y) - 1.0) / 100.0
     }
 
     /// Length taken off every radius of the pipe model at `scale` (`tip_thinning`).

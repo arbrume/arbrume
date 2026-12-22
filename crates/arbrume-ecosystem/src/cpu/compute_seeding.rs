@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Arches Research Group (MIT, see THIRD_PARTY.md). Ported from GPUEcosys.
 //! `shaders/compute_seeding.glsl`: a seed may start the saplings of one species in a cell.
 
+use arbrume_core::math::DetMath;
 use rayon::prelude::*;
 
 use crate::buffers::{Buffers, SEED_MONTH, START_LGC};
@@ -80,7 +81,7 @@ pub fn compute_seeding(b: &mut Buffers, settings: &Settings) {
         lif: &b.lif,
         mask: &b.mask,
         s_probs: &b.s_probs,
-        age_weights: b.s_params.iter().map(|sp| sp.a_max.powf(1.2)).collect(),
+        age_weights: b.s_params.iter().map(|sp| sp.a_max.det_powf(1.2)).collect(),
     };
     let regen = super::layer_rows(&mut b.regen_layers, b.nb_species, nx, ny);
     let rows = (regen, b.species.par_chunks_mut(nx))

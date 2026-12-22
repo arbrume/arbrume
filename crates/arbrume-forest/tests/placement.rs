@@ -1,5 +1,6 @@
 //! Placement: determinism, distances, densities, terrain heights and exclusions.
 
+use arbrume_core::math::DetMath;
 use arbrume_forest::{
     Exclusion, Exclusions, Hills, Instance, Mode, PlaceSettings, Shape, SpeciesRule, Terrain,
     place, table,
@@ -105,7 +106,8 @@ fn closest_ratio(trees: &[Instance], limit: impl Fn(&Instance, &Instance) -> f32
                     continue;
                 }
                 let o = &trees[*other];
-                let d = (o.position[0] - tree.position[0]).hypot(o.position[2] - tree.position[2]);
+                let d =
+                    (o.position[0] - tree.position[0]).det_hypot(o.position[2] - tree.position[2]);
                 ratio = ratio.min(d / limit(tree, o));
             }
         }

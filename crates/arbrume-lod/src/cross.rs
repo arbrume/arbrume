@@ -8,6 +8,7 @@
 //! planes edge on unless the horizontal plane is added.
 
 use crate::{BillboardOptions, Bounds3, Plane};
+use arbrume_core::math::DetMath;
 use glam::Vec3;
 use std::f32::consts::PI;
 
@@ -21,7 +22,7 @@ pub fn planes(bounds: &Bounds3, options: &BillboardOptions) -> Vec<Plane> {
     let mut planes: Vec<Plane> = (0..count)
         .map(|i| {
             let angle = PI * i as f32 / count as f32;
-            let normal = Vec3::new(angle.sin(), 0.0, angle.cos());
+            let normal = Vec3::new(angle.det_sin(), 0.0, angle.det_cos());
             Plane::new(normal, axis, Vec::new(), radius)
         })
         .collect();

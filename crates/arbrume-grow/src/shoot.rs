@@ -29,6 +29,7 @@ use crate::plant::{child_key, seed_key};
 use crate::stage::{BudFate, BudSite, Context, Flush, HeadingInput, ShootOrientation};
 use arbrume_core::graph::{BudId, BudKind, BudState, ChainId, ChainKind, Metamer, NodeFlags};
 use arbrume_core::graph::{NodeId, OrganKind, OrganSite};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{AxisOrientation, Branching, GrowthMode, GrowthRhythm};
 use glam::Vec3;
@@ -59,7 +60,7 @@ impl NodeFrame {
     fn radial_at(&self, azimuth: f32) -> Vec3 {
         if self.plagiotropic {
             let horizontal = horizontal_side(self.heading, self.side);
-            if azimuth.cos() >= 0.0 {
+            if azimuth.det_cos() >= 0.0 {
                 horizontal
             } else {
                 -horizontal
@@ -120,7 +121,7 @@ pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mu
         let mut rng = Rng::new(key, 0, STEM);
         let (tip, heading) = if stems > 1 {
             let azimuth = turn + TAU * stem as f32 / stems as f32;
-            let outward = Vec3::new(azimuth.cos(), 0.0, azimuth.sin());
+            let outward = Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin());
             let variation = growth.branching_angle_variation.eval(0, 0.0);
             let lean = (growth.stem_angle + variation * rng.signed()).max(0.0);
             (
@@ -393,7 +394,7 @@ fn add_leaves(plant: &mut Plant, cx: &Context, leaf: &LeafyNode, (node, order): 
         u32::from(phyllotaxis.leaves_per_node)
     };
     let scale = foliage.size_along_axis.eval(leaf.position);
-    let (sin, cos) = foliage.inclination_deg.to_radians().sin_cos();
+    let (sin, cos) = foliage.inclination_deg.to_radians().det_sin_cos();
     let key = plant.meristem(leaf.meristem).key;
     for slot in 0..count {
         if foliage.density < 1.0 {

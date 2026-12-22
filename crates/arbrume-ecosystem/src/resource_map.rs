@@ -7,6 +7,7 @@
 //! temperature, mask and wind maps must have `size / 2` samples per axis; the height field
 //! may have any resolution.
 
+use arbrume_core::math::DetMath;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
@@ -129,7 +130,7 @@ impl ScalarField2 {
             let Some((x, y)) = self.neighbour(i, j, di, dj) else {
                 continue;
             };
-            let distance = (di as f64 * cell[0]).hypot(dj as f64 * cell[1]);
+            let distance = (di as f64 * cell[0]).det_hypot(dj as f64 * cell[1]);
             sum += (here - f64::from(self.at(x, y))).abs() / distance;
             count += 1.0;
         }
@@ -277,7 +278,7 @@ impl ResourceData {
         ];
         let [nx, ny] = self.cells();
         let mut slope = hf.average_slope(cell).resized(nx, ny);
-        slope.field.iter_mut().for_each(|s| *s = s.atan());
+        slope.field.iter_mut().for_each(|s| *s = s.det_atan());
         slope
     }
 

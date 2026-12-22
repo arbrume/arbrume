@@ -1,6 +1,7 @@
 //! Forest tiles: quantization within the documented steps, one tile per tree,
 //! determinism, and the tiles of a written forest.
 
+use arbrume_core::math::DetMath;
 use std::f64::consts::{PI, TAU};
 use std::path::Path;
 
@@ -39,12 +40,12 @@ fn synthetic(count: usize) -> Vec<Instance> {
             let yaw = std::f32::consts::TAU * draw.unit();
             let lean = 30f32.to_radians() * draw.unit();
             let heading = std::f32::consts::TAU * draw.unit();
-            let axis = Vec3::new(heading.cos(), 0.0, heading.sin());
+            let axis = Vec3::new(heading.det_cos(), 0.0, heading.det_sin());
             let rotation = Quat::from_axis_angle(axis, lean) * Quat::from_rotation_y(yaw);
             Instance {
                 position: [x, y, z],
                 rotation: rotation.normalize().to_array(),
-                scale: 0.05 * 400f32.powf(draw.unit()),
+                scale: 0.05 * 400f32.det_powf(draw.unit()),
                 species: (k % 3) as u16,
                 variant: (k % 2) as u16,
                 tint: [128; 4],
@@ -66,7 +67,7 @@ fn id(_: usize, tree: &Instance) -> u16 {
 fn axis_angle(a: [f32; 4], b: [f32; 4]) -> f64 {
     let up = |q: [f32; 4]| (Quat::from_array(q) * Vec3::Y).as_dvec3();
     let (a, b) = (up(a), up(b));
-    a.cross(b).length().atan2(a.dot(b))
+    a.cross(b).length().det_atan2(a.dot(b))
 }
 
 #[test]
@@ -90,7 +91,10 @@ fn quantization_stays_within_its_steps() {
             assert!((p[2] - back.position[2]).abs() <= half_xz);
             assert!((p[1] - back.position[1]).abs() <= step / 2.0 + 1e-4);
             let ratio = back.scale / f64::from(tree.scale);
-            assert!(ratio.log2().abs() <= 1.0 / 4096.0 + 1e-6, "scale {ratio}");
+            assert!(
+                ratio.det_log2().abs() <= 1.0 / 4096.0 + 1e-6,
+                "scale {ratio}"
+            );
             check_rotation(tree, back);
             checked += 1;
         }
@@ -108,10 +112,10 @@ fn check_rotation(tree: &Instance, back: &TileTree) {
     assert!(dyaw <= PI / 65536.0 + 1e-5, "yaw off by {dyaw}");
     let unit = 1.0 / 254.0 + 1e-6;
     assert!((axis.x - back.tilt[0]).abs() <= unit && (axis.z - back.tilt[1]).abs() <= unit);
-    let lean = f64::from(axis.y.min(1.0)).acos();
+    let lean = f64::from(axis.y.min(1.0)).det_acos();
     let off = axis_angle(tree.rotation, back.rotation());
     assert!(
-        off <= 0.0056 / lean.cos(),
+        off <= 0.0056 / lean.det_cos(),
         "axis off by {off} at lean {lean} {axis:?} {back:?}"
     );
     let (yaw_back, _) = arbrume_forest::tiles::yaw_and_axis(back.rotation());

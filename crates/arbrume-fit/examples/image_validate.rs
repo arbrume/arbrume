@@ -24,6 +24,7 @@
 //! Targets are drawn 256 pixels wide by the thumbnail renderer with a perspective lens,
 //! and framed from its coverage: another path than the one that draws the candidates.
 
+use arbrume_core::math::DetMath;
 use std::path::Path;
 use std::time::Instant;
 
@@ -147,7 +148,7 @@ fn target(name: &'static str, index: u32, perturb: bool, labels: bool) -> Target
     let mut species = preset(name).unwrap();
     if perturb {
         for parameter in PERTURBED {
-            let factor = (rng.range(-0.35, 0.35)).exp();
+            let factor = (rng.range(-0.35, 0.35)).det_exp();
             species = species.with_factor(parameter, factor).unwrap();
         }
     }

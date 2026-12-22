@@ -4,6 +4,7 @@ use crate::math::{UP, perpendicular, tilt};
 use crate::plant::{Meristem, MeristemState, Plant, SiteKind, seed_key};
 use crate::stage::{BudFate, BudSite, Context};
 use arbrume_core::graph::{BudId, ChainId};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use glam::Vec3;
 use std::f32::consts::TAU;
@@ -47,7 +48,7 @@ pub(crate) fn seed_primaries<F: BudFate>(
         };
         let mut rng = Rng::new(key, 0, PRIMARY);
         let azimuth = turn + spacing * (primary as f32 + rng.signed() / 3.0);
-        let outward = Vec3::new(azimuth.cos(), 0.0, azimuth.sin());
+        let outward = Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin());
         let variation = growth.branching_angle_variation.eval(0, 0.0) * rng.signed();
         let angle = (growth.gravitropic_setpoint.eval(0, 0.0) + variation).clamp(0.0, 180.0);
         let angle = if tap && primary == 0 { 0.0 } else { angle };

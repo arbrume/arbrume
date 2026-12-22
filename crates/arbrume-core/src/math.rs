@@ -1,0 +1,207 @@
+//! Math functions that return the same bits on every platform.
+//!
+//! The methods of `f32` and `f64` such as `sin` or `powf` call the math library of the platform, which may round
+//! the last bit differently, and a plant grown from such numbers differs from one system to another. These call
+//! the `libm` crate instead, compiled into the program. `clippy.toml` refuses the methods of the standard library.
+//! `sqrt`, `mul_add` and the rounding methods are exact everywhere and are used as they are.
+
+/// The transcendental functions of `f32` and `f64`, each named after the standard method it replaces.
+pub trait DetMath: Copy {
+    /// `sin` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_sin(self) -> Self;
+    /// `cos` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_cos(self) -> Self;
+    /// `tan` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_tan(self) -> Self;
+    /// `asin` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_asin(self) -> Self;
+    /// `acos` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_acos(self) -> Self;
+    /// `atan` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_atan(self) -> Self;
+    /// `sinh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_sinh(self) -> Self;
+    /// `cosh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_cosh(self) -> Self;
+    /// `tanh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_tanh(self) -> Self;
+    /// `exp` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_exp(self) -> Self;
+    /// `exp2` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_exp2(self) -> Self;
+    /// `exp_m1` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_exp_m1(self) -> Self;
+    /// `ln` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_ln(self) -> Self;
+    /// `ln_1p` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_ln_1p(self) -> Self;
+    /// `log2` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_log2(self) -> Self;
+    /// `log10` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_log10(self) -> Self;
+    /// `cbrt` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_cbrt(self) -> Self;
+    /// `powf` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_powf(self, other: Self) -> Self;
+    /// `atan2` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_atan2(self, other: Self) -> Self;
+    /// `hypot` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_hypot(self, other: Self) -> Self;
+    /// `sin_cos` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_sin_cos(self) -> (Self, Self)
+    where
+        Self: Sized;
+}
+
+impl DetMath for f32 {
+    fn det_sin(self) -> Self {
+        libm::sinf(self)
+    }
+    fn det_cos(self) -> Self {
+        libm::cosf(self)
+    }
+    fn det_tan(self) -> Self {
+        libm::tanf(self)
+    }
+    fn det_asin(self) -> Self {
+        libm::asinf(self)
+    }
+    fn det_acos(self) -> Self {
+        libm::acosf(self)
+    }
+    fn det_atan(self) -> Self {
+        libm::atanf(self)
+    }
+    fn det_sinh(self) -> Self {
+        libm::sinhf(self)
+    }
+    fn det_cosh(self) -> Self {
+        libm::coshf(self)
+    }
+    fn det_tanh(self) -> Self {
+        libm::tanhf(self)
+    }
+    fn det_exp(self) -> Self {
+        libm::expf(self)
+    }
+    fn det_exp2(self) -> Self {
+        libm::exp2f(self)
+    }
+    fn det_exp_m1(self) -> Self {
+        libm::expm1f(self)
+    }
+    fn det_ln(self) -> Self {
+        libm::logf(self)
+    }
+    fn det_ln_1p(self) -> Self {
+        libm::log1pf(self)
+    }
+    fn det_log2(self) -> Self {
+        libm::log2f(self)
+    }
+    fn det_log10(self) -> Self {
+        libm::log10f(self)
+    }
+    fn det_cbrt(self) -> Self {
+        libm::cbrtf(self)
+    }
+    fn det_powf(self, other: Self) -> Self {
+        libm::powf(self, other)
+    }
+    fn det_atan2(self, other: Self) -> Self {
+        libm::atan2f(self, other)
+    }
+    fn det_hypot(self, other: Self) -> Self {
+        libm::hypotf(self, other)
+    }
+    fn det_sin_cos(self) -> (Self, Self) {
+        libm::sincosf(self)
+    }
+}
+
+impl DetMath for f64 {
+    fn det_sin(self) -> Self {
+        libm::sin(self)
+    }
+    fn det_cos(self) -> Self {
+        libm::cos(self)
+    }
+    fn det_tan(self) -> Self {
+        libm::tan(self)
+    }
+    fn det_asin(self) -> Self {
+        libm::asin(self)
+    }
+    fn det_acos(self) -> Self {
+        libm::acos(self)
+    }
+    fn det_atan(self) -> Self {
+        libm::atan(self)
+    }
+    fn det_sinh(self) -> Self {
+        libm::sinh(self)
+    }
+    fn det_cosh(self) -> Self {
+        libm::cosh(self)
+    }
+    fn det_tanh(self) -> Self {
+        libm::tanh(self)
+    }
+    fn det_exp(self) -> Self {
+        libm::exp(self)
+    }
+    fn det_exp2(self) -> Self {
+        libm::exp2(self)
+    }
+    fn det_exp_m1(self) -> Self {
+        libm::expm1(self)
+    }
+    fn det_ln(self) -> Self {
+        libm::log(self)
+    }
+    fn det_ln_1p(self) -> Self {
+        libm::log1p(self)
+    }
+    fn det_log2(self) -> Self {
+        libm::log2(self)
+    }
+    fn det_log10(self) -> Self {
+        libm::log10(self)
+    }
+    fn det_cbrt(self) -> Self {
+        libm::cbrt(self)
+    }
+    fn det_powf(self, other: Self) -> Self {
+        libm::pow(self, other)
+    }
+    fn det_atan2(self, other: Self) -> Self {
+        libm::atan2(self, other)
+    }
+    fn det_hypot(self, other: Self) -> Self {
+        libm::hypot(self, other)
+    }
+    fn det_sin_cos(self) -> (Self, Self) {
+        libm::sincos(self)
+    }
+}

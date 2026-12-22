@@ -14,6 +14,7 @@
 //! * Light patterns: a disc of shade as wide as the crown, densest under the trunk
 //!   ([`disc_lip`]).
 
+use arbrume_core::math::DetMath;
 use std::f64::consts::PI;
 
 use arbrume_forest::Terrain;
@@ -58,12 +59,14 @@ impl Default for Site {
 fn sun_directions(latitude: f64, month: usize) -> Vec<[f64; 3]> {
     let phi = latitude.to_radians();
     let declination =
-        -23.44_f64.to_radians() * (2.0 * PI * (MID_MONTH[month] + 10.0) / 365.0).cos();
+        -23.44_f64.to_radians() * (2.0 * PI * (MID_MONTH[month] + 10.0) / 365.0).det_cos();
     let steps = (0..SUN_STEPS).map(|k| -PI + 2.0 * PI * (k as f64 + 0.5) / SUN_STEPS as f64);
     let direction = |omega: f64| {
-        let up = phi.sin() * declination.sin() + phi.cos() * declination.cos() * omega.cos();
-        let north = phi.cos() * declination.sin() - phi.sin() * declination.cos() * omega.cos();
-        [-declination.cos() * omega.sin(), north, up]
+        let up = phi.det_sin() * declination.det_sin()
+            + phi.det_cos() * declination.det_cos() * omega.det_cos();
+        let north = phi.det_cos() * declination.det_sin()
+            - phi.det_sin() * declination.det_cos() * omega.det_cos();
+        [-declination.det_cos() * omega.det_sin(), north, up]
     };
     steps.map(direction).filter(|d| d[2] > 0.0).collect()
 }
@@ -108,7 +111,7 @@ pub fn wetness_index(heights: &ScalarField2, cell: f64) -> ScalarField2 {
             };
             let lower = x + nx * y;
             let drop = f64::from(heights.field[index] - heights.field[lower]);
-            let slope = drop / (cell * (di as f64).hypot(dj as f64));
+            let slope = drop / (cell * (di as f64).det_hypot(dj as f64));
             if slope > steepest.map_or(0.0, |(s, _)| s) {
                 steepest = Some((slope, lower));
             }
@@ -121,7 +124,7 @@ pub fn wetness_index(heights: &ScalarField2, cell: f64) -> ScalarField2 {
     let index = area
         .iter()
         .zip(&tangent)
-        .map(|(a, t)| ((a / cell) / t).ln() as f32);
+        .map(|(a, t)| ((a / cell) / t).det_ln() as f32);
     let field = index.collect();
     ScalarField2 { field, ..*heights }.normalized()
 }
@@ -187,7 +190,7 @@ pub fn disc_lip(height: f64, radius: f64, transparency: f64) -> Lip {
     let mut values = Vec::with_capacity(size * size);
     for (row, column) in (0..size).flat_map(|r| (0..size).map(move |c| (r, c))) {
         let (dx, dy) = (column as f64 - reach as f64, row as f64 - reach as f64);
-        let distance = 2.0 * dx.hypot(dy);
+        let distance = 2.0 * dx.det_hypot(dy);
         let shade = (1.0 - transparency) * (1.0 - distance / (radius + 2.0)).max(0.0);
         values.push(shade as f32);
     }

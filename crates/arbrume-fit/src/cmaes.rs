@@ -15,6 +15,7 @@
 //! `k`, with the Box-Muller transform in double precision. The whole state serialises to
 //! JSON, so a run can stop after any generation and resume to the same result.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream, mix64};
 use serde::{Deserialize, Serialize};
 
@@ -70,11 +71,11 @@ impl Cmaes {
         let lambda = if settings.lambda > 0 {
             settings.lambda.max(2)
         } else {
-            4 + (3.0 * nf.ln()).floor() as usize
+            4 + (3.0 * nf.det_ln()).floor() as usize
         };
         let mu = lambda / 2;
         let raw: Vec<f64> = (1..=mu)
-            .map(|i| f64::midpoint(lambda as f64, 1.0).ln() - (i as f64).ln())
+            .map(|i| f64::midpoint(lambda as f64, 1.0).det_ln() - (i as f64).det_ln())
             .collect();
         let total: f64 = raw.iter().sum();
         let weights: Vec<f64> = raw.iter().map(|w| w / total).collect();
@@ -187,7 +188,7 @@ impl Cmaes {
         let correction = self.update_paths(&yw);
         self.update_covariance(&steps, correction);
         let norm = self.ps.iter().map(|v| v * v).sum::<f64>().sqrt();
-        self.sigma *= ((self.cs / self.damps) * (norm / self.chi_n - 1.0)).exp();
+        self.sigma *= ((self.cs / self.damps) * (norm / self.chi_n - 1.0)).det_exp();
         self.generation += 1;
         self.decompose();
     }
@@ -205,7 +206,7 @@ impl Cmaes {
             self.ps[i] = (1.0 - self.cs) * self.ps[i] + factor * c;
         }
         let norm = self.ps.iter().map(|v| v * v).sum::<f64>().sqrt();
-        let decay = 1.0 - (1.0 - self.cs).powf(2.0 * (self.generation + 1) as f64);
+        let decay = 1.0 - (1.0 - self.cs).det_powf(2.0 * (self.generation + 1) as f64);
         let stalled = norm / decay.sqrt() >= (1.4 + 2.0 / (n as f64 + 1.0)) * self.chi_n;
         let h = if stalled { 0.0 } else { 1.0 };
         let factor = h * (self.cc * (2.0 - self.cc) * self.mueff).sqrt();
@@ -253,6 +254,6 @@ impl Cmaes {
 fn normal(rng: &mut Rng) -> f64 {
     let uniform =
         |rng: &mut Rng| ((rng.next_u64() >> 11) as f64 + 1.0) * (1.0 / 9_007_199_254_740_992.0);
-    let radius = (-2.0 * uniform(rng).ln()).sqrt();
-    radius * (std::f64::consts::TAU * uniform(rng)).cos()
+    let radius = (-2.0 * uniform(rng).det_ln()).sqrt();
+    radius * (std::f64::consts::TAU * uniform(rng)).det_cos()
 }

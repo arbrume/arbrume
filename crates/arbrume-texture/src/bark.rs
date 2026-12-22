@@ -39,6 +39,7 @@
 use crate::image::Image;
 use crate::noise::{Cell, fbm, random, smoothstep, tiled, unit, worley};
 use crate::surface::{height_normals, level, to_ratios};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Bark, BarkKind, BarkPattern};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
@@ -162,7 +163,7 @@ fn furrowed(frame: &Frame, uv: Vec2) -> Sample {
     let mottle = frame.mottle(uv);
     Sample {
         height,
-        mix: (1.0 - height).powf(1.5),
+        mix: (1.0 - height).det_powf(1.5),
         tint: 1.0 + pattern.contrast * (0.4 * detail + 0.5 * mottle),
         warm: pattern.contrast * 0.5 * (detail + 0.5).clamp(0.0, 1.0),
         rough: 1.0 + pattern.roughness_variation * (0.6 * (1.0 - height) - 0.2),

@@ -52,6 +52,7 @@
 //! shape, geometry and structure groups equal weight, as Stava et al. did in all their
 //! results; they are a choice, not a calibration.
 
+use arbrume_core::math::DetMath;
 use std::cmp::Ordering;
 
 use arbrume_core::graph::{ChainKind, Metamer, NodeId, PlantGraph};
@@ -249,7 +250,7 @@ fn position_order(a: [f32; 3], b: [f32; 3]) -> Ordering {
 /// Angle between two vectors in degrees; 0 when one is zero.
 fn angle(a: Vec3, b: Vec3) -> f64 {
     match (a.try_normalize(), b.try_normalize()) {
-        (Some(a), Some(b)) => f64::from(a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()),
+        (Some(a), Some(b)) => f64::from(a.dot(b).clamp(-1.0, 1.0).det_acos().to_degrees()),
         _ => 0.0,
     }
 }

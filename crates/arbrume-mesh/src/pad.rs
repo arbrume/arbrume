@@ -11,6 +11,7 @@
 //! itself, notch included.
 
 use crate::leaf::LeafTemplate;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Foliage, PAD_NOTCH_HALF_ANGLE as NOTCH_HALF_ANGLE};
 use glam::{Vec2, Vec3};
 use std::f32::consts::{PI, TAU};
@@ -36,7 +37,10 @@ pub(crate) fn template(foliage: &Foliage, tolerance: f32) -> LeafTemplate {
     let span = TAU - 2.0 * NOTCH_HALF_ANGLE;
     for index in 0..=sides {
         let angle = NOTCH_HALF_ANGLE + span * index as f32 / sides as f32;
-        let flat = Vec2::new(-0.5 * angle.cos(), 0.5 * foliage.width_ratio * angle.sin());
+        let flat = Vec2::new(
+            -0.5 * angle.det_cos(),
+            0.5 * foliage.width_ratio * angle.det_sin(),
+        );
         template.positions.push(flat.extend(0.0));
         template.uvs.push(uv(flat));
     }

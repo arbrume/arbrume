@@ -50,6 +50,7 @@ use crate::shadow::{GridStorage, ShadowGrid, ShadowParams};
 use crate::stage::{Context, Environment};
 use crate::surroundings::{Shape, Surroundings};
 use arbrume_core::graph::{BudKind, BudState, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Climbing, GravimorphismEllipse, Sensing, Species};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -425,7 +426,7 @@ impl Environment for Competition<'_> {
         let light = self.light;
         for ((&bud, sensed), factor) in self.buds.iter().zip(&sensed).zip(factors) {
             let exposure = sensed.exposure * light;
-            buds.exposure[bud as usize] = factor * exposure.powf(self.exponent);
+            buds.exposure[bud as usize] = factor * exposure.det_powf(self.exponent);
             buds.preferred[bud as usize] = sensed.preferred;
         }
         self.sensed = sensed;

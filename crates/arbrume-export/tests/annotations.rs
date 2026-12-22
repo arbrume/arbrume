@@ -4,6 +4,7 @@
 mod common;
 
 use arbrume_core::graph::{ChainKind, Metamer, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_export::annotations::{Annotations, BranchTable, GlbLabels, MeshLabels, Skeleton};
 use arbrume_export::{AttributeData, ExtraAttribute, GlbError, GlbOptions, write_glb_with};
 use glam::Vec3;
@@ -51,7 +52,10 @@ fn a_skeleton_rebuilds_its_graph() {
     assert_eq!(skeleton.node_shed, [0, 0, 0, 0, 1, 1, 0, 0, 0]);
     assert_eq!(skeleton.chain_parent, [-1, 0, 0, 0, -1]);
     let dist = skeleton.node_dist_root[3];
-    assert!((dist - (3.0 + 0.5_f32.hypot(1.0))).abs() < 1e-5, "{dist}");
+    assert!(
+        (dist - (3.0 + 0.5_f32.det_hypot(1.0))).abs() < 1e-5,
+        "{dist}"
+    );
     let rebuilt = skeleton.to_graph().unwrap();
     rebuilt.check_invariants().unwrap();
     let mut compact = graph.clone();

@@ -21,6 +21,7 @@
 use crate::noise::{random, smoothstep, tiled, worley};
 use crate::surface::height_normals;
 use crate::venation::{Blade, Vein};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{BladePlacement, BladeShape, Foliage, LeafLayout};
 use glam::{Vec2, Vec3};
 
@@ -43,14 +44,14 @@ struct Placed<'a> {
 impl Placed<'_> {
     /// Point of the frame of the blade at the leaf point `p`.
     fn local(&self, p: Vec2) -> Vec2 {
-        let (sin, cos) = self.place.angle.sin_cos();
+        let (sin, cos) = self.place.angle.det_sin_cos();
         let d = p - Vec2::new(self.place.origin, 0.0);
         Vec2::new(d.x * cos + d.y * sin, -d.x * sin + d.y * cos) / self.place.scale
     }
 
     /// Leaf point of the point `q` of the frame of the blade.
     fn leaf(&self, q: Vec2) -> Vec2 {
-        let (sin, cos) = self.place.angle.sin_cos();
+        let (sin, cos) = self.place.angle.det_sin_cos();
         let q = q * self.place.scale;
         Vec2::new(
             self.place.origin + q.x * cos - q.y * sin,

@@ -12,6 +12,7 @@
 
 use super::bark::check_resolution;
 use super::{Foliage, SpeciesError, check_color, check_range};
+use crate::math::DetMath;
 use serde::{Deserialize, Serialize};
 
 /// Largest value of [`Venation::veins`] and [`Margin::teeth`].
@@ -246,7 +247,7 @@ impl Foliage {
         let blade = 1.0 / (1.0 + 0.5 * pairs);
         let widest = self.outline_fill(2);
         let half_blade = 0.5 * self.width_ratio * blade * widest;
-        let (sin, cos) = self.leaflet_angle_deg.to_radians().sin_cos();
+        let (sin, cos) = self.leaflet_angle_deg.to_radians().det_sin_cos();
         let half_width = if self.leaflet_pairs == 0 {
             half_blade
         } else {
@@ -311,9 +312,9 @@ impl Foliage {
         let error = |columns: u32| {
             let rows = cells.div_ceil(columns);
             let aspect = rows as f32 / columns as f32;
-            let leaf = (aspect / leaf_aspect).ln().abs();
+            let leaf = (aspect / leaf_aspect).det_ln().abs();
             let fins = if spray {
-                (aspect / spray_aspect).ln().abs()
+                (aspect / spray_aspect).det_ln().abs()
             } else {
                 0.0
             };

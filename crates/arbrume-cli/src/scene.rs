@@ -1,5 +1,6 @@
 //! Geometry of the surroundings, to show obstacles next to a plant in a contact sheet.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
 use arbrume_gen::{Shape, Surroundings};
 use glam::Vec3;
@@ -69,7 +70,7 @@ fn revolution(
     let point = |ring: u32, side: u32| {
         let (radius, height) = profile(ring as f32 / rings as f32);
         let angle = TAU * side as f32 / SIDES as f32;
-        let offset = Vec3::new(radius * angle.cos(), height, radius * angle.sin());
+        let offset = Vec3::new(radius * angle.det_cos(), height, radius * angle.det_sin());
         center + offset * stretch
     };
     for ring in 0..rings {
@@ -89,7 +90,7 @@ fn revolution(
 
 /// Appends the surface of `shape`.
 fn surface(buffers: &mut MeshBuffers, shape: &Shape) {
-    let ball = |t: f32| ((PI * t).sin(), -(PI * t).cos());
+    let ball = |t: f32| ((PI * t).det_sin(), -(PI * t).det_cos());
     match *shape {
         Shape::Sphere { center, radius } => {
             revolution(buffers, center, Vec3::splat(radius), SIDES / 2, ball);

@@ -2,6 +2,7 @@
 //! `shaders/compute_regenLayers.glsl`: one year of the saplings, a mean tree per cell and
 //! species, and their promotion to a mature tree above the height limit.
 
+use arbrume_core::math::DetMath;
 use rayon::prelude::*;
 
 use crate::buffers::Buffers;
@@ -98,7 +99,7 @@ fn step_species(inputs: &Inputs, cell: &mut Cell, s: usize) {
     }
     let h = get_height(rl, sp);
     if st.limit > 100.0 {
-        let p_death_age = 1.0 - sp.pa_max.powf(1.0 / sp.a_max);
+        let p_death_age = 1.0 - sp.pa_max.det_powf(1.0 / sp.a_max);
         let rand = hash01_uvec3([uv[0] as u32, uv[1] as u32, st.year as u32]);
         if rand < p_death_age {
             cell.regen[s][x] = 0.0;

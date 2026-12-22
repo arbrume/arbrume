@@ -21,6 +21,7 @@ use super::forces::leaf_force_per_area;
 use crate::math::{UP, reject, upward_normal};
 use crate::water::Water;
 use arbrume_core::graph::{NodeId, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Aquatic, Species};
 use glam::Vec3;
 
@@ -187,7 +188,11 @@ pub(super) fn orient_leaves(
         water,
         pull: leaf_force_per_area(species, water).normalize_or_zero(),
         downstream: water.flow().normalize_or_zero(),
-        wobble: species.foliage.orientation_variation_deg.to_radians().sin(),
+        wobble: species
+            .foliage
+            .orientation_variation_deg
+            .to_radians()
+            .det_sin(),
     };
     let foliage = &species.foliage;
     let reach = foliage.length * (1.0 + foliage.petiole_length);

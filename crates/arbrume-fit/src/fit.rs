@@ -32,6 +32,7 @@
 //! **Checkpoints.** The whole state after a generation is a [`Checkpoint`]; resuming
 //! from it gives the same result as a run that was not interrupted.
 
+use arbrume_core::math::DetMath;
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -300,7 +301,7 @@ fn start(problem: &Problem<'_>, fingerprint: String) -> Result<Checkpoint, FitEr
     if parameters.is_empty() {
         return Err(FitError::invalid("no parameter to fit"));
     }
-    let width = options.max_factor.ln();
+    let width = options.max_factor.det_ln();
     let heights = run_batch(problem.train.len(), |_, _, k| {
         let skeleton = grow_skeleton(&problem.base, &probe.params(problem.train[k]));
         pruned_height(&skeleton, options.distance.min_radius)
@@ -311,7 +312,7 @@ fn start(problem: &Problem<'_>, fingerprint: String) -> Result<Checkpoint, FitEr
     } else {
         1.0
     };
-    let scale = scale.clamp(0.01, 100.0).ln();
+    let scale = scale.clamp(0.01, 100.0).det_ln();
     let centre = |p: &Parameter| if *p == Parameter::Scale { scale } else { 0.0 };
     let space = Space {
         lower: parameters.iter().map(|p| centre(p) - width).collect(),
@@ -489,7 +490,7 @@ pub(crate) fn spread_variation(space: &Space, good: &[&[f64]], best: &[f64]) -> 
         if let Parameter::Factor(name) = parameter {
             let ratios: Vec<f64> = good
                 .iter()
-                .map(|x| (space.clamp(x)[i] - best_x[i]).exp())
+                .map(|x| (space.clamp(x)[i] - best_x[i]).det_exp())
                 .collect();
             let mean = ratios.iter().sum::<f64>() / ratios.len() as f64;
             let var = ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / ratios.len() as f64;
@@ -514,7 +515,7 @@ pub(crate) fn spread_variation(space: &Space, good: &[&[f64]], best: &[f64]) -> 
 fn rounded(value: &toml::Value) -> toml::Value {
     match value {
         toml::Value::Float(f) if *f != 0.0 && f.is_finite() => {
-            let digits = 5 - f.abs().log10().floor() as i32;
+            let digits = 5 - f.abs().det_log10().floor() as i32;
             let factor = 10_f64.powi(digits);
             toml::Value::Float((f * factor).round() / factor)
         }

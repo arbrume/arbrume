@@ -24,6 +24,7 @@
 //! internode ending there, so the surface at a node is exactly as wide as the graph says,
 //! which is what leaves and child axes are placed against.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Geometry;
 use glam::Vec3;
 use std::f32::consts::PI;
@@ -152,7 +153,7 @@ impl BaseProfile {
         if widening * (1.0 + lobes) < sweep.tolerance || length <= MIN_SPAN {
             return Self::Plain;
         }
-        let rings = 100.0_f32.ln() * (widening / (8.0 * sweep.tolerance)).sqrt();
+        let rings = 100.0_f32.det_ln() * (widening / (8.0 * sweep.tolerance)).sqrt();
         Self::Flare {
             length,
             rings: rings.ceil().clamp(1.0, MAX_BASE_RINGS),
@@ -355,7 +356,7 @@ fn angle(a: Vec3, b: Vec3) -> f32 {
     if a.dot(b) > 0.7 {
         sine_squared.sqrt() * (1.0 + sine_squared / 6.0)
     } else {
-        sine_squared.sqrt().atan2(a.dot(b))
+        sine_squared.sqrt().det_atan2(a.dot(b))
     }
 }
 

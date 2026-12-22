@@ -21,6 +21,7 @@
 
 use arbrume_core::curve::OrderCurve;
 use arbrume_core::graph::{ChainId, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{AxisCategory, AxisOrientation, Branching, Phyllotaxis, Species};
 use arbrume_grow::{
     BudFate, BudSite, Context, Flush, MeristemId, MeristemState, NoEnvironment, NoShedding, Plant,
@@ -150,7 +151,7 @@ fn direction(graph: &PlantGraph, node: NodeId) -> Vec3 {
 }
 
 fn angle_deg(a: Vec3, b: Vec3) -> f32 {
-    a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()
+    a.dot(b).clamp(-1.0, 1.0).det_acos().to_degrees()
 }
 
 fn close(value: f32, expected: f32, tolerance: f32) -> bool {

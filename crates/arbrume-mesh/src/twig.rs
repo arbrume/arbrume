@@ -49,6 +49,7 @@
 //! seed only.
 
 use crate::leaf::{LeafTemplate, midrib};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{Bark, Foliage, LeafAtlas};
 use glam::Vec3;
@@ -143,15 +144,15 @@ impl TwigBuilder<'_> {
         let side = up.cross(tangent);
         let (mut forward, mut normal) = (tangent, up);
         if let Some(azimuth) = azimuth {
-            let (sin, cos) = azimuth.sin_cos();
+            let (sin, cos) = azimuth.det_sin_cos();
             let radial = side * cos + up * sin;
-            let (incline_sin, incline_cos) = twig.inclination_deg.to_radians().sin_cos();
+            let (incline_sin, incline_cos) = twig.inclination_deg.to_radians().det_sin_cos();
             forward = tangent * incline_cos + radial * incline_sin;
             if twig.radial {
                 normal = radial.cross(tangent);
             }
         }
-        let turn = foliage.orientation_variation_deg.to_radians().tan();
+        let turn = foliage.orientation_variation_deg.to_radians().det_tan();
         let across = normal.cross(forward).try_normalize().unwrap_or(side);
         let lift = forward.cross(across);
         let forward =
@@ -218,7 +219,7 @@ impl TwigBuilder<'_> {
             let (origin, radius) = self.stem_mesh_at(t);
             let base = self.out.positions.len() as u32;
             for corner in 0..3 {
-                let (sin, cos) = (TAU * corner as f32 / 3.0).sin_cos();
+                let (sin, cos) = (TAU * corner as f32 / 3.0).det_sin_cos();
                 let radial = across * cos + frame.up * sin;
                 self.vertex(origin + radial * radius, radial);
             }
@@ -268,7 +269,7 @@ impl TwigBuilder<'_> {
             let (center, tangent, up) = self.stem_frame(t);
             let side = up.cross(tangent);
             for corner in 0..3 {
-                let (sin, cos) = (TAU * corner as f32 / 3.0).sin_cos();
+                let (sin, cos) = (TAU * corner as f32 / 3.0).det_sin_cos();
                 let radial = side * cos + up * sin;
                 self.vertex(center + radial * (radius * (1.0 - 0.6 * t)), radial);
             }
@@ -328,7 +329,7 @@ impl TwigBuilder<'_> {
         let spans: u32 = if self.bend.abs() > STEM_BEND { 2 } else { 1 };
         for fin in 0..twig.fins {
             let (sin, cos) =
-                (phase + std::f32::consts::PI * fin as f32 / twig.fins as f32).sin_cos();
+                (phase + std::f32::consts::PI * fin as f32 / twig.fins as f32).det_sin_cos();
             let first = self.out.positions.len() as u32;
             for station in 0..=spans {
                 let t = station as f32 / spans as f32;

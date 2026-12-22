@@ -1,8 +1,8 @@
 //! Snapshot of plants generated alone, which growing stands must not change.
 //!
 //! One line per case: its name, then a hash of the exact `f32` bits of the graph node
-//! positions and one of the mesh vertex positions, compared with the golden file of the
-//! platform (see `golden`).
+//! positions and one of the mesh vertex positions, compared with the golden file
+//! (see `golden`).
 
 mod golden;
 

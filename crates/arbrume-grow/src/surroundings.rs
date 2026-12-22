@@ -58,6 +58,7 @@ use crate::distance_field::DistanceField;
 use crate::tubes::Tubes;
 use crate::water::Water;
 use arbrume_core::graph::Aabb;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::SelfOrganization;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -170,7 +171,7 @@ impl Shape {
                 let local = point - base;
                 let radial = Vec3::new(local.x, 0.0, local.z).length() - radius;
                 let vertical = (-local.y).max(local.y - height);
-                radial.max(0.0).hypot(vertical.max(0.0)) + radial.max(vertical).min(0.0)
+                radial.max(0.0).det_hypot(vertical.max(0.0)) + radial.max(vertical).min(0.0)
             }
             Self::Cone {
                 base,
@@ -178,7 +179,7 @@ impl Shape {
                 height,
             } => {
                 let local = point - base;
-                let slope = radius.hypot(height);
+                let slope = radius.det_hypot(height);
                 let side = Vec3::new(local.x, 0.0, local.z).length() - radius;
                 let lateral = (side * height + local.y * radius) / slope;
                 lateral.max(-local.y)
@@ -487,13 +488,13 @@ impl Surroundings {
         };
         let (alpha, full) = (model.resource_coefficient, model.full_exposure);
         let exponent = model.light_exponent;
-        let open = alpha * full.powf(exponent);
+        let open = alpha * full.det_powf(exponent);
         if !(open > 1.0 && full > 0.0) {
             return 1.0;
         }
         // The margin keeps a seedling in the dark above one metamer through rounding.
         let resource = (1.0 + light.clamp(0.0, 1.0) * (open - 1.0)).max(1.0 + 16.0 * f32::EPSILON);
-        ((resource / alpha).powf(exponent.recip()) / full).clamp(0.0, 1.0)
+        ((resource / alpha).det_powf(exponent.recip()) / full).clamp(0.0, 1.0)
     }
 
     /// `true` when there is neither envelope nor occluder. Water blocks nothing and is

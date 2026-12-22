@@ -30,6 +30,7 @@
 
 use crate::{MeshCounts, MeshError, MeshOptions, Mesher, OrphanLeaves};
 use arbrume_core::graph::PlantGraph;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Species;
 
 /// Fraction of the base radius of the thinnest root axis that the radius cut of a level
@@ -161,7 +162,7 @@ pub fn level_options(
             .max((lod.radius_factor * tolerance).min(radius_cap)),
         max_drop_reach: base.max_drop_reach.min(lod.reach_factor * tolerance),
         leaf_fraction: base.leaf_fraction * quality,
-        twig_leaf_fraction: (base.twig_leaf_fraction * quality.powf(lod.twig_exponent))
+        twig_leaf_fraction: (base.twig_leaf_fraction * quality.det_powf(lod.twig_exponent))
             .clamp(f32::MIN_POSITIVE, 1.0),
         orphan_leaves: OrphanLeaves::Reattach,
         ..*base
@@ -200,8 +201,9 @@ impl Mesher {
         }];
         for k in 1..lod.levels {
             let above = levels[k - 1];
-            let budget = (levels[0].budget as f64 * f64::from(lod.triangle_ratio).powf(k as f64))
-                .floor() as usize;
+            let budget = (levels[0].budget as f64
+                * f64::from(lod.triangle_ratio).det_powf(k as f64))
+            .floor() as usize;
             let limit = budget.min(above.counts.triangles());
             let (quality, counts) = self.search(graph, species, base, lod, &above, limit)?;
             let options = level_options(base, quality, lod, self.radius_cap);

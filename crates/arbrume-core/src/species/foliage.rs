@@ -10,6 +10,7 @@
 use super::leaf_texture::{Margin, Venation, validate_texture};
 use super::{SpeciesError, check_color, check_range};
 use crate::curve::Curve;
+use crate::math::DetMath;
 use serde::{Deserialize, Serialize};
 
 /// Largest value of [`Foliage::segments`].
@@ -364,8 +365,8 @@ impl Foliage {
         let (a, b) = self.shape.exponents();
         let t = t.clamp(0.0, 1.0);
         let widest = a / (a + b);
-        let peak = widest.powf(a) * (1.0 - widest).powf(b);
-        t.powf(a) * (1.0 - t).powf(b) / peak
+        let peak = widest.det_powf(a) * (1.0 - widest).det_powf(b);
+        t.det_powf(a) * (1.0 - t).det_powf(b) / peak
     }
 
     /// `true` when leaves are flat textured cards instead of outline meshes.

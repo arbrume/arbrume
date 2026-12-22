@@ -21,6 +21,7 @@
 
 use crate::plant::Plant;
 use arbrume_core::graph::{ChainId, NodeId};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{RadiusModel, Species};
 
 /// Sets every internode radius of a contiguous plant. `scale` is the factor already
@@ -85,7 +86,8 @@ fn tapered_radii(plant: &Plant, species: &Species, scale: f32) -> Vec<f32> {
                 } else {
                     0.0
                 };
-                let derived = bases[parent.index()] * ratio.powf(geometry.child_radius_exponent);
+                let derived =
+                    bases[parent.index()] * ratio.det_powf(geometry.child_radius_exponent);
                 derived.min(radii[chain.attach.index()])
             }
         };

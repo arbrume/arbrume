@@ -27,6 +27,7 @@
 //! their own births ([`GrowthRecord::is_last_cycle`]).
 
 use arbrume_core::graph::{ChainId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{RadiusModel, Species};
 
 /// A grown plant that can be shown at any earlier age. Made by
@@ -112,7 +113,7 @@ pub fn radii_at_cycle(
 /// Pipe model over the nodes born by `cycle`.
 fn pipe(graph: &PlantGraph, species: &Species, scale: f32, cycle: u16, radii: &mut [f32]) {
     let exponent = species.geometry.pipe_exponent;
-    let tip_area = (species.geometry.tip_radius * scale).powf(exponent);
+    let tip_area = (species.geometry.tip_radius * scale).det_powf(exponent);
     let trim = species.geometry.pipe_trim(scale);
     let (births, parents) = (graph.births(), graph.parents());
     for node in (0..radii.len()).rev() {
@@ -125,7 +126,7 @@ fn pipe(graph: &PlantGraph, species: &Species, scale: f32, cycle: u16, radii: &m
         } else {
             tip_area
         };
-        radii[node] = (area.powf(exponent.recip()) - trim).max(0.0);
+        radii[node] = (area.det_powf(exponent.recip()) - trim).max(0.0);
         if parents[node].is_some() {
             radii[parents[node].index()] += area;
         }
@@ -175,7 +176,8 @@ fn tapered(graph: &PlantGraph, species: &Species, cycle: u16, radii: &mut [f32])
                 } else {
                     0.0
                 };
-                let derived = bases[parent.index()] * ratio.powf(geometry.child_radius_exponent);
+                let derived =
+                    bases[parent.index()] * ratio.det_powf(geometry.child_radius_exponent);
                 derived.min(radii[chain.attach.index()])
             }
         };

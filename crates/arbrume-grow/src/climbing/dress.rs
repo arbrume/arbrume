@@ -24,6 +24,7 @@ use crate::math::{UP, perpendicular, reject};
 use crate::stage::Context;
 use crate::surroundings::Surroundings;
 use arbrume_core::graph::{ChainKind, Metamer, NodeId, OrganKind, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{Attachment, Climbing};
 use glam::Vec3;
@@ -239,14 +240,14 @@ fn coil(start: Vec3, axis: Vec3, climbing: &Climbing, phase: f32) -> Vec<Vec3> {
     let radius = 0.95 * coil_length / (TAU * turns);
     let rise = coil_length * (1.0 - 0.95_f32 * 0.95).sqrt();
     let base = perpendicular(axis, UP);
-    let (sin, cos) = phase.sin_cos();
+    let (sin, cos) = phase.det_sin_cos();
     let u = base * cos + axis.cross(base) * sin;
     let v = axis.cross(u);
     let centre = stalk_end - u * radius;
     for step in 1..=nodes {
         let t = step as f32 / nodes as f32;
         let angle = TAU * turns * t;
-        let (sin, cos) = angle.sin_cos();
+        let (sin, cos) = angle.det_sin_cos();
         let around = u * cos + v * sin;
         points.push(centre + around * radius + axis * (rise * t));
     }

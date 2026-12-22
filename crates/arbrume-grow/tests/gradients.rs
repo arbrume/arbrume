@@ -9,6 +9,7 @@
 
 use arbrume_core::curve::{Curve, OrderCurve};
 use arbrume_core::graph::{Chain, NodeFlags, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Branching, BranchingPattern, GrowthRhythm, Phyllotaxis, Species};
 use arbrume_grow::{GrowParams, grow};
 use glam::Vec3;
@@ -66,13 +67,13 @@ fn direction(graph: &PlantGraph, node: NodeId) -> Vec3 {
 }
 
 fn angle_deg(a: Vec3, b: Vec3) -> f32 {
-    a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()
+    a.dot(b).clamp(-1.0, 1.0).det_acos().to_degrees()
 }
 
 /// Horizontal distance from the trunk to the tip of `chain`.
 fn reach(graph: &PlantGraph, chain: &Chain) -> f32 {
     let tip = graph.position(chain.last);
-    tip.x.hypot(tip.z)
+    tip.x.det_hypot(tip.z)
 }
 
 #[test]
@@ -196,7 +197,7 @@ fn the_internode_curve_sets_the_node_density() {
     let curve = points(&[[0.0, 0.2], [1.0, 0.05]]);
     species.growth.internode_length = OrderCurve::uniform(curve);
     let graph = grown(&species, 4, MATURE);
-    let expected = TRUNK * (0.2_f32 / 0.05).ln() / 0.15;
+    let expected = TRUNK * (0.2_f32 / 0.05).det_ln() / 0.15;
     let count = graph.node_count() as f32;
     assert!(
         (count - expected).abs() < 3.0,

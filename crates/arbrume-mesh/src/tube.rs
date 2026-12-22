@@ -32,6 +32,7 @@
 
 use crate::junction::{Foot, Junction};
 use crate::ring::Ring;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Geometry;
 use glam::Vec3;
 use std::f32::consts::TAU;
@@ -70,7 +71,7 @@ impl Circles {
         self.points.reserve(Self::start(max_sides + 1));
         for sides in 0..=max_sides {
             for corner in 0..sides {
-                let (sin, cos) = (TAU * corner as f32 / sides as f32).sin_cos();
+                let (sin, cos) = (TAU * corner as f32 / sides as f32).det_sin_cos();
                 self.points.push([cos, sin]);
             }
             self.points.push([1.0, 0.0]);
@@ -243,7 +244,7 @@ fn ring_corner(
     if ring.lobe > 0.0 {
         let count = lobes as f32;
         let phase = count * TAU * (corner % ring.sides as usize) as f32 / ring.sides as f32;
-        let (wave_sin, wave_cos) = phase.sin_cos();
+        let (wave_sin, wave_cos) = phase.det_sin_cos();
         let rho = ring.radius + ring.lobe * wave_sin;
         let around = ring.lobe * count * wave_cos / rho;
         let along = slope + lobe_slope * wave_sin;
@@ -511,6 +512,7 @@ pub(crate) fn write_tube(
 mod tests {
     use super::{Circles, Joins, Style, TubeOut, tube_counts, write_tube};
     use crate::ring::{Axis, BaseProfile, Ring, Sweep, frame_rings, sample_axis, transport};
+    use arbrume_core::math::DetMath;
     use arbrume_core::species::{Geometry, Tip, TipShape};
     use glam::Vec3;
 
@@ -571,8 +573,8 @@ mod tests {
             .map(|step| {
                 let angle = step as f32 * std::f32::consts::FRAC_PI_2 / 8.0;
                 Ring {
-                    center: Vec3::new(angle.sin(), 1.0 - angle.cos(), 0.0),
-                    tangent: Vec3::new(angle.cos(), angle.sin(), 0.0),
+                    center: Vec3::new(angle.det_sin(), 1.0 - angle.det_cos(), 0.0),
+                    tangent: Vec3::new(angle.det_cos(), angle.det_sin(), 0.0),
                     arc: angle,
                     radius: 0.1,
                     lobe: 0.0,
@@ -800,7 +802,7 @@ mod tests {
         let mut normal = Vec3::X;
         for step in 1..=400 {
             let t = step as f32 * 0.05;
-            let next = Vec3::new(t.cos() * 0.6, 1.0, t.sin() * 0.6).normalize();
+            let next = Vec3::new(t.det_cos() * 0.6, 1.0, t.det_sin() * 0.6).normalize();
             let moved = transport(normal, tangent, next);
             assert!((moved.length() - 1.0).abs() < 1e-5);
             assert!(moved.dot(next).abs() < 1e-5);

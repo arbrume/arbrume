@@ -9,6 +9,7 @@
 //! stores them one after the other. Maps the textures hold as 16-bit floats (`R16F`:
 //! resources, boost, mask) are rounded to that precision here, once, for both backends.
 
+use arbrume_core::math::DetMath;
 use half::f16;
 
 use crate::data::{MAX_SPECIES, SpeciesParams};
@@ -331,7 +332,7 @@ impl Buffers {
     #[must_use]
     pub fn age_for_height(&self, s: usize, height: f32) -> f32 {
         let sp = &self.s_params[s];
-        (sp.a_max / sp.q) * (2.0 / (height / sp.hmax + 1.0) - 1.0).ln()
+        (sp.a_max / sp.q) * (2.0 / (height / sp.hmax + 1.0) - 1.0).det_ln()
     }
 
     /// Puts a mature tree of species `s` and `height` meters in the 2 m cell `(x, y)`, with

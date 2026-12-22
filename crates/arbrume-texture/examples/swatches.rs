@@ -7,6 +7,7 @@
 //! synthesis time of each texture. Species files given on the command line are added to
 //! both sheets.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Species;
 use arbrume_texture::{Image, bark_maps, leaf_maps};
 use glam::Vec3;
@@ -126,7 +127,7 @@ impl Sheet {
 /// applied to sRGB codes (approximately, with a 2.2 gamma).
 fn factor(color: [f32; 3], mean: [f32; 3]) -> Vec3 {
     Vec3::from_array(std::array::from_fn(|c| {
-        (color[c] / mean[c]).min(1.0).powf(1.0 / 2.2)
+        (color[c] / mean[c]).min(1.0).det_powf(1.0 / 2.2)
     }))
 }
 

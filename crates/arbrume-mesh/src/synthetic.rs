@@ -11,6 +11,7 @@
 //! a function of the parameters only.
 
 use arbrume_core::graph::{ChainKind, Metamer, NodeId, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use glam::Vec3;
 
@@ -166,8 +167,8 @@ impl Builder<'_> {
     fn lateral_direction(&self, axis: Vec3, index: u32, angle: f32) -> Vec3 {
         let azimuth = index as f32 * DIVERGENCE + self.rng(1).signed() * 0.3;
         let (u, v) = axis.any_orthonormal_pair();
-        let radial = u * azimuth.cos() + v * azimuth.sin();
-        axis * angle.cos() + radial * angle.sin()
+        let radial = u * azimuth.det_cos() + v * azimuth.det_sin();
+        axis * angle.det_cos() + radial * angle.det_sin()
     }
 
     /// Queues a lateral axis at `place` when the draw says so.

@@ -49,6 +49,7 @@
 
 #![forbid(unsafe_code)]
 
+use arbrume_core::math::DetMath;
 use std::collections::BTreeMap;
 
 use arbrume_core::graph::{NodeId, PlantGraph};
@@ -204,7 +205,7 @@ struct Chain {
 /// Angle between two vectors in degrees, `None` when one is zero.
 fn angle(a: Vec3, b: Vec3) -> Option<f64> {
     let (a, b) = (a.try_normalize()?, b.try_normalize()?);
-    Some(f64::from(a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()))
+    Some(f64::from(a.dot(b).clamp(-1.0, 1.0).det_acos().to_degrees()))
 }
 
 /// Volume of the frustum of the internode of `node`.

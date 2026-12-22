@@ -1,5 +1,6 @@
 //! Tests of the distance, the evolution strategy and the fit.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_fit::{
     Checkpoint, Cmaes, CmaesSettings, DistanceOptions, FitOptions, TreeSkeleton, distance, fit,
@@ -160,7 +161,7 @@ fn cmaes_state_round_trips_through_json() {
         },
     );
     let xs = cmaes.ask();
-    let values: Vec<f64> = xs.iter().map(|x| x.iter().sum::<f64>().sin()).collect();
+    let values: Vec<f64> = xs.iter().map(|x| x.iter().sum::<f64>().det_sin()).collect();
     cmaes.tell(&xs, &values);
     let back: Cmaes = serde_json::from_str(&serde_json::to_string(&cmaes).unwrap()).unwrap();
     assert_eq!(back, cmaes);

@@ -1,5 +1,6 @@
 //! Small vector helpers shared by the growth stages. All directions are unit vectors.
 
+use arbrume_core::math::DetMath;
 use glam::Vec3;
 
 /// The direction opposite to gravity.
@@ -24,7 +25,7 @@ pub(crate) fn perpendicular(heading: Vec3, hint: Vec3) -> Vec3 {
 /// `towards`, which must be orthogonal to it.
 #[inline]
 pub(crate) fn tilt(heading: Vec3, towards: Vec3, angle: f32) -> Vec3 {
-    let (sin, cos) = angle.sin_cos();
+    let (sin, cos) = angle.det_sin_cos();
     heading * cos + towards * sin
 }
 
@@ -32,7 +33,7 @@ pub(crate) fn tilt(heading: Vec3, towards: Vec3, angle: f32) -> Vec3 {
 /// `heading`. `side` must be orthogonal to `heading`.
 #[inline]
 pub(crate) fn radial(heading: Vec3, side: Vec3, azimuth: f32) -> Vec3 {
-    let (sin, cos) = azimuth.sin_cos();
+    let (sin, cos) = azimuth.det_sin_cos();
     side * cos + heading.cross(side) * sin
 }
 
@@ -53,6 +54,7 @@ pub(crate) fn upward_normal(heading: Vec3, fallback: Vec3) -> Vec3 {
 #[cfg(test)]
 mod tests {
     use super::{UP, horizontal_side, perpendicular, radial, tilt, upward_normal};
+    use arbrume_core::math::DetMath;
     use glam::Vec3;
 
     #[test]
@@ -62,9 +64,9 @@ mod tests {
         assert!(side.dot(heading).abs() < 1e-6 && (side.length() - 1.0).abs() < 1e-6);
         let around = radial(heading, side, 1.0);
         assert!(around.dot(heading).abs() < 1e-6 && (around.length() - 1.0).abs() < 1e-6);
-        assert!((around.dot(side) - 1.0_f32.cos()).abs() < 1e-6);
+        assert!((around.dot(side) - 1.0_f32.det_cos()).abs() < 1e-6);
         let tilted = tilt(heading, side, 0.5);
-        assert!((tilted.dot(heading) - 0.5_f32.cos()).abs() < 1e-6);
+        assert!((tilted.dot(heading) - 0.5_f32.det_cos()).abs() < 1e-6);
         assert!(horizontal_side(heading, side).y.abs() < 1e-6);
         assert!(upward_normal(heading, side).y > 0.0);
     }

@@ -52,6 +52,7 @@ use crate::MeshOptions;
 use crate::bark::BarkPlan;
 use crate::ring::{Axis, BaseProfile, MIN_SPAN, Ring, Sweep, seam_direction};
 use arbrume_core::graph::{ChainId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Geometry;
 use glam::Vec3;
 use std::f32::consts::{PI, TAU};
@@ -278,7 +279,7 @@ pub(crate) fn corner(sides: u32, corner: u32) -> [f32; 2] {
         (0..=MAX_SIDES)
             .flat_map(|n| {
                 (0..n).map(move |k| {
-                    let (sin, cos) = (TAU * k as f32 / n as f32).sin_cos();
+                    let (sin, cos) = (TAU * k as f32 / n as f32).det_sin_cos();
                     [cos, sin]
                 })
             })
@@ -391,7 +392,7 @@ pub(crate) const fn margin(collar: &Collar) -> f32 {
 fn angle(host: &Host, normal: Vec3, point: Vec3) -> f32 {
     let offset = (point - host.origin).reject_from_normalized(host.tangent);
     let binormal = host.tangent.cross(normal);
-    offset.dot(binormal).atan2(offset.dot(normal))
+    offset.dot(binormal).det_atan2(offset.dot(normal))
 }
 
 /// Angle of the footprint centre and the half-widths of its angular extent below and
@@ -411,7 +412,7 @@ pub(crate) fn angular_extent(
         let turn = (angle(&junction.host, normal, point) - centre + PI).rem_euclid(TAU) - PI;
         (below, above) = (below.min(turn), above.max(turn));
     }
-    let extra = (margin(collar) / junction.host.radius).min(1.0).asin();
+    let extra = (margin(collar) / junction.host.radius).min(1.0).det_asin();
     (centre, extra - below, above + extra)
 }
 
@@ -469,7 +470,7 @@ impl Grid<'_> {
         let binormal = ring.tangent.cross(ring.normal);
         let turn = radial
             .dot(binormal)
-            .atan2(radial.dot(ring.normal))
+            .det_atan2(radial.dot(ring.normal))
             .rem_euclid(TAU);
         let step = TAU / ring.sides as f32;
         let side = ((turn / step).floor() as u32).min(ring.sides - 1);
@@ -483,7 +484,7 @@ impl Grid<'_> {
 
     /// Point of the meshed surface at `turn` (from the hole normal) and `height`.
     fn point(&self, turn: f32, height: f32) -> Vec3 {
-        let (sin, cos) = turn.sin_cos();
+        let (sin, cos) = turn.det_sin_cos();
         let radial = self.normal * cos + self.binormal * sin;
         let arc = self.host.arc + height;
         let [low, high] = self.rows;
@@ -860,7 +861,7 @@ pub(crate) fn plan_children(
             margin: 0.0,
         };
         let host = host(axis, geometry, &plan.scratch.arcs, index);
-        let sagitta = host.radius * (1.0 - (PI / sweep.sides(host.radius, 0.0) as f32).cos());
+        let sagitta = host.radius * (1.0 - (PI / sweep.sides(host.radius, 0.0) as f32).det_cos());
         let collar = Collar {
             margin: (MARGIN * collar.radius).max(sagitta),
             ..collar
@@ -1204,6 +1205,7 @@ fn place_one(plan: &mut BarkPlan, start: usize, holes_start: usize, index: usize
 #[cfg(test)]
 mod tests {
     use super::{Hole, stitch};
+    use arbrume_core::math::DetMath;
 
     #[test]
     fn rim_runs_around_the_rectangle() {
@@ -1241,7 +1243,7 @@ mod tests {
         let inner: Vec<[f32; 2]> = (0..5)
             .map(|k| {
                 let a = std::f32::consts::TAU * k as f32 / 5.0 + 0.3;
-                [0.6 * a.cos() + 0.2, 0.9 * a.sin()]
+                [0.6 * a.det_cos() + 0.2, 0.9 * a.det_sin()]
             })
             .collect();
         let all: Vec<[f32; 2]> = outer.iter().chain(&inner).copied().collect();

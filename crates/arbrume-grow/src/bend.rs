@@ -23,6 +23,7 @@
 
 use crate::math::{UP, reject};
 use arbrume_core::graph::{NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use glam::{Quat, Vec3};
 use std::f32::consts::{FRAC_PI_4, PI};
 
@@ -46,7 +47,7 @@ fn sag(volume: f32, lever: Vec3, (length, radius): (f32, f32), compliance: f32) 
     }
     let stiffness = FRAC_PI_4 * radius.powi(4);
     let angle = compliance * volume * reach * length / stiffness;
-    let hanging = reach.atan2(-lever.y);
+    let hanging = reach.det_atan2(-lever.y);
     Quat::from_axis_angle(axis, angle.min(hanging))
 }
 
@@ -104,6 +105,7 @@ pub(crate) fn bend_under_weight(graph: &mut PlantGraph, compliance: f32) {
 mod tests {
     use super::bend_under_weight;
     use arbrume_core::graph::{Metamer, PlantGraph};
+    use arbrume_core::math::DetMath;
     use glam::Vec3;
 
     /// Horizontal branch of `count` internodes of 0.5 m and 1 cm radius.
@@ -139,7 +141,7 @@ mod tests {
         let stiffness = std::f32::consts::FRAC_PI_4 * 1e-8;
         let expected = 1e-6 * volume * 0.5 * 0.5 / stiffness;
         let first = graph.positions()[0];
-        assert!(((-first.y).atan2(first.x) - expected).abs() < 1e-5);
+        assert!(((-first.y).det_atan2(first.x) - expected).abs() < 1e-5);
     }
 
     #[test]

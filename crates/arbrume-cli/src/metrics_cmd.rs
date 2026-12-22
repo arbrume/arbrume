@@ -13,6 +13,7 @@
 //! deviation over the plants of the per-plant value (the mean of a local feature, the
 //! value of a global one). `--json` prints every feature.
 
+use arbrume_core::math::DetMath;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -124,7 +125,7 @@ fn significant(value: f64) -> String {
     } else if !(0.01..10_000.0).contains(&magnitude) {
         format!("{value:.2e}")
     } else {
-        let decimals = (2 - magnitude.log10().floor() as i32).max(0) as usize;
+        let decimals = (2 - magnitude.det_log10().floor() as i32).max(0) as usize;
         format!("{value:.decimals$}")
     }
 }

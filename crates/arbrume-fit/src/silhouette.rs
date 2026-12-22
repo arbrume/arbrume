@@ -49,6 +49,7 @@
 //! closed (a grey dilation then erosion over `close` pixels) and its holes filled, and
 //! `density` and `detail`, which read what such a mask does not hold, weigh nothing.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, TreeMesh};
 use arbrume_raster::Image;
 use arbrume_raster::raster::{DrawCall, NO_TRIANGLE, VisibilityBuffer, rasterize};
@@ -78,9 +79,9 @@ pub struct View {
 impl View {
     /// Right, up and towards-the-camera unit vectors of the view.
     fn axes(self) -> [Vec3; 3] {
-        let (sin_a, cos_a) = self.azimuth.to_radians().sin_cos();
+        let (sin_a, cos_a) = self.azimuth.to_radians().det_sin_cos();
         let elevation = self.elevation.clamp(-MAX_ELEVATION, MAX_ELEVATION);
-        let (sin_e, cos_e) = elevation.to_radians().sin_cos();
+        let (sin_e, cos_e) = elevation.to_radians().det_sin_cos();
         let toward = Vec3::new(cos_e * sin_a, sin_e, cos_e * cos_a);
         let right = Vec3::new(cos_a, 0.0, -sin_a);
         [right, toward.cross(right), toward]
@@ -864,6 +865,7 @@ pub fn silhouette_distance(
 #[cfg(test)]
 mod tests {
     use super::{ImageTerms, Silhouette, SilhouetteOptions, silhouette_distance};
+    use arbrume_core::math::DetMath;
 
     /// A `w` by `h` mask covered where `inside(x, y)`.
     fn mask(w: usize, h: usize, inside: impl Fn(usize, usize) -> bool) -> Vec<f32> {
@@ -874,7 +876,7 @@ mod tests {
 
     fn disc(w: usize, h: usize, cx: f32, cy: f32, r: f32) -> Vec<f32> {
         mask(w, h, |x, y| {
-            (x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy) <= r
+            (x as f32 + 0.5 - cx).det_hypot(y as f32 + 0.5 - cy) <= r
         })
     }
 
@@ -909,7 +911,7 @@ mod tests {
     #[test]
     fn outline_options_fill_a_ring() {
         let ring = mask(100, 100, |x, y| {
-            let d = (x as f32 - 49.5).hypot(y as f32 - 49.5);
+            let d = (x as f32 - 49.5).det_hypot(y as f32 - 49.5);
             (30.0..=48.0).contains(&d)
         });
         let full = disc(100, 100, 50.0, 50.0, 48.0);
@@ -927,7 +929,7 @@ mod tests {
     #[test]
     fn a_filled_outline_keeps_its_share_of_wood() {
         let ring = mask(100, 100, |x, y| {
-            let d = (x as f32 - 49.5).hypot(y as f32 - 49.5);
+            let d = (x as f32 - 49.5).det_hypot(y as f32 - 49.5);
             (30.0..=48.0).contains(&d)
         });
         let none = vec![0.0; ring.len()];

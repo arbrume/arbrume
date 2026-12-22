@@ -14,6 +14,7 @@
 use crate::leaf::CellImage;
 use crate::noise::{random, smoothstep};
 use crate::surface::height_normals;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Bark, Foliage};
 use glam::{Vec2, Vec3};
 
@@ -42,8 +43,8 @@ fn needles(foliage: &Foliage, texel: f32, seed: u64) -> Vec<Needle> {
             }
             let along = twig.length * (i as f32 + 0.5 + 0.8 * jitter(0xC1)) / per_side as f32;
             let turn = angle + 0.25 * jitter(0xC2);
-            let direction = Vec2::new(turn.cos(), side * turn.sin());
-            let reach = twig.fin_width / turn.sin().max(0.2);
+            let direction = Vec2::new(turn.det_cos(), side * turn.det_sin());
+            let reach = twig.fin_width / turn.det_sin().max(0.2);
             let mut length = foliage.length * (1.0 + 0.3 * jitter(0xC3));
             if twig.radial {
                 length *= 0.55 + 0.45 * random(seed, i, side_index as u32, 0xC4);

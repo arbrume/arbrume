@@ -9,6 +9,7 @@
 //! shader only feeds two factors that are commented out of the burn probability, so it is
 //! not evaluated.
 
+use arbrume_core::math::DetMath;
 use rayon::prelude::*;
 
 use crate::buffers::{Buffers, LAYER_TEMPERATURE};
@@ -42,7 +43,7 @@ fn ignited(b: &Buffers, st: &Settings, uv: [i32; 2]) -> Vec<usize> {
     let h0 = get_terrain_height(b, uv);
     let wind = st.wind_dir;
     let canopy = b.canopy[(uv[0] / 5 + d.nx10 * (uv[1] / 5)) as usize][0];
-    let p_height = (canopy / 50.0).powf(HEIGHT_D);
+    let p_height = (canopy / 50.0).det_powf(HEIGHT_D);
     let mut cells = Vec::new();
     for (i, j) in (-1..2).flat_map(|i| (-1..2).map(move |j| (i, j))) {
         let pos = [uv[0] + i, uv[1] + j];
@@ -52,12 +53,12 @@ fn ignited(b: &Buffers, st: &Settings, uv: [i32; 2]) -> Vec<usize> {
         }
         let h1 = get_terrain_height(b, pos);
         let dist = ((i * i * 2 * 2 + j * j * 2 * 2) as f32).sqrt();
-        let slope = ((h1 - h0) / dist).atan() * 180.0 / PI;
+        let slope = ((h1 - h0) / dist).det_atan() * 180.0 / PI;
         let dir = [i as f32 / dist, j as f32 / dist];
-        let p_slope = (SLOPE_A * slope).exp();
-        let lengths = dir[0].hypot(dir[1]) * wind[0].hypot(wind[1]);
+        let p_slope = (SLOPE_A * slope).det_exp();
+        let lengths = dir[0].det_hypot(dir[1]) * wind[0].det_hypot(wind[1]);
         let cos_w = (dir[0] * wind[0] + dir[1] * wind[1]) / lengths;
-        let p_wind = (st.wind_speed * (WIND_C[0] + WIND_C[1] * (cos_w - 1.0))).exp();
+        let p_wind = (st.wind_speed * (WIND_C[0] + WIND_C[1] * (cos_w - 1.0))).det_exp();
         let p_burn = P0 * p_height * p_slope * p_wind;
         let r = hash01_cell(uv, st.year, 8 + (i + 1) * 3 + (j + 1));
         let cell = (pos[0] + d.nx2 * pos[1]) as usize;

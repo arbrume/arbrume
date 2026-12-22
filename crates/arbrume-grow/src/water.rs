@@ -16,6 +16,7 @@
 //! * `density` is that of the water, in kg/m³: about 1000 for fresh water and 1025 for
 //!   sea water.
 
+use arbrume_core::math::DetMath;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -76,7 +77,7 @@ impl Water {
     #[must_use]
     pub fn light_at(&self, height: f32) -> f32 {
         let depth = (self.level() - height).max(0.0);
-        (-self.attenuation * depth).exp()
+        (-self.attenuation * depth).det_exp()
     }
 
     /// Checks that every value is finite and in its domain.
@@ -104,6 +105,7 @@ impl Water {
 #[cfg(test)]
 mod tests {
     use super::Water;
+    use arbrume_core::math::DetMath;
     use glam::Vec3;
 
     #[test]
@@ -115,7 +117,7 @@ mod tests {
         assert!((water.light_at(10.0) - 1.0).abs() < 1e-6);
         assert!((water.light_at(12.0) - 1.0).abs() < 1e-6);
         let ratio = water.light_at(6.0) / water.light_at(8.0);
-        assert!((ratio - (-1.0_f32).exp()).abs() < 1e-5);
+        assert!((ratio - (-1.0_f32).det_exp()).abs() < 1e-5);
     }
 
     #[test]

@@ -15,6 +15,7 @@
 //! intensity whose `L_s` is [`SATURATION`] and reports the species as saturated.
 
 /// Largest `L_s`: beyond it `exp(-L_s)` is below `1e-13` and more candidates add nothing.
+use arbrume_core::math::DetMath;
 pub const SATURATION: f64 = 30.0;
 /// Most iterations of the fixed point.
 const ITERATIONS: usize = 1000;
@@ -26,7 +27,7 @@ fn inverse_survival(load: f64) -> f64 {
     if load < 1e-9 {
         1.0 + load / 2.0
     } else {
-        load / -(-load).exp_m1()
+        load / -(-load).det_exp_m1()
     }
 }
 

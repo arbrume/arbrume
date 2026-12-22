@@ -22,6 +22,7 @@
 //! There are at most `species x age_bands x vigor_bands x variants` meshes, whatever the
 //! size of the landscape.
 
+use arbrume_core::math::DetMath;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -588,7 +589,12 @@ fn place(
         let [x, z] = ground_position(tree, terrain, &options);
         Instance {
             position: [x, terrain.height(x, z), z],
-            rotation: [0.0, half_yaw.sin() as f32, 0.0, half_yaw.cos() as f32],
+            rotation: [
+                0.0,
+                half_yaw.det_sin() as f32,
+                0.0,
+                half_yaw.det_cos() as f32,
+            ],
             scale: tree.h as f32 / variants[k].height,
             species: *g as u16,
             variant: k as u16,

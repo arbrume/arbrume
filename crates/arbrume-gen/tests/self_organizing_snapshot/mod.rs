@@ -2,8 +2,8 @@
 //! that must leave those plants unchanged.
 //!
 //! One line per case: its name, then a hash of the exact `f32` bits of the graph node
-//! positions and one of the mesh vertex positions, compared with the golden file of the
-//! platform (see `golden`).
+//! positions and one of the mesh vertex positions, compared with the golden file
+//! (see `golden`).
 
 use std::fmt::Write as _;
 
@@ -60,7 +60,7 @@ fn snapshot() -> String {
     text
 }
 
-/// Compares the snapshot with the golden file `<name>` of the platform
+/// Compares the snapshot with the golden file `<name>`
 /// ([`golden::check`]).
 pub fn check(name: &str) {
     let got = snapshot();

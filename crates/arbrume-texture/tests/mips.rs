@@ -1,6 +1,7 @@
 //! Mip chains of alpha-masked textures: coverage kept per level, frames apart, colour
 //! bled into empty texels, and the KTX2 layout.
 
+use arbrume_core::math::DetMath;
 use arbrume_texture::Image;
 use arbrume_texture::mips::{BLEED_PASSES, MipAlpha, MipLevel, ktx2, mip_chain};
 use ruzstd::decoding::StreamingDecoder;
@@ -98,7 +99,7 @@ fn dither_mode_keeps_the_mean_coverage_of_each_frame() {
         let (fx, fy) = (x % size, y % size);
         let coverage =
             ((x / size + frames * (y / size)) as f32 + 1.0) / (frames * frames + 1) as f32;
-        let inside = (fx as f32 - 31.5).hypot(fy as f32 - 31.5) < 28.0;
+        let inside = (fx as f32 - 31.5).det_hypot(fy as f32 - 31.5) < 28.0;
         let opaque = inside && coverage > hash(x, y);
         [200, 90, 40, if opaque { 255 } else { 0 }]
     });
@@ -141,7 +142,7 @@ fn check_frames(level: &MipLevel, tile: u32, single: bool, k: usize) {
 fn frames_do_not_bleed_into_each_other() {
     let size = 32;
     let source = image(2 * size, |x, y| {
-        let inside = x < size && y < size && (x as f32 - 15.5).hypot(y as f32 - 15.5) < 12.0;
+        let inside = x < size && y < size && (x as f32 - 15.5).det_hypot(y as f32 - 15.5) < 12.0;
         if inside {
             [255, 0, 0, 255]
         } else if x >= size && y < size {

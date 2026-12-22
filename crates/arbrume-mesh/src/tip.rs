@@ -21,6 +21,7 @@
 //! inner wall. The angle steps keep the chord within the mesh tolerance.
 
 use crate::ring::{Ring, Sweep};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Tip, TipShape};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
@@ -37,7 +38,7 @@ const KEEP_BASE: f32 = 0.1;
 /// Number of steps that follow an arc of `angle` radians on a circle of `radius` within
 /// `tolerance`.
 fn arc_steps(angle: f32, radius: f32, tolerance: f32) -> u32 {
-    let step = 2.0 * (1.0 - (tolerance / radius).min(1.0)).acos();
+    let step = 2.0 * (1.0 - (tolerance / radius).min(1.0)).det_acos();
     let steps = if step > 0.0 {
         (angle / step).ceil()
     } else {
@@ -78,7 +79,7 @@ fn round(out: &mut Vec<Ring>, sweep: &Sweep) {
     };
     let steps = arc_steps(FRAC_PI_2, last.radius, sweep.tolerance);
     for step in 1..steps {
-        let (sin, cos) = (FRAC_PI_2 * step as f32 / steps as f32).sin_cos();
+        let (sin, cos) = (FRAC_PI_2 * step as f32 / steps as f32).det_sin_cos();
         out.push(ring_after(
             &last,
             sweep,
@@ -98,7 +99,7 @@ fn open(out: &mut Vec<Ring>, first: usize, sweep: &Sweep, tip: &Tip) {
     let half = 0.5 * wall;
     let steps = arc_steps(PI, half, sweep.tolerance);
     for step in 1..=steps {
-        let (sin, cos) = (PI * step as f32 / steps as f32).sin_cos();
+        let (sin, cos) = (PI * step as f32 / steps as f32).det_sin_cos();
         let radius = last.radius - half + half * cos;
         out.push(ring_after(&last, sweep, half * sin, radius, [cos, sin]));
     }

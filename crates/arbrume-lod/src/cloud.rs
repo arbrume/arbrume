@@ -30,6 +30,7 @@
 //! for the choice, each sampled face standing for `stride` faces.
 
 use crate::{BillboardOptions, Bounds3, Plane};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, TreeMesh};
 use glam::Vec3;
 
@@ -116,7 +117,7 @@ fn hemisphere(count: usize) -> Vec<Vec3> {
             let y = (i as f32 + 0.5) / count as f32;
             let ring = (1.0 - y * y).sqrt();
             let angle = golden * i as f32;
-            Vec3::new(ring * angle.cos(), y, ring * angle.sin())
+            Vec3::new(ring * angle.det_cos(), y, ring * angle.det_sin())
         })
         .collect()
 }
@@ -124,7 +125,7 @@ fn hemisphere(count: usize) -> Vec<Vec3> {
 /// Penalty factor of planes of normal `d`: 1 up to the cutoff elevation, then falling
 /// linearly to `1 - horizontal_penalty` for a horizontal plane (vertical normal).
 fn penalty_factor(d: Vec3, options: &BillboardOptions) -> f32 {
-    let elevation = d.y.abs().clamp(0.0, 1.0).asin().to_degrees();
+    let elevation = d.y.abs().clamp(0.0, 1.0).det_asin().to_degrees();
     let cutoff = options.penalty_cutoff_deg.clamp(0.0, 89.0);
     let ramp = ((elevation - cutoff) / (90.0 - cutoff)).clamp(0.0, 1.0);
     1.0 - options.horizontal_penalty.clamp(0.0, 1.0) * ramp

@@ -2,6 +2,7 @@
 //! depth-first order and compaction.
 
 use super::{ChainId, NodeId, PlantGraph};
+use crate::math::DetMath;
 use std::cmp::Reverse;
 
 /// Child lists of every node, built on demand by [`PlantGraph::children`].
@@ -83,13 +84,13 @@ impl PlantGraph {
     /// Shed nodes count like any other, so a branch keeps the girth it had before it
     /// lost sub-branches. `exponent` and `tip_radius` must be positive.
     pub fn pipe_radii(&mut self, exponent: f32, tip_radius: f32) {
-        let tip_area = tip_radius.powf(exponent);
+        let tip_area = tip_radius.det_powf(exponent);
         let mut area = vec![0.0_f32; self.node_count()];
         for id in (0..area.len()).rev() {
             if area[id] <= 0.0 {
                 area[id] = tip_area;
             }
-            self.radius[id] = area[id].powf(exponent.recip());
+            self.radius[id] = area[id].det_powf(exponent.recip());
             let parent = self.parent[id];
             if parent.is_some() {
                 area[parent.index()] += area[id];

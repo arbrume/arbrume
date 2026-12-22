@@ -36,6 +36,7 @@
 use crate::math::{UP, perpendicular, radial, reject, tilt, upward_normal};
 use crate::plant::{Meristem, MeristemId, MeristemState, Plant, SiteKind};
 use crate::stage::{BudFate, BudSite, Context, Flush, HeadingInput, ShootOrientation};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{BranchTiming, BranchingPattern, GrowthRhythm};
 use glam::Vec3;
@@ -77,7 +78,7 @@ pub(crate) fn lateral_length(cx: &Context, bearing: &Meristem, site: &BudSite) -
     let mut length = growth.axis_length.eval(order, x) * (1.0 - growth.apical_dominance * x);
     let reference = growth.axis_length.order(bearing.order).bounds().1;
     if growth.parent_length_exponent > 0.0 && reference > 0.0 {
-        length *= (bearing.target / reference).powf(growth.parent_length_exponent);
+        length *= (bearing.target / reference).det_powf(growth.parent_length_exponent);
     }
     length *= growth
         .length_variation

@@ -6,6 +6,7 @@
 //! ready for encoding.
 
 /// Resolved buffers of one render, row-major with the first row at the top.
+use arbrume_core::math::DetMath;
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderTarget {
     /// Width in pixels.
@@ -136,7 +137,7 @@ pub fn linear_to_srgb(linear: f32) -> f32 {
     if linear <= 0.003_130_8 {
         12.92 * linear
     } else {
-        1.055 * linear.powf(1.0 / 2.4) - 0.055
+        1.055 * linear.det_powf(1.0 / 2.4) - 0.055
     }
 }
 
@@ -146,7 +147,7 @@ pub fn srgb_to_linear(encoded: f32) -> f32 {
     if encoded <= 0.040_45 {
         encoded / 12.92
     } else {
-        ((encoded + 0.055) / 1.055).powf(2.4)
+        ((encoded + 0.055) / 1.055).det_powf(2.4)
     }
 }
 

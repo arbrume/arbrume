@@ -4,6 +4,7 @@
 mod common;
 
 use arbrume_core::graph::{ChainKind, Metamer, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, TreeMesh};
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::Species;
@@ -422,7 +423,7 @@ fn leaf_follows_its_site_and_starts_on_the_bark() {
         .normalize();
     let limit = (2.5 * varied.foliage.orientation_variation_deg)
         .to_radians()
-        .cos();
+        .det_cos();
     assert!(mean.dot(Vec3::Y) > limit && mean.dot(Vec3::Y) < 1.0);
     let shade = jittered.colors[0].map(f32::to_bits);
     let same = |color: &[f32; 4]| color.map(f32::to_bits) == shade;

@@ -33,6 +33,7 @@ use crate::competition::EngineOptions;
 use crate::math::UP;
 use crate::surroundings::Surroundings;
 use arbrume_core::graph::{ChainKind, Metamer, NodeId, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream, mix64};
 use arbrume_core::species::{Rhizome, Species};
 use glam::{Quat, Vec3};
@@ -85,7 +86,7 @@ impl Layout {
             layout.axes.push(RhizomeAxis {
                 order: 0,
                 attach: None,
-                heading: Vec3::new(azimuth.cos(), 0.0, azimuth.sin()),
+                heading: Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin()),
                 nodes: Vec::new(),
                 start: 0,
             });

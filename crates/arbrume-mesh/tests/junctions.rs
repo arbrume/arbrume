@@ -2,6 +2,7 @@
 //! texture coordinates, levels of detail) stays continuous across junctions.
 
 use arbrume_core::graph::{ChainId, ChainKind, Metamer, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{MeshBuffers, PartKind, TreeMesh, WindTable};
 use arbrume_core::species::Species;
 use arbrume_mesh::synthetic::{SkeletonParams, skeleton};
@@ -28,7 +29,11 @@ fn plant(nodes: usize, radius: f32, laterals: &[Lateral]) -> PlantGraph {
     for &(node, azimuth, elevation, child_radius) in laterals {
         let attach: NodeId = trunk_nodes[node];
         let (a, e) = (azimuth.to_radians(), elevation.to_radians());
-        let direction = Vec3::new(a.cos() * e.cos(), e.sin(), a.sin() * e.cos());
+        let direction = Vec3::new(
+            a.det_cos() * e.det_cos(),
+            e.det_sin(),
+            a.det_sin() * e.det_cos(),
+        );
         let origin = graph.position(attach);
         let metamer = |k: f32| Metamer::new(origin + direction * 0.25 * k, child_radius, 1);
         let start = graph.add_chain(attach, ChainKind::Lateral, metamer(1.0));
@@ -261,7 +266,7 @@ fn wind_offset(table: &WindTable, vertex: &[f32; 6], time: f32) -> Vec3 {
         let across = (wind - tangent * wind.dot(tangent)).normalize_or_zero();
         let phase = id as f32 * 0.7;
         let frequency = (0.35 + 0.45 * k as f32) * std::f32::consts::TAU;
-        let sway = 0.6 + 0.4 * (time * frequency + phase).sin();
+        let sway = 0.6 + 0.4 * (time * frequency + phase).det_sin();
         offset += across * 0.03 * branch.length / (1.0 + k as f32) * u * sway;
     }
     offset

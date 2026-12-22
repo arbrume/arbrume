@@ -25,6 +25,7 @@
 //! apart on fine voxels, turns sparse with the values it holds, so its memory follows
 //! the plants and not the extent of the stand.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::mix64;
 use glam::{IVec3, Vec3};
 use std::collections::HashMap;
@@ -67,7 +68,7 @@ impl ShadowParams {
         let ratio = self.cell / cell;
         Self {
             cell,
-            decay: self.decay.powf(ratio.recip()),
+            decay: self.decay.det_powf(ratio.recip()),
             depth: (f32::from(self.depth) * ratio).round().clamp(0.0, 255.0) as u8,
             ..*self
         }
@@ -392,6 +393,7 @@ impl ShadowGrid {
 #[cfg(test)]
 mod tests {
     use super::{GridStorage, ShadowGrid, ShadowParams};
+    use arbrume_core::math::DetMath;
     use glam::{IVec3, Vec3};
 
     const PARAMS: ShadowParams = ShadowParams {
@@ -464,7 +466,11 @@ mod tests {
         let points: Vec<Vec3> = (0..200)
             .map(|i| {
                 let t = i as f32;
-                Vec3::new((t * 0.37).sin() * 9.0, t * 0.11, (t * 0.23).cos() * 7.0)
+                Vec3::new(
+                    (t * 0.37).det_sin() * 9.0,
+                    t * 0.11,
+                    (t * 0.23).det_cos() * 7.0,
+                )
             })
             .collect();
         for &point in &points {

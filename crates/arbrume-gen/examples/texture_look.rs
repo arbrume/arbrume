@@ -6,6 +6,7 @@
 //! and a close-up of a twig at the edge of the crown, all rendered with
 //! `arbrume-raster`. It also prints the synthesis time of the textures of each preset.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, TreeMesh};
 use arbrume_gen::{GenParams, Generator, TextureCache, TextureOptions, preset};
 use arbrume_raster::{Camera, Image, Renderer, ThumbnailOptions};
@@ -39,7 +40,7 @@ fn views(renderer: &mut Renderer, mesh: &TreeMesh) -> [Image; 3] {
     let trunk: Vec<Vec3> = bark
         .iter()
         .copied()
-        .filter(|p| p.y < low + 0.5 && p.x.hypot(p.z) < 0.6)
+        .filter(|p| p.y < low + 0.5 && p.x.det_hypot(p.z) < 0.6)
         .collect();
     let leaves = points(mesh, PartKind::Leaf);
     let edge = leaves
