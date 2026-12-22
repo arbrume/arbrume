@@ -73,6 +73,18 @@ pub trait DetMath: Copy {
     /// `cbrt` of the standard library, with the same bits on every platform.
     #[must_use]
     fn det_cbrt(self) -> Self;
+    /// `asinh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_asinh(self) -> Self;
+    /// `acosh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_acosh(self) -> Self;
+    /// `atanh` of the standard library, with the same bits on every platform.
+    #[must_use]
+    fn det_atanh(self) -> Self;
+    /// `log` of the standard library: the logarithm in base `base`, as a ratio of two `ln`.
+    #[must_use]
+    fn det_log(self, base: Self) -> Self;
     /// `powf` of the standard library, with the same bits on every platform.
     #[must_use]
     fn det_powf(self, other: Self) -> Self;
@@ -144,6 +156,18 @@ impl DetMath for f32 {
     fn det_cbrt(self) -> Self {
         libm::cbrtf(self)
     }
+    fn det_asinh(self) -> Self {
+        libm::asinhf(self)
+    }
+    fn det_acosh(self) -> Self {
+        libm::acoshf(self)
+    }
+    fn det_atanh(self) -> Self {
+        libm::atanhf(self)
+    }
+    fn det_log(self, base: Self) -> Self {
+        self.det_ln() / base.det_ln()
+    }
     fn det_powf(self, other: Self) -> Self {
         libm::powf(self, other)
     }
@@ -213,6 +237,18 @@ impl DetMath for f64 {
     fn det_cbrt(self) -> Self {
         libm::cbrt(self)
     }
+    fn det_asinh(self) -> Self {
+        libm::asinh(self)
+    }
+    fn det_acosh(self) -> Self {
+        libm::acosh(self)
+    }
+    fn det_atanh(self) -> Self {
+        libm::atanh(self)
+    }
+    fn det_log(self, base: Self) -> Self {
+        self.det_ln() / base.det_ln()
+    }
     fn det_powf(self, other: Self) -> Self {
         libm::pow(self, other)
     }
@@ -233,6 +269,22 @@ impl DetMath for f64 {
 #[cfg(test)]
 mod tests {
     use super::DetMath;
+
+    #[test]
+    fn inverse_hyperbolic_functions_and_logarithms_undo_their_inverses() {
+        for x in [0.3_f64, 0.9, 1.7] {
+            assert!((x.det_sinh().det_asinh() - x).abs() < 1e-14);
+            assert!((x.det_cosh().det_acosh() - x).abs() < 1e-14);
+            assert!((x.det_tanh().det_atanh() - x).abs() < 1e-14);
+            assert!((3.0_f64.det_powf(x).det_log(3.0) - x).abs() < 1e-14);
+        }
+        for x in [0.3_f32, 0.9, 1.7] {
+            assert!((x.det_sinh().det_asinh() - x).abs() < 1e-6);
+            assert!((x.det_cosh().det_acosh() - x).abs() < 1e-6);
+            assert!((x.det_tanh().det_atanh() - x).abs() < 1e-6);
+            assert!((3.0_f32.det_powf(x).det_log(3.0) - x).abs() < 1e-6);
+        }
+    }
 
     #[test]
     fn integer_powers_are_products() {

@@ -17,7 +17,8 @@
 //! * [`thumbnail`]: [`render_thumbnail`], one call from a mesh to an image.
 //!
 //! Output is deterministic: the same mesh and options give byte-identical images on the
-//! same platform (no threads, no time- or address-dependent state).
+//! same platform (no threads, no time- or address-dependent state). Across platforms only
+//! the geometry of the plants is checked to be the same, not the images.
 //!
 //! ```
 //! use arbrume_core::mesh::TreeMesh;

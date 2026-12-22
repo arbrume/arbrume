@@ -14,8 +14,9 @@
 //! than `1 / (pi d^2)` however many candidates there are; the iteration then stops at an
 //! intensity whose `L_s` is [`SATURATION`] and reports the species as saturated.
 
-/// Largest `L_s`: beyond it `exp(-L_s)` is below `1e-13` and more candidates add nothing.
 use arbrume_core::math::DetMath;
+
+/// Largest `L_s`: beyond it `exp(-L_s)` is below `1e-13` and more candidates add nothing.
 pub const SATURATION: f64 = 30.0;
 /// Most iterations of the fixed point.
 const ITERATIONS: usize = 1000;
