@@ -287,7 +287,10 @@ The grid (`ShadowGrid`) is only the field, with `cast`, `shadow`, `exposure` and
 
 With `sensing = "markers"` the free space is a set of marker points scattered uniformly
 in the crown envelope, `marker_density` per cubic internode unit and at most
-`marker_limit`. Each cycle the markers within `occupancy_radius` of a bud are removed;
+`marker_limit`. An envelope that needs more markers than the limit gets them spread
+apart, and `occupancy_radius` and `perception_distance` grow by the same factor (the
+cube root of the two densities), so that a bud perceives about as many markers in a
+large crown as in a small one. Each cycle the markers within `occupancy_radius` of a bud are removed;
 each other marker inside the perception cone of one or more buds (length
 `perception_distance`, full angle `perception_angle_deg`, about the direction of the
 bud) goes to the closest of them. A bud with markers has $Q = 1$ and

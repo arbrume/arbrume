@@ -168,6 +168,7 @@ impl<'a> Competition<'a> {
         let shadow = (model.sensing != Sensing::Markers)
             .then(|| ShadowGrid::new(shadow_params(cx.species, cx.scale), options.storage));
         let sensing_space = model.sensing != Sensing::Shadow;
+        let mut spacing = 1.0;
         let markers = sensing_space.then(|| {
             let fallback;
             let envelope = if let Some(envelope) = &surroundings.envelope {
@@ -177,6 +178,7 @@ impl<'a> Competition<'a> {
                 &fallback
             };
             let density = model.marker_density / (unit * unit * unit);
+            spacing = Markers::spacing(envelope, density, model.marker_limit);
             Markers::scatter(envelope, cx.seed, density, model.marker_limit)
         });
         let envelope = surroundings.envelope.clone().filter(|_| sensing_space);
@@ -189,8 +191,8 @@ impl<'a> Competition<'a> {
             markers,
             envelope,
             perception: Perception {
-                occupancy: model.occupancy_radius * unit,
-                reach: model.perception_distance * unit,
+                occupancy: model.occupancy_radius * unit * spacing,
+                reach: model.perception_distance * unit * spacing,
                 angle: model.perception_angle_deg.to_radians(),
             },
             exponent: model.light_exponent,

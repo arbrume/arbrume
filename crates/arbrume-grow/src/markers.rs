@@ -160,8 +160,7 @@ impl Markers {
     pub fn scatter(envelope: &Shape, seed: u64, density: f32, limit: u32) -> Self {
         let bounds = envelope.bounds();
         let size = bounds.max - bounds.min;
-        let volume = f64::from(size.x) * f64::from(size.y) * f64::from(size.z);
-        let candidates = (volume * f64::from(density)).min(f64::from(limit)) as u32;
+        let candidates = Self::candidates(envelope, density).min(f64::from(limit)) as u32;
         let points = (0..candidates)
             .filter_map(|index| {
                 let mut rng = Rng::new(seed, index, Stream::ENVIRONMENT);
@@ -171,6 +170,22 @@ impl Markers {
             })
             .collect();
         Self::from_points(points)
+    }
+
+    /// Number of candidates of [`Markers::scatter`] before its limit: `density` times
+    /// the volume of the bounding box of `envelope`.
+    fn candidates(envelope: &Shape, density: f32) -> f64 {
+        let size = envelope.bounds().max - envelope.bounds().min;
+        f64::from(size.x) * f64::from(size.y) * f64::from(size.z) * f64::from(density)
+    }
+
+    /// Factor by which [`Markers::scatter`] spreads the markers apart when `limit` lowers
+    /// `density`: the cube root of the ratio of the two densities, at least 1.
+    #[must_use]
+    pub fn spacing(envelope: &Shape, density: f32, limit: u32) -> f32 {
+        (Self::candidates(envelope, density) / f64::from(limit))
+            .max(1.0)
+            .cbrt() as f32
     }
 
     /// The markers left.
@@ -342,6 +357,16 @@ mod tests {
     use crate::surroundings::Shape;
     use arbrume_core::rng::{Rng, Stream};
     use glam::Vec3;
+
+    #[test]
+    fn markers_spread_apart_by_the_cube_root_of_what_the_limit_cuts() {
+        let envelope = Shape::Ellipsoid {
+            center: Vec3::ZERO,
+            radii: Vec3::splat(1.0),
+        };
+        assert!((Markers::spacing(&envelope, 100.0, 1000) - 1.0).abs() < 1e-6);
+        assert!((Markers::spacing(&envelope, 8000.0, 1000) - 4.0).abs() < 1e-4);
+    }
 
     const PERCEPTION: Perception = Perception {
         occupancy: 1.0,

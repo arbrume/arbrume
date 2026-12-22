@@ -175,7 +175,9 @@ pub struct SelfOrganization {
     pub perception_angle_deg: f32,
     /// Number of markers per cubic internode unit of the envelope.
     pub marker_density: f32,
-    /// Largest number of markers; the density is lowered to fit.
+    /// Largest number of markers. When the envelope needs more, the markers are spread
+    /// apart to fit and the occupancy radius and the perception distance grow with
+    /// their spacing, so that a bud still perceives about as many markers.
     pub marker_limit: u32,
     /// Weight of the first branch of the priority list (`w_max`).
     pub priority_max: f32,
