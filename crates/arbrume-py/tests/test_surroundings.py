@@ -217,3 +217,22 @@ def test_leaves_are_fitted_to_a_wall_and_an_envelope() -> None:
     )
     bounds = herb.stats["bounds"]
     assert bounds["max"][0] - bounds["min"][0] < 0.6
+
+
+def test_a_soft_envelope_lets_the_crown_pass_it_a_little() -> None:
+    def width(**soft: bool) -> float:
+        tree = arbrume.generate(
+            SPECIES,
+            seed=1,
+            age=12,
+            surroundings={
+                "envelope": {"shape": "ellipsoid", "center": [0, 2, 0], "radii": [1.5, 2, 1.5]},
+                **soft,
+            },
+        )
+        bounds = tree.stats["bounds"]
+        return bounds["max"][0] - bounds["min"][0]
+
+    hard = width()
+    assert width(soft_envelope=False) == hard
+    assert hard < width(soft_envelope=True) < hard + 1.5

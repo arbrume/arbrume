@@ -6,7 +6,7 @@
 //! really be. A metamer whose end is blocked ([`Surroundings::blocks_step`], or the
 //! ground for a shoot heading down) is tried again straight ahead, and when that is
 //! blocked too the shoot ends there. No node is ever placed inside a blocking occluder
-//! or, once the axis is inside it, outside the envelope.
+//! or, once the axis is inside it, outside an envelope that is not soft.
 
 use crate::stage::{Context, HeadingInput, ShootOrientation};
 use crate::surroundings::Surroundings;

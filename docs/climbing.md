@@ -77,7 +77,8 @@ metamer it first finds what holds the tip:
 The adhesive habit holds any support; the tendril and twining habits hold only supports
 thinner than `max_support_thickness` at the tip, and the ground.
 
-No metamer ends below the ground, inside a blocking occluder or out of the envelope. A
+No metamer ends below the ground, inside a blocking occluder or out of the envelope
+(a [soft envelope](growth.md#surroundings) lets it pass by one metamer). A
 metamer that would is turned along the surface it runs into, so a shoot slides along a
 wall it cannot hold; then it is tried straight ahead; when both are blocked the shoot
 ends, its apex alive, as with `Confined`. A heading whose next metamer would be blocked is

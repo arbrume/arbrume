@@ -5,6 +5,9 @@
 //!
 //! * The **envelope** is the volume the crown may fill. Shoots stop at its surface, and
 //!   with space colonization the markers are scattered inside it (Runions et al. 2007).
+//!   A **soft** envelope bounds the crown without cutting it: a shoot may step out of it,
+//!   but a step that starts outside must come closer, so it passes by one metamer. Leaves
+//!   are not shortened, and the crown ends in an uneven fringe instead of a cut surface.
 //! * An **occluder** is a volume that blocks growth, casts shade, or both. A wall or the
 //!   clip volume of a hedge (Prusinkiewicz et al. 1994) blocks; the crown of a
 //!   neighbouring tree only shades.
@@ -446,6 +449,10 @@ impl Occluder {
 pub struct Surroundings {
     /// Volume the crown may fill; `None` for no limit.
     pub envelope: Option<Shape>,
+    /// Shoots may step out of the envelope by one metamer and leaves are not shortened to
+    /// it. It still bounds the crown, and holds the markers of species that sense space.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub soft_envelope: bool,
     /// Volumes that block growth or cast shade.
     pub occluders: Vec<Occluder>,
     /// Water the plant stands in, read by aquatic species only; `None` for none.
@@ -466,6 +473,7 @@ impl Surroundings {
             occluders: Vec::new(),
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         }
     }
 
@@ -495,14 +503,14 @@ impl Surroundings {
         self.envelope.is_none() && self.occluders.is_empty()
     }
 
-    /// Whether `point` is closed to growth: outside the envelope or inside a blocking
-    /// occluder.
+    /// Whether `point` is closed to growth: outside an envelope that is not soft, or
+    /// inside a blocking occluder.
     #[must_use]
     pub fn blocked(&self, point: Vec3) -> bool {
         let outside = self
             .envelope
             .as_ref()
-            .is_some_and(|envelope| !envelope.contains(point));
+            .is_some_and(|envelope| !self.soft_envelope && !envelope.contains(point));
         outside || self.obstructed(point)
     }
 
@@ -514,9 +522,9 @@ impl Surroundings {
     }
 
     /// Whether a shoot may not step from `from` to `to`: `to` is inside a blocking
-    /// occluder, or the step leaves the envelope. A step that starts outside the
-    /// envelope is allowed as long as it comes closer to it, so a trunk can rise into a
-    /// crown envelope that floats above the ground.
+    /// occluder, or the step leaves an envelope that is not soft. A step that starts
+    /// outside the envelope is allowed as long as it comes closer to it, so a trunk can
+    /// rise into a crown envelope that floats above the ground.
     #[must_use]
     pub fn blocks_step(&self, from: Vec3, to: Vec3) -> bool {
         if self.obstructed(to) {
@@ -528,7 +536,10 @@ impl Surroundings {
         if envelope.contains(to) {
             return false;
         }
-        envelope.contains(from) || envelope.distance(to) >= envelope.distance(from)
+        if envelope.contains(from) {
+            return !self.soft_envelope;
+        }
+        envelope.distance(to) >= envelope.distance(from)
     }
 
     /// Shade the occluders cast on `point`, for voxels of edge `cell` and the shadow
@@ -658,6 +669,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(wall)],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         surroundings.validate().unwrap();
         assert!(surroundings.blocked(Vec3::new(1.2, 1.0, 0.0)));
@@ -704,6 +716,7 @@ mod tests {
             occluders: Vec::new(),
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         assert!(bad.validate().is_err());
     }

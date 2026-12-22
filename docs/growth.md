@@ -247,7 +247,7 @@ holds the blocking occluders in either mode ([Climbing plants](climbing.md)).
 |---|---|---|
 | 1 | `Competition` | exposure `Q` and direction `V` of every live bud, from a `ShadowGrid`, from `Markers`, or from both |
 | 2 | `ResourceFate` | basipetal sum of `Q`, acropetal split of the resource `v`, shoots of `floor(v)` metamers |
-| 3 | `Confined<TropismBlend>` | the heading equation above with `E = V`; keeps every metamer inside the envelope, out of the obstacles and above the ground |
+| 3 | `Confined<TropismBlend>` | the heading equation above with `E = V`; keeps every metamer inside the envelope (within one metamer of a soft one), out of the obstacles and above the ground |
 | 4 | `ExposureShedding` | sheds the branches whose light per internode is too low; ends old dormant buds |
 
 Lengths in `[growth.self_organization]` are in *internode units*, as in the paper: one
@@ -486,6 +486,7 @@ here with a resource), so their values do not carry over.
 ```rust
 pub struct Surroundings {
     pub envelope: Option<Shape>,   // volume the crown may fill
+    pub soft_envelope: bool,       // shoots may step out of the envelope, leaves are not cut to it
     pub occluders: Vec<Occluder>,  // volumes that block growth, cast shade, or both
     pub water: Option<Water>,      // read by aquatic species only (docs/underwater.md)
     pub canopy_light: Option<f32>, // share of the open-sky light a canopy above lets through
@@ -536,6 +537,15 @@ an exact distance transform of the mask (Felzenszwalb and Huttenlocher 2012) bui
 first time it is needed, interpolated between voxel centres and continued outside the
 grid; a floating voxel envelope is therefore reached as an analytic one is.
 
+**Soft envelope.** With an envelope that blocks, the crown ends in a cut surface: right
+for a hedge, wrong for a crown volume that stands for a tree seen in a photo. With
+`soft_envelope = true` a shoot may step out of it and its leaves keep their size. A step
+that starts outside must come closer to the envelope, so a shoot passes the surface by one
+metamer and the crown ends in an uneven fringe, a little larger than the envelope. This
+bound holds for every species that reads the envelope, whatever it senses; for one that
+senses space, the envelope also still holds the markers and draws a trunk that starts below it.
+Blocking occluders block as before. Off by default.
+
 **Shade.** An occluder with `shade > 0` darkens the buds near and below it: a bud
 receives `shade * a * b^-q` for every depth `q` in `0..=q_max` such that the volume
 comes within `q` voxels of the point `q` voxels above the bud. This treats a solid as
@@ -549,8 +559,8 @@ buds turn away from a shading wall as well as being darkened by it.
 at meshing, after growth. A self-organizing plant or a climber grown in an envelope or
 next to blocking occluders therefore has its leaves fitted once it is grown
 (`arbrume_grow::fit_leaves`): each leaf or twig keeps the largest fraction of its size
-whose reach, from its node along its direction, stays inside the envelope and out of the
-blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
+whose reach, from its node along its direction, stays inside the envelope (unless it is
+soft) and out of the blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
 by bisection. A node outside the envelope, such as the trunk below a floating crown
 envelope, is held to the occluders only. A leaf that would keep less than a quarter of
 its size gets size 0: it stays in the graph (organ indices do not change, `organ_scale`

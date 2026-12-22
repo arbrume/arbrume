@@ -21,8 +21,8 @@
 //!
 //! A tendril or twining habit only holds supports thinner than `max_support_thickness`
 //! at the tip; the ground holds every habit when `ground` is set. No metamer ends below
-//! the ground, inside a blocking occluder or out of the envelope: a blocked metamer is
-//! turned along the surface of the support it runs into (a shoot slides along a wall it
+//! the ground, inside a blocking occluder or out of an envelope that is not soft (out of
+//! a soft one, by one metamer at most): a blocked metamer is turned along the surface of the support it runs into (a shoot slides along a wall it
 //! cannot hold), then tried straight ahead. A heading whose continuation by one more
 //! metamer would be blocked is turned along the obstacle too, since the fate stage
 //! holds back a bud whose next step is blocked, and when all are blocked the shoot ends (as
@@ -312,6 +312,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(wall.clone())],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -360,6 +361,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(post.clone())],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -391,6 +393,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(wall)],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let stage = Climb::new(Straight, &cx, &surroundings);
