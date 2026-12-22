@@ -2,7 +2,7 @@
 # crown. The trunk is favoured and the limbs that fall into the shade of the crown are
 # shed, as in a closed stand.
 #
-# Typical size at age 40: about 28 m tall, crown 14 m wide, trunk 0.85 m across at the
+# Typical size at age 40: about 27 m tall, crown 14 m wide, trunk 0.85 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
@@ -23,13 +23,13 @@ axis_length = { by_order = [26.0, 7.0, 4.0, 2.0, 1.0] }
 shoot_length = { by_order = [[[0.0, 0.9], [1.0, 0.5]], 0.5, 0.45, 0.4] }
 length_variation = 0.1
 internode_length = { by_order = [0.32, 0.21, 0.196, 0.175] }
-branch_probability = { by_order = [[[0.0, 0.0], [0.1, 0.0], [0.12, 0.7]], 0.7] }
-branching_angle = { by_order = [45.0, 50.0, 50.0, 48.0] }
-branching_angle_variation = 9.0
+branch_probability = { by_order = [[[0.0, 0.0], [0.1, 0.0], [0.12, 0.65], [0.42, 0.78]], 0.7] }
+branching_angle = { by_order = [45.0, [[0.0, 36.0], [0.45, 51.0], [1.0, 40.0]], 53.0, 48.0] }
+branching_angle_variation = 13.0
 direction_variation = { by_order = [1.5, 5.0, 7.0, 7.0] }
-gnarl = { by_order = [2.0, 8.0, 11.0, 9.0] }
-gravitropic_setpoint = { by_order = [0.0, 45.0, 65.0, 75.0] }
-tropism_weight = { by_order = [0.12, 0.04, 0.02, 0.02] }
+gnarl = { by_order = [[[0.0, 2.0], [0.28, 3.0], [0.55, 19.0]], [[0.0, 15.0], [0.27, 34.0], [0.65, 28.0]], 16.0, 9.0] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 33.0], [0.38, 52.0]], 57.0, 75.0] }
+tropism_weight = { by_order = [0.12, 0.14, 0.08, 0.02] }
 
 [growth.self_organization]
 sensing = "shadow"
@@ -38,7 +38,7 @@ axis_bias = { by_order = [0.55, 0.51] }
 resource_coefficient = 2.0
 light_exponent = 1.0
 shadow_strength = 0.2
-shedding_threshold = 0.05
+shedding_threshold = 0.052
 bud_lifespan = 3
 
 [geometry]
@@ -49,7 +49,7 @@ tip_thinning = 0.7
 flare = 0.6
 
 [foliage]
-length = 0.105
+length = 0.115
 width_ratio = 0.7
 shape = "elliptic"
 segments = 2
@@ -63,8 +63,8 @@ brightness_variation = 0.35
 twig = { leaves = 9, length = 0.22, divergence_deg = 180.0, inclination_deg = 60.0, bend_deg = 20.0, stem_radius = 0.002 }
 venation = { veins = 9 }
 margin = { kind = "crenate", teeth = 9, depth = 0.05 }
-clumping = 0.6
-clump_size = 1.0
+clumping = 0.5
+clump_size = 0.7
 inner_shade = 0.5
 
 [bark]

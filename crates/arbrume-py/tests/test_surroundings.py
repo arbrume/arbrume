@@ -130,10 +130,11 @@ def test_voxel_obstacle_is_avoided() -> None:
     alone = arbrume.generate("open_grown_broadleaf", seed=2, age=14)
     assert in_wall(alone.skeleton.positions).any()
     assert not in_wall(tree.skeleton.positions).any()
-    shading = {"occluders": [{"shape": mask, "blocks": False, "shade": 3.0}]}
+    shading = {"occluders": [{"shape": mask, "blocks": False, "shade": 1.0}]}
     shaded = arbrume.generate("open_grown_broadleaf", seed=2, age=14, surroundings=shading)
     assert shaded.to_glb() != alone.to_glb()
-    assert in_wall(shaded.skeleton.positions).any()
+    inside = in_wall(shaded.skeleton.positions).sum()
+    assert 0 < inside < in_wall(alone.skeleton.positions).sum()
 
 
 def test_growth_frames_follow_the_timeline() -> None:
