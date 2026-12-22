@@ -129,6 +129,9 @@ min = [1.5, 0.0, -8.0]
 max = [2.0, 9.0, 8.0]
 ```
 
+`soft_envelope = true`, before the first table, lets shoots and leaves pass the envelope
+a little, for an uneven crown edge.
+
 Every plant of the run grows in them. Species in the self-organizing mode respond;
 parametric species are not changed, except climbers. The blocking occluders are also the
 supports of climbing species ([Climbing plants](climbing.md)); there is no separate

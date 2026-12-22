@@ -312,6 +312,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(wall.clone())],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -360,6 +361,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(post.clone())],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -391,6 +393,7 @@ mod tests {
             occluders: vec![Occluder::obstacle(wall)],
             water: None,
             canopy_light: None,
+            soft_envelope: false,
         };
         let cx = context(&species);
         let stage = Climb::new(Straight, &cx, &surroundings);

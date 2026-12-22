@@ -2,8 +2,8 @@
 //!
 //! * The `surroundings` keyword of `generate`, `generate_many` and `growth_frames` is a
 //!   dict with the keys of a `--surroundings` file of the command line (`envelope`,
-//!   `occluders`), or the path of such a TOML file. Where a shape is expected, a
-//!   [`VoxelMask`] made by `voxel_mask` may stand: as the `envelope`, as an item of
+//!   `soft_envelope`, `occluders`), or the path of such a TOML file. Where a shape is
+//!   expected, a [`VoxelMask`] made by `voxel_mask` may stand: as the `envelope`, as an item of
 //!   `occluders` (a solid obstacle), or as the `shape` of an occluder dict that also
 //!   gives `blocks` and `shade`.
 //! * `voxel_mask(origin, cell, shape, mask)` builds a voxel mask from a 3-D bool array
@@ -181,11 +181,12 @@ fn from_dict(dict: &Bound<'_, PyDict>) -> PyResult<Surroundings> {
                     surroundings.occluders.push(occluder(&item?, index)?);
                 }
             }
+            "soft_envelope" => surroundings.soft_envelope = value.extract()?,
             "water" => surroundings.water = Some(crate::water::parse(&value)?),
             other => {
                 return Err(PyValueError::new_err(format!(
-                    "surroundings: unknown key `{other}`, expected `envelope`, `occluders` \
-                     or `water`"
+                    "surroundings: unknown key `{other}`, expected `envelope`, \
+                     `soft_envelope`, `occluders` or `water`"
                 )));
             }
         }

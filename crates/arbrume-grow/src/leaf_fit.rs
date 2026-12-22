@@ -41,7 +41,8 @@ const REFINE: u32 = 8;
 #[must_use]
 pub fn fits_leaves(species: &Species, surroundings: &Surroundings) -> bool {
     let adaptive = species.growth.mode == GrowthMode::SelfOrganizing || species.climbing.is_some();
-    let closed = surroundings.envelope.is_some() || surroundings.occluders.iter().any(|o| o.blocks);
+    let held = surroundings.envelope.is_some() && !surroundings.soft_envelope;
+    let closed = held || surroundings.occluders.iter().any(|o| o.blocks);
     adaptive && species.aquatic.is_none() && closed
 }
 
