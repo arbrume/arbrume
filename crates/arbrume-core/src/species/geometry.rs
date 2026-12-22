@@ -79,7 +79,8 @@ pub struct Geometry {
     /// the parent.
     pub collar_flare: f32,
     /// Length over which the collar narrows back to the radius of the axis, in radii of
-    /// the axis, measured from the surface of the parent.
+    /// the axis, measured from the surface of the parent. An axis that continues its parent
+    /// narrows from the radius of the parent over the same length, from its first point.
     pub collar_length: f32,
     /// Smallest and largest number of sides of a branch cross-section. Between the two,
     /// the mesher picks the count from the radius and its tolerance.

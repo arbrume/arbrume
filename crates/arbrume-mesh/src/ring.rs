@@ -17,8 +17,9 @@
 //!   the radius at that ring. Straight twigs then cost two rings however many internodes
 //!   they have.
 //! * **Base profile.** Near its base an axis is widened: a root axis by the flare of the
-//!   species, a lateral axis by a collar ([`BaseProfile`]). Rings are added there so that
-//!   the profile is followed within the tolerance.
+//!   species, a lateral axis by a collar, an axis that continues its parent up to the
+//!   width of that parent ([`BaseProfile`]). Rings are added there so that the profile is
+//!   followed within the tolerance.
 //!
 //! The radius varies linearly between rings. The radius at node `i` is that of the
 //! internode ending there, so the surface at a node is exactly as wide as the graph says,
@@ -120,11 +121,12 @@ pub(crate) enum BaseProfile {
         /// Arc length of the collar, 0 for a stem without roots.
         collar: f32,
     },
-    /// Collar of a lateral axis, or base of a stem of a fork: the radius is multiplied by `1 + gain` up to the arc
-    /// length `start`, where the axis leaves its parent, and falls back to the plain
-    /// radius over `length` as `gain * (1 - x)^2`.
+    /// Collar of a lateral axis, or base of an axis that continues its parent: the radius
+    /// is multiplied by `1 + gain` up to the arc length `start` and falls back to the
+    /// plain radius over `length` as `gain * (1 - x)^2`.
     Collar {
-        /// Arc length at which the axis crosses the surface of its parent.
+        /// Arc length at which the widening starts to narrow: where a lateral axis crosses
+        /// the surface of its parent, 0 for an axis that continues its parent.
         start: f32,
         /// Arc length of the collar.
         length: f32,
@@ -202,9 +204,17 @@ impl BaseProfile {
 
     /// Base of an axis that continues its parent at the same order: as wide as the parent
     /// where they part, then narrowing like a collar. `along` is the cosine of the angle
-    /// between the two: the more the axis turns away, the less it is widened, so that a
-    /// stem rising from a level rhizome is not.
-    pub(crate) fn fork(sweep: &Sweep, radius: f32, parent_radius: f32, along: f32) -> Self {
+    /// between the two: the more the axis turns away, the less it is widened, and not at
+    /// all at a right angle. The narrowing ends within `arc`, the length of the axis, so
+    /// that an axis continuing this one finds it at its plain radius.
+    pub(crate) fn fork(
+        sweep: &Sweep,
+        radius: f32,
+        parent_radius: f32,
+        along: f32,
+        arc: f32,
+    ) -> Self {
+        let radius = radius.max(MIN_RADIUS);
         let widening = (parent_radius - radius) * along.max(0.0);
         if widening < sweep.tolerance {
             return Self::Plain;
@@ -212,7 +222,7 @@ impl BaseProfile {
         let rings = (widening / (4.0 * sweep.tolerance)).sqrt();
         Self::Collar {
             start: 0.0,
-            length: sweep.geometry.collar_length * radius,
+            length: (sweep.geometry.collar_length * radius).min(arc),
             gain: widening / radius,
             rings: rings.ceil().clamp(1.0, MAX_BASE_RINGS),
         }
@@ -784,14 +794,16 @@ mod tests {
             tolerance: 1e-4,
         };
         let width = |profile: BaseProfile, arc| 0.2 * (1.0 + profile.widening(&geometry, arc).0);
-        let straight = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0);
+        let straight = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 5.0);
         assert!((width(straight, 0.0) - 0.3).abs() < 1e-6);
         let end = geometry.collar_length * 0.2;
         assert!((width(straight, end) - 0.2).abs() < 1e-6);
-        let turned = BaseProfile::fork(&sweep, 0.2, 0.3, 0.5);
+        let turned = BaseProfile::fork(&sweep, 0.2, 0.3, 0.5, 5.0);
         assert!((width(turned, 0.0) - 0.25).abs() < 1e-6);
+        let short = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 0.1);
+        assert!((width(short, 0.1) - 0.2).abs() < 1e-6);
         for (parent, along) in [(0.3, 0.0), (0.3, -0.7), (0.2, 1.0), (0.1, 1.0)] {
-            let plain = BaseProfile::fork(&sweep, 0.2, parent, along);
+            let plain = BaseProfile::fork(&sweep, 0.2, parent, along, 5.0);
             assert_eq!(plain, BaseProfile::Plain);
         }
     }
