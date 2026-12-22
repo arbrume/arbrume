@@ -237,3 +237,25 @@ fn the_trunk_base_carries_the_pipes_of_shoot_and_roots() {
     let alone = shoot.radii()[collar.index()].powf(n);
     assert!((stem / alone - 2.0).abs() < 1e-3, "{stem} {alone}");
 }
+
+/// Resource points cut by the limit are spread apart and perceived further, so a root
+/// system keeps a quarter of its nodes at a fortieth of the points (a fiftieth without).
+#[test]
+fn a_low_marker_limit_coarsens_the_roots_without_stopping_them() {
+    let nodes = |limit: u32| {
+        let mut species = rooted(RootHabit::Heart, GrowthMode::SelfOrganizing);
+        species
+            .roots
+            .as_mut()
+            .unwrap()
+            .self_organization
+            .marker_limit = limit;
+        let graph = grown(&species, 3, &Surroundings::none(), &Soil::homogeneous());
+        root_nodes(&graph).count() as f32
+    };
+    let (full, low) = (nodes(200_000), nodes(5_000));
+    assert!(
+        low > 0.1 * full,
+        "{low} root nodes with 5 000 markers, {full} with 200 000"
+    );
+}

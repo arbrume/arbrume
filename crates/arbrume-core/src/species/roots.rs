@@ -92,7 +92,8 @@ pub struct RootSelfOrganization {
     /// Resource points per cubic internode unit of homogeneous soil; a patch of richness
     /// `k` holds `1 + k` times as many.
     pub marker_density: f32,
-    /// Largest number of resource points.
+    /// Largest number of resource points. Above it they are spread apart, and the
+    /// occupancy radius and the perception distance grow with their spacing.
     pub marker_limit: u32,
 }
 

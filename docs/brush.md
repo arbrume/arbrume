@@ -53,7 +53,9 @@ which scatters markers in a sphere moved along the stroke, after the space colon
 of Runions et al. (2007). Marker `i` of ball `b` is drawn from a key of the plant seed,
 the index of the stroke and `b`, and kept when it is in its ball and in none of the
 balls before it, so the union is filled once and the markers do not depend on anything
-else.
+else. The strokes of a plant share the `marker_limit` of the species, filled ball after
+ball and stroke after stroke: a stroke that needs more gets no markers at its far end,
+and the strokes after it none, so keep large crowns within the limit or raise it.
 
 Each cycle every live bud perceives these markers with the occupancy zone and the
 perception cone of the species ([Space: markers](growth.md#space-markers)), the cone being

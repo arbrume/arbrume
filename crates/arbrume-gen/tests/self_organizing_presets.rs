@@ -3,7 +3,7 @@
 //! same presets grown parametrically at the middle of their age range.
 
 use arbrume_core::graph::{OrganKind, PlantGraph};
-use arbrume_core::species::{GrowthMode, Species};
+use arbrume_core::species::{GrowthMode, Sensing, Species};
 use arbrume_grow::{GrowParams, grow};
 
 /// The presets whose `[growth.self_organization]` is tuned against their parametric
@@ -79,4 +79,24 @@ fn tuned_presets_grow_alike_in_both_modes() {
         assert!((0.8..1.3).contains(&height), "{name}: height x{height}");
         assert!((0.8..1.25).contains(&width), "{name}: width x{width}");
     }
+}
+
+/// A conifer with a short last internode needs more markers in its default envelope
+/// than the limit allows; spread apart, they still reach its buds and it grows full size.
+#[test]
+fn a_conifer_sensing_markers_grows_as_tall_as_its_parametric_twin() {
+    let parametric: Species = arbrume_gen::preset("spruce_like").unwrap();
+    let mut adaptive = parametric.clone();
+    adaptive.growth.mode = GrowthMode::SelfOrganizing;
+    adaptive.growth.self_organization.sensing = Sensing::Markers;
+    let [low, high] = parametric.variation.age;
+    let params = GrowParams {
+        seed: 1,
+        age: u16::midpoint(low, high),
+        scale: 1.0,
+    };
+    let [_, a, _] = measure(&grow(&parametric, &params));
+    let [leaves, b, _] = measure(&grow(&adaptive, &params));
+    assert!((0.8..1.3).contains(&(b / a)), "height x{}", b / a);
+    assert!(leaves > 1000.0, "{leaves} leaf sites");
 }
