@@ -37,8 +37,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
 | `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
 | `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
-| `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 15 m | 13 m | 0.5 m | 1 150 k |
-| `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 28 m | 14 m | 0.85 m | 765 k |
+| `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 14.5 m | 13 m | 0.5 m | 920 k |
+| `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.85 m | 760 k |
 | `excurrent_conifer` | conifer, self-organizing | one straight leader, whorls shorter towards the top, lowest whorls shed (priority model) | 30 | 17.5 m | 9 m | 0.25 m | 165 k |
 | `spreading_decurrent` | broadleaf tree, self-organizing | short trunk dissolving into wide level limbs, low dome twice as wide as tall | 25 | 7 m | 15 m | 0.5 m | 460 k |
 | `thicket_shrub` | shrub, self-organizing | several leaning stems, twigs crowded at the lit surface of a rounded bush | 10 | 1.8 m | 1.9 m | 2.5 cm | 60 k |
@@ -153,8 +153,8 @@ parameters of `[growth.self_organization]` rather than from length curves:
 
 | Preset | Sensing | Allocation | What sets the habit |
 |---|---|---|---|
-| `open_grown_broadleaf` | shadow | Borchert-Honda | `axis_bias` 0.52, a low `shedding_threshold` (0.02), no bud on the lowest tenth of the trunk |
-| `forest_grown_broadleaf` | shadow | Borchert-Honda | `axis_bias` 0.55 on the trunk, `shedding_threshold` 0.05, narrow branching angles, no bud on the lowest tenth of the trunk |
+| `open_grown_broadleaf` | shadow | Borchert-Honda | `axis_bias` from 0.505 to 0.52 on the trunk and 0.53 on main limbs, a low `shedding_threshold` (0.02), no bud on the lowest tenth of the trunk |
+| `forest_grown_broadleaf` | shadow | Borchert-Honda | `axis_bias` 0.55 on the trunk, `shedding_threshold` 0.052, narrow branching angles, no bud on the lowest tenth of the trunk |
 | `excurrent_conifer` | shadow | priority | apical control on the trunk and the branches, whorls at the end of each growth unit, an `axis_length` of order 1 that shortens towards the top |
 | `spreading_decurrent` | shadow | Borchert-Honda | `axis_bias` 0.42 on the trunk, a set-point near horizontal with a strong `tropism_weight`, a small `environment_weight` |
 | `thicket_shrub` | shadow | Borchert-Honda | seven stems, `axis_bias` 0.47, a light shadow (`shadow_strength` 0.1 over 4 layers) |
