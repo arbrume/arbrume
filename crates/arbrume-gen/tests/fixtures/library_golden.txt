@@ -44,7 +44,7 @@ tube_sponge_like graph=f839bd3bbf12e17e mesh=60d44df70ccbc679
 upright_shrub graph=dc454f3ebb66a9a7 mesh=f681aeb4860fd47e
 vine_like graph=a2eae5fc27a55050 mesh=a8bce460a076afde
 wall_creeper_like graph=ed9358cea08375d1 mesh=d87dc271e299a7f4
-water_lily_like graph=2bd4a9761f185879 mesh=cfca4d3cfd432f40
+water_lily_like graph=2bd4a9761f185879 mesh=d17062f9b49575a6
 waterweed_like graph=85277ec0d7a086b0 mesh=63b53bdbcd2b2f5e
 willow_like graph=c3383083e919c2aa mesh=d3e22023aed73453
 broadleaf/weight_bending graph=43f54fda6af4d1ad mesh=67284c8e29fcea31

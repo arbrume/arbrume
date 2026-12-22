@@ -120,7 +120,7 @@ pub(crate) enum BaseProfile {
         /// Arc length of the collar, 0 for a stem without roots.
         collar: f32,
     },
-    /// Collar of a lateral axis: the radius is multiplied by `1 + gain` up to the arc
+    /// Collar of a lateral axis, or base of a stem of a fork: the radius is multiplied by `1 + gain` up to the arc
     /// length `start`, where the axis leaves its parent, and falls back to the plain
     /// radius over `length` as `gain * (1 - x)^2`.
     Collar {
@@ -195,6 +195,24 @@ impl BaseProfile {
         Self::Collar {
             start: parent_radius / sine.clamp(0.5, 1.0),
             length: geometry.collar_length * radius,
+            gain: widening / radius,
+            rings: rings.ceil().clamp(1.0, MAX_BASE_RINGS),
+        }
+    }
+
+    /// Base of an axis that continues its parent at the same order: as wide as the parent
+    /// where they part, then narrowing like a collar. `along` is the cosine of the angle
+    /// between the two: the more the axis turns away, the less it is widened, so that a
+    /// stem rising from a level rhizome is not.
+    pub(crate) fn fork(sweep: &Sweep, radius: f32, parent_radius: f32, along: f32) -> Self {
+        let widening = (parent_radius - radius) * along.max(0.0);
+        if widening < sweep.tolerance {
+            return Self::Plain;
+        }
+        let rings = (widening / (4.0 * sweep.tolerance)).sqrt();
+        Self::Collar {
+            start: 0.0,
+            length: sweep.geometry.collar_length * radius,
             gain: widening / radius,
             rings: rings.ceil().clamp(1.0, MAX_BASE_RINGS),
         }
@@ -755,6 +773,26 @@ mod tests {
         for ring in &out {
             let expected = 0.2 * geometry.flare_factor(ring.arc / 8.0);
             assert!((ring.radius - expected).abs() < 1e-5);
+        }
+    }
+
+    #[test]
+    fn a_stem_of_a_fork_starts_as_wide_as_its_parent() {
+        let geometry = Geometry::default();
+        let sweep = Sweep {
+            geometry: &geometry,
+            tolerance: 1e-4,
+        };
+        let width = |profile: BaseProfile, arc| 0.2 * (1.0 + profile.widening(&geometry, arc).0);
+        let straight = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0);
+        assert!((width(straight, 0.0) - 0.3).abs() < 1e-6);
+        let end = geometry.collar_length * 0.2;
+        assert!((width(straight, end) - 0.2).abs() < 1e-6);
+        let turned = BaseProfile::fork(&sweep, 0.2, 0.3, 0.5);
+        assert!((width(turned, 0.0) - 0.25).abs() < 1e-6);
+        for (parent, along) in [(0.3, 0.0), (0.3, -0.7), (0.2, 1.0), (0.1, 1.0)] {
+            let plain = BaseProfile::fork(&sweep, 0.2, parent, along);
+            assert_eq!(plain, BaseProfile::Plain);
         }
     }
 

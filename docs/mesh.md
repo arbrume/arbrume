@@ -125,7 +125,13 @@ The collar multiplies the radius by `1 + collar_flare` from the start of the axi
 point where it crosses the parent surface, then by `1 + collar_flare (1 - x)^2` over
 `collar_length` radii, `x` running from 0 to 1. It is never wider than the parent, so it
 cannot come out on the far side, and it is left out when the widening is below the
-tolerance. A relay axis, which continues its parent at the same order, gets no collar.
+tolerance.
+
+An axis that continues its parent at the same order (a stem of a fork, a relay) starts as
+wide as its parent instead, `x` running from its first point, and in the same shade of
+bark, so that the stems of a fork come out of the trunk without a step. The widening is
+multiplied by the cosine of the angle between the two axes: a stem rising from a level
+rhizome keeps its own radius. With Tier B junctions such an axis has its plain radius.
 
 The junction is not watertight: the child is a separate tube that passes through the
 surface of its parent. `arbrume_mesh::topology::check_surface` reports which of these
