@@ -142,7 +142,9 @@ unit over the reach of the roots. The orientation stage reads the exact ground h
 The resource points of the self-organizing mode are scattered in a box around the collar
 as wide and as deep as a primary root and a lateral end to end: `marker_density` per cubic
 internode unit of homogeneous soil, plus `richness` times as many again in each patch
-(fewer where it fades), all scaled down together to at most `marker_limit`.
+(fewer where it fades), all scaled down together to at most `marker_limit`. When the
+limit scales them down, `occupancy_radius` and `perception_distance` grow by the cube
+root of the ratio of the two densities, as for the markers of the shoots.
 
 ## Parameters of `[roots]`
 

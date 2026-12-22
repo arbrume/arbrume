@@ -289,8 +289,10 @@ With `sensing = "markers"` the free space is a set of marker points scattered un
 in the crown envelope, `marker_density` per cubic internode unit and at most
 `marker_limit`. An envelope that needs more markers than the limit gets them spread
 apart, and `occupancy_radius` and `perception_distance` grow by the same factor (the
-cube root of the two densities), so that a bud perceives about as many markers in a
-large crown as in a small one. Each cycle the markers within `occupancy_radius` of a bud are removed;
+cube root of the ratio of the two densities), so that a bud perceives about as many
+markers in a large crown as in a small one. The crown is then coarser, with fewer
+nodes; raise `marker_limit` to keep its detail. The markers of the crown strokes of
+guides are not spread this way: past the limit the end of a stroke gets none. Each cycle the markers within `occupancy_radius` of a bud are removed;
 each other marker inside the perception cone of one or more buds (length
 `perception_distance`, full angle `perception_angle_deg`, about the direction of the
 bud) goes to the closest of them. A bud with markers has $Q = 1$ and
@@ -417,7 +419,7 @@ time of every cycle with them.
 | `perception_distance` | 4 | length of the perception cone, in internode units |
 | `perception_angle_deg` | 90 | full angle of the perception cone |
 | `marker_density` | 0.5 | markers per cubic internode unit of the envelope |
-| `marker_limit` | 200000 | largest number of markers |
+| `marker_limit` | 200000 | largest number of markers; above it they are spread apart and the two distances above grow with them |
 | `priority_max`, `priority_min` | 1, 0.006 | weights at the head and past the knee of a priority list |
 | `priority_knee` | 0.5 | fraction of the list over which the weight falls |
 | `apical_control` | 1 | curve over the order of the axis and the position of its tip; at least 0.5 puts the terminal bud first |

@@ -34,8 +34,15 @@ use glam::Vec3;
 /// again where the patch is at full strength, fewer where it fades; at most `limit` in
 /// all. Points in the air or in an obstacle are left out. Candidate `i` of a pass is
 /// drawn from the seed, the pass and `i`, so the points depend on the seed, the soil and
-/// the surroundings only.
-pub(crate) fn scatter(view: &SoilView, seed: u64, density: f32, limit: u32, reach: f32) -> Markers {
+/// the surroundings only. Also returns the factor by which the limit spreads the points
+/// apart: the cube root of the inverse of the share kept, at least 1.
+pub(crate) fn scatter(
+    view: &SoilView,
+    seed: u64,
+    density: f32,
+    limit: u32,
+    reach: f32,
+) -> (Markers, f32) {
     let top = view.mirror.top;
     let min = Vec3::new(-reach, 0.0, -reach);
     let size = Vec3::new(2.0 * reach, top + reach, 2.0 * reach);
@@ -78,7 +85,7 @@ pub(crate) fn scatter(view: &SoilView, seed: u64, density: f32, limit: u32, reac
         let region = (low, extent, density * share * richness);
         sample(view, pass, region, &strength, limit, &mut points);
     }
-    Markers::from_points(points)
+    (Markers::from_points(points), share.cbrt().recip())
 }
 
 /// Adds to `points` the points of one pass of [`scatter`]: candidates drawn uniformly
@@ -122,23 +129,24 @@ pub(crate) struct SoilSensing<'a> {
 
 impl<'a> SoilSensing<'a> {
     /// The environment of the root system of the run `cx` (of the root species) in
-    /// `view`; `markers` are the resource points of the self-organizing mode, `None` in
-    /// the parametric mode.
+    /// `view`; `markers` are the resource points of the self-organizing mode and the
+    /// factor of their spacing from [`scatter`], `None` in the parametric mode.
     pub(crate) fn new(
         cx: &Context,
         view: &'a SoilView<'a>,
-        markers: Option<Markers>,
+        markers: Option<(Markers, f32)>,
         parallel: bool,
     ) -> Self {
         let growth = &cx.species.growth;
         let model = &growth.self_organization;
         let unit = growth.internode_unit() * cx.scale;
+        let spacing = markers.as_ref().map_or(1.0, |m| m.1);
         Self {
             view,
-            markers,
+            markers: markers.map(|m| m.0),
             perception: Perception {
-                occupancy: model.occupancy_radius * unit,
-                reach: model.perception_distance * unit,
+                occupancy: model.occupancy_radius * unit * spacing,
+                reach: model.perception_distance * unit * spacing,
                 angle: model.perception_angle_deg.to_radians(),
             },
             step: unit,
