@@ -5,8 +5,9 @@
 //! coverage. An [`Image`] is the 8-bit sRGB RGBA picture made from its colour buffer,
 //! ready for encoding.
 
-/// Resolved buffers of one render, row-major with the first row at the top.
 use arbrume_core::math::DetMath;
+
+/// Resolved buffers of one render, row-major with the first row at the top.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderTarget {
     /// Width in pixels.

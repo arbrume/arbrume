@@ -25,7 +25,8 @@ let jpeg = image.to_jpeg(85, [255, 255, 255])?;
 
 A renderer is single-threaded: to render many plants, run one renderer per thread. The
 output is deterministic: the same mesh and options give byte-identical images on the
-same platform, whether or not the renderer is reused.
+same platform, whether or not the renderer is reused. Across platforms only the geometry of
+the plants is checked to be the same, not the images.
 
 ## Pipeline
 

@@ -33,8 +33,8 @@
 //! value, and the result does not depend on the thread count.
 //!
 //! The polynomial is within 2 units in the last place of `e^x` (the test checks it
-//! against `f64`), where `DetMath::det_exp` is within 1, so a response differs
-//! from one through `DetMath::det_exp` by a few `1e-7`. That is the same kind of difference as the
+//! against `f64`), where `f32::exp` of the C runtime is within 1, so a response differs
+//! from one through `f32::exp` by a few `1e-7`. That is the same kind of difference as the
 //! one from the `exp` of the graphics card, and far inside the `1e-4` relative tolerance of
 //! the comparison with it (`tests/gpu.rs`, which passes). A seed or a death drawn against a
 //! vigor within that difference of the draw can go the other way: on the 2 km scene, 50

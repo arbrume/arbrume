@@ -13,6 +13,7 @@ the full signatures (`cargo doc -p arbrume-core --open`).
 | `rng` | `Rng` and `Stream`: counter-based random numbers |
 | `grid` | `HashGrid`: radius and cone queries over points |
 | `mesh` | `TreeMesh`, `MeshBuffers`, `Material`: output of the mesher |
+| `math` | `DetMath`: `sin`, `exp`, `powf` and the like with the same bits on every platform |
 
 Conventions: meters, right-handed, Y up, `f32` geometry (`glam::Vec3`), angles in degrees
 in species files and radians in code. Branching order 0 is the trunk.
