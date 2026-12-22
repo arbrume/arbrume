@@ -36,6 +36,9 @@ pub(crate) const MIN_SPAN: f32 = 1e-6;
 /// Smallest radius of a ring, in meters, so that no cross-section collapses to a point.
 const MIN_RADIUS: f32 = 1e-5;
 
+/// Height of the tip cap, in radii of the last ring.
+pub(crate) const CAP_HEIGHT: f32 = 0.5;
+
 /// Most rings one curved segment is cut into.
 const MAX_SPAN_RINGS: f32 = 64.0;
 
@@ -206,16 +209,21 @@ impl BaseProfile {
     /// where they part, then narrowing like a collar. `along` is the cosine of the angle
     /// between the two: the more the axis turns away, the less it is widened, and not at
     /// all at a right angle. The narrowing ends within `arc`, the length of the axis, so
-    /// that an axis continuing this one finds it at its plain radius.
+    /// that an axis continuing this one finds it at its plain radius. At the last node of
+    /// the parent (`at_end`) the base is no wider than what the cap there hides.
     pub(crate) fn fork(
         sweep: &Sweep,
         radius: f32,
         parent_radius: f32,
         along: f32,
         arc: f32,
+        at_end: bool,
     ) -> Self {
         let radius = radius.max(MIN_RADIUS);
-        let widening = (parent_radius - radius) * along.max(0.0);
+        let mut widening = (parent_radius - radius) * along.max(0.0);
+        if at_end {
+            widening = widening.min(hidden_by_cap(parent_radius, along) - radius);
+        }
         if widening < sweep.tolerance {
             return Self::Plain;
         }
@@ -272,6 +280,19 @@ impl BaseProfile {
             }
         }
     }
+}
+
+/// Largest radius of a disc centred on the last ring of a tube of radius `radius` that
+/// stays inside the cap, `along` being the cosine of the angle between disc normal and tube.
+///
+/// A rim point at the height `h`, as a fraction of the disc radius `b`, is `b sqrt(1 - h^2)`
+/// from the tube axis. The rim is below the cone while `b (h + c sqrt(1 - h^2)) <= c radius`,
+/// `c` being [`CAP_HEIGHT`]; the left side is largest at `h = 1 / sqrt(1 + c^2)`, or at the
+/// top of the rim when the disc is not tilted that far.
+fn hidden_by_cap(radius: f32, along: f32) -> f32 {
+    let top = (1.0 - along * along).max(0.0).sqrt();
+    let h = top.min(1.0 / CAP_HEIGHT.mul_add(CAP_HEIGHT, 1.0).sqrt());
+    CAP_HEIGHT * radius / CAP_HEIGHT.mul_add((1.0 - h * h).sqrt(), h)
 }
 
 /// One axis to sample: a polyline with radii and its base profile.
@@ -794,16 +815,16 @@ mod tests {
             tolerance: 1e-4,
         };
         let width = |profile: BaseProfile, arc| 0.2 * (1.0 + profile.widening(&geometry, arc).0);
-        let straight = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 5.0);
+        let straight = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 5.0, false);
         assert!((width(straight, 0.0) - 0.3).abs() < 1e-6);
         let end = geometry.collar_length * 0.2;
         assert!((width(straight, end) - 0.2).abs() < 1e-6);
-        let turned = BaseProfile::fork(&sweep, 0.2, 0.3, 0.5, 5.0);
+        let turned = BaseProfile::fork(&sweep, 0.2, 0.3, 0.5, 5.0, false);
         assert!((width(turned, 0.0) - 0.25).abs() < 1e-6);
-        let short = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 0.1);
+        let short = BaseProfile::fork(&sweep, 0.2, 0.3, 1.0, 0.1, false);
         assert!((width(short, 0.1) - 0.2).abs() < 1e-6);
         for (parent, along) in [(0.3, 0.0), (0.3, -0.7), (0.2, 1.0), (0.1, 1.0)] {
-            let plain = BaseProfile::fork(&sweep, 0.2, parent, along, 5.0);
+            let plain = BaseProfile::fork(&sweep, 0.2, parent, along, 5.0, false);
             assert_eq!(plain, BaseProfile::Plain);
         }
     }

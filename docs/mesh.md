@@ -130,8 +130,10 @@ tolerance.
 An axis that continues its parent at the same order (a stem of a fork, a relay) starts as
 wide as its parent instead, `x` running from its first point, and in the same shade of
 bark, so that the stems of a fork come out of the trunk without a step. The widening is
-multiplied by the cosine of the angle between the two axes: a stem at a right angle to a
-level rhizome keeps its own radius. The narrowing takes `collar_length` radii, or the whole
+multiplied by the cosine of the angle between the two axes, so only a stem at a right angle
+to its parent keeps its own radius: the leaning petioles of a water lily start wider than
+they are. Where the parent ends at the fork, the base is also no wider than what the cap
+closing the parent hides, so it does not stick out past that end. The narrowing takes `collar_length` radii, or the whole
 axis if it is shorter, whatever `collar_flare` is. With Tier B junctions such an axis has its plain radius.
 
 The junction is not watertight: the child is a separate tube that passes through the

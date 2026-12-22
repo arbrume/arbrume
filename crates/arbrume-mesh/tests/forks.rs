@@ -62,11 +62,12 @@ fn vertices(
 /// Direction of a stem leaving the trunk, 37 degrees from the vertical.
 const SIDE: Vec3 = Vec3::new(0.6, 0.8, 0.0);
 
-/// Largest distance to the axis of a relay along [`SIDE`], over its vertices between the
+/// Largest distance to the axis of a relay along [`SIDE`] on a trunk that goes on, over its vertices between the
 /// arc lengths `from` and `to`.
 fn width(options: &MeshOptions, from: f32, to: f32) -> f32 {
     let species = Species::from_toml_str("[geometry]\ncollar_length = 12.0").unwrap();
     let (mut graph, top) = trunk();
+    graph.extend_chain(graph.chain_of(top), Metamer::new(Vec3::Y * 3.0, TRUNK, 0));
     let end = axis(&mut graph, top, ChainKind::Relay, SIDE, 0.2);
     let buffers = bark(&graph, &species, options);
     vertices(&graph, &species, options, graph.chain_of(end))
@@ -89,6 +90,27 @@ fn a_relay_starts_as_wide_as_its_parent_except_with_stitched_junctions() {
     };
     let plain = width(&tier_b, 1.0, 2.1);
     assert!((plain - 0.2).abs() < 1e-3, "{plain}");
+}
+
+#[test]
+fn the_base_of_a_relay_at_the_end_of_its_parent_stays_inside_the_cap() {
+    let (species, options) = (Species::default(), MeshOptions::default());
+    for (radius, along) in [(0.03_f32, 0.9_f32), (0.03, 0.6), (0.1, 0.35)] {
+        let (mut graph, top) = trunk();
+        let direction = Vec3::new((1.0 - along * along).sqrt(), along, 0.0);
+        let end = axis(&mut graph, top, ChainKind::Relay, direction, radius);
+        let buffers = bark(&graph, &species, &options);
+        let base: Vec<Vec3> = vertices(&graph, &species, &options, graph.chain_of(end))
+            .into_iter()
+            .map(|i| Vec3::from(buffers.positions[i]) - graph.position(top))
+            .filter(|offset| offset.dot(direction).abs() < 1e-3)
+            .collect();
+        assert!(base.iter().any(|p| p.length() > 1.05 * radius));
+        for p in base {
+            let cone = 0.5 * (TRUNK - p.reject_from(Vec3::Y).length());
+            assert!(p.y < cone + 1e-4, "radius {radius} along {along}: {p}");
+        }
+    }
 }
 
 #[test]

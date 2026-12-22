@@ -177,7 +177,9 @@ pub(crate) fn base_profile(
             return BaseProfile::Plain;
         }
         let along = axis.first_direction().map_or(0.0, |d| d.dot(parent));
-        return BaseProfile::fork(sweep, radius, parent_radius, along, axis.length());
+        let carrier = graph.chain_view(graph.chain_of(view.attach));
+        let at_end = carrier.is_some_and(|c| c.first.index() + c.len() == view.attach.index() + 1);
+        return BaseProfile::fork(sweep, radius, parent_radius, along, axis.length(), at_end);
     }
     let sine = axis
         .first_direction()
