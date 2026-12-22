@@ -28,7 +28,7 @@ axis_length = { by_order = [17.0, 3.5] }
 apical_dominance = 0.95
 shoot_length = { by_order = [[[0.0, 0.5], [1.0, 0.28]], [[0.0, 0.3], [1.0, 0.15]]] }
 length_variation = { by_order = [0.05, 0.08] }
-internode_length = { by_order = [0.25, 0.064] }
+internode_length = { by_order = [0.25, 0.043] }
 branch_probability = 1.0
 unit_branching = [[0.0, 0.0], [0.99, 0.0], [1.0, 1.0]]
 whorl = { by_order = [5.0, 0.0] }
@@ -73,7 +73,7 @@ hue_variation = 0.08
 brightness_variation = 0.35
 size_variation = 0.2
 orientation_variation_deg = 12.0
-twig = { leaves = 12, length = 0.38, leaves_per_node = 2, divergence_deg = 0.0, inclination_deg = 60.0, bend_deg = 20.0, stem_radius = 0.004, terminal_leaf = false, fins = 2, fin_width = 0.032, fin_shade = 0.75, variants = 4 }
+twig = { leaves = 16, length = 0.55, leaves_per_node = 2, divergence_deg = 0.0, inclination_deg = 60.0, bend_deg = 20.0, stem_radius = 0.004, terminal_leaf = false, fins = 2, fin_width = 0.043, fin_shade = 0.75, variants = 4 }
 texture_variants = 2
 texture_resolution = 256
 venation = { kind = "none" }

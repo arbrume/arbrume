@@ -59,8 +59,8 @@ flare = 0.4
 # A twig is one hanging branchlet: a stem, four fins for the bulk of its needles and a
 # fringe of enlarged needles.
 [foliage]
-length = 0.045
-width_ratio = 0.25
+length = 0.078
+width_ratio = 0.15
 shape = "needle"
 segments = 1
 petiole_length = 0.0
@@ -74,7 +74,7 @@ hue_variation = 0.1
 brightness_variation = 0.4
 size_variation = 0.25
 orientation_variation_deg = 14.0
-twig = { leaves = 8, length = 0.52, inclination_deg = 50.0, bend_deg = 45.0, stem_radius = 0.003, terminal_leaf = false, radial = true, fins = 4, fin_width = 0.034, fin_shade = 0.65, variants = 5 }
+twig = { leaves = 12, length = 0.8, inclination_deg = 50.0, bend_deg = 45.0, stem_radius = 0.003, terminal_leaf = false, radial = true, fins = 4, fin_width = 0.06, fin_shade = 0.65, variants = 5 }
 texture_variants = 2
 texture_resolution = 256
 venation = { kind = "none" }
