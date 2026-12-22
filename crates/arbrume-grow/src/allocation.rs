@@ -32,8 +32,8 @@
 //! `internode_length` of the species at that place. The gradient curves keep their
 //! role as limits: a shoot is at most `shoot_length` long (the metamers above that are
 //! not built), an axis stops at its `axis_length`, and buds form with
-//! `branch_probability`. A shoot is cut where it would leave the envelope or enter an
-//! obstacle of the surroundings, and a bud that cannot take one step is left out of
+//! `branch_probability`. A shoot is cut where it would leave an envelope that is not
+//! soft or enter an obstacle of the surroundings, and a bud that cannot take one step is left out of
 //! both passes, so that its share goes to the buds that have room: the response to
 //! clipping of Prusinkiewicz et al. (1994). The ground the plant stands on blocks in the
 //! same way a shoot heading down into it. Buds flush the cycle after they form.

@@ -5,9 +5,9 @@
 //!
 //! * The **envelope** is the volume the crown may fill. Shoots stop at its surface, and
 //!   with space colonization the markers are scattered inside it (Runions et al. 2007).
-//!   A **soft** envelope only holds the markers: a shoot may step out of it, and its
-//!   leaves are not shortened, so the crown ends in an uneven fringe instead of a cut
-//!   surface. A step that starts outside must still come closer to it.
+//!   A **soft** envelope bounds the crown without cutting it: a shoot may step out of it,
+//!   but a step that starts outside must come closer, so it passes by one metamer. Leaves
+//!   are not shortened, and the crown ends in an uneven fringe instead of a cut surface.
 //! * An **occluder** is a volume that blocks growth, casts shade, or both. A wall or the
 //!   clip volume of a hedge (Prusinkiewicz et al. 1994) blocks; the crown of a
 //!   neighbouring tree only shades.
@@ -449,8 +449,8 @@ impl Occluder {
 pub struct Surroundings {
     /// Volume the crown may fill; `None` for no limit.
     pub envelope: Option<Shape>,
-    /// The envelope only holds the markers: shoots may step out of it and leaves are
-    /// not shortened to it (see the [module documentation](self)).
+    /// Shoots may step out of the envelope by one metamer and leaves are not shortened to
+    /// it. It still bounds the crown, and holds the markers of species that sense space.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub soft_envelope: bool,
     /// Volumes that block growth or cast shade.

@@ -247,7 +247,7 @@ holds the blocking occluders in either mode ([Climbing plants](climbing.md)).
 |---|---|---|
 | 1 | `Competition` | exposure `Q` and direction `V` of every live bud, from a `ShadowGrid`, from `Markers`, or from both |
 | 2 | `ResourceFate` | basipetal sum of `Q`, acropetal split of the resource `v`, shoots of `floor(v)` metamers |
-| 3 | `Confined<TropismBlend>` | the heading equation above with `E = V`; keeps every metamer inside the envelope, out of the obstacles and above the ground |
+| 3 | `Confined<TropismBlend>` | the heading equation above with `E = V`; keeps every metamer inside the envelope (within one metamer of a soft one), out of the obstacles and above the ground |
 | 4 | `ExposureShedding` | sheds the branches whose light per internode is too low; ends old dormant buds |
 
 Lengths in `[growth.self_organization]` are in *internode units*, as in the paper: one
@@ -539,10 +539,11 @@ grid; a floating voxel envelope is therefore reached as an analytic one is.
 
 **Soft envelope.** With an envelope that blocks, the crown ends in a cut surface: right
 for a hedge, wrong for a crown volume that stands for a tree seen in a photo. With
-`soft_envelope = true` the envelope still holds the markers and still draws a trunk that
-starts below it, but a shoot may step out of it and its leaves keep their size. A step
+`soft_envelope = true` a shoot may step out of it and its leaves keep their size. A step
 that starts outside must come closer to the envelope, so a shoot passes the surface by one
-metamer and the crown ends in an uneven fringe, a little larger than the envelope.
+metamer and the crown ends in an uneven fringe, a little larger than the envelope. This
+bound holds for every species that reads the envelope, whatever it senses; for one that
+senses space, the envelope also still holds the markers and draws a trunk that starts below it.
 Blocking occluders block as before. Off by default.
 
 **Shade.** An occluder with `shade > 0` darkens the buds near and below it: a bud

@@ -5,7 +5,8 @@
 //! into a wall. [`fit_leaves`] runs on the finished graph of a plant grown in
 //! surroundings and shortens each leaf (or twig) site whose reach would leave the free
 //! space: the site keeps the largest fraction of its size whose segment from the node
-//! to the tip stays inside the envelope and out of the blocking occluders. A node
+//! to the tip stays inside the envelope, unless it is soft, and out of the blocking
+//! occluders. A node
 //! outside the envelope (a trunk below a floating crown envelope, a tip bent out of it)
 //! is held to the occluders only. A site that keeps less than [`MIN_FIT`] of its size
 //! gets size 0: it stays in the graph, so organ indices do not change, and the mesher
@@ -126,6 +127,26 @@ mod tests {
     use super::free_fraction;
     use crate::surroundings::{Occluder, Shape, Surroundings};
     use glam::Vec3;
+
+    #[test]
+    fn beside_a_wall_a_soft_envelope_does_not_shorten_leaves() {
+        let beside = |soft_envelope: bool| Surroundings {
+            envelope: Some(Shape::Sphere {
+                center: Vec3::ZERO,
+                radius: 1.0,
+            }),
+            soft_envelope,
+            occluders: vec![Occluder::obstacle(Shape::Box {
+                min: Vec3::new(-2.0, -1.0, -1.0),
+                max: Vec3::new(-0.5, 1.0, 1.0),
+            })],
+            ..Surroundings::none()
+        };
+        let fit = |soft, reach| free_fraction(&beside(soft), Vec3::ZERO, reach);
+        assert!((fit(false, Vec3::X * 2.0) - 0.5).abs() < 0.01);
+        assert_eq!(fit(true, Vec3::X * 2.0).to_bits(), 1.0_f32.to_bits());
+        assert!((fit(true, Vec3::X * -1.0) - 0.5).abs() < 0.01);
+    }
 
     #[test]
     fn the_free_fraction_stops_at_the_envelope_and_at_a_wall() {
