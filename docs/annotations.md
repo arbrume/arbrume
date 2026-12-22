@@ -313,9 +313,9 @@ parameters without jitter. Each cell is the mean ± standard deviation over the 
 of the per-plant mean of a local feature, or of a global feature. A preset with no
 branching node (the herbs) has no sibling or parent pair and shows 0.
 
-Rows of presets other than the palm, the willow, the acacia, the cypress, the bamboo, the sapling, the
+Rows of presets other than the oak, the palm, the willow, the acacia, the cypress, the bamboo, the sapling, the
 excurrent conifer and the herbs date from sparser presets: those plants now have 1.5 to 3 times the nodes and
-two to four times the triangles. The segment volumes of the broadleaf trees also predate thicker limbs: the
+two to four times the triangles. The segment volumes of the broadleaf trees other than the oak also predate thicker limbs: the
 acacia now has about 1.7 times the volume given here and the willow 1.25 times.
 
 | preset | age | plants | sibling angle deg | segment volume m3 | chain length m | length ratio | slope deg | tapering | straightness | tip asymmetry | tips | estimated age |
@@ -333,7 +333,7 @@ acacia now has about 1.7 times the volume given here and the willow 1.25 times.
 | `hedge_shrub` | 7 | 64 | 50.0 ± 0.980 | 2.33e-6 ± 5.88e-8 | 0.121 ± 3.60e-3 | 1.07 ± 0.0271 | 43.3 ± 2.07 | 1.00 ± 0 | 0.998 ± 4.51e-4 | 0.172 ± 0.0164 | 212 ± 29.5 | 10.3 ± 0.785 |
 | `larch_like` | 32 | 64 | 98.3 ± 0.426 | 3.52e-4 ± 9.25e-6 | 2.57 ± 0.0411 | 5.55 ± 0.0824 | 69.1 ± 0.533 | 0.235 ± 3.50e-3 | 0.994 ± 3.06e-4 | 0.325 ± 4.72e-3 | 132 ± 3.34 | 29.6 ± 9.27e-3 |
 | `maple_like` | 34 | 64 | 51.9 ± 0.447 | 3.52e-4 ± 2.30e-5 | 0.471 ± 9.89e-3 | 1.31 ± 0.0211 | 68.3 ± 2.20 | 1.00 ± 0 | 0.993 ± 7.29e-4 | 0.339 ± 9.01e-3 | 519 ± 108 | 27.2 ± 2.10 |
-| `oak_like` | 50 | 64 | 56.9 ± 0.353 | 5.72e-4 ± 4.70e-5 | 0.591 ± 0.0117 | 1.37 ± 0.0256 | 72.8 ± 2.30 | 1.00 ± 0 | 0.991 ± 7.52e-4 | 0.343 ± 9.99e-3 | 726 ± 207 | 28.2 ± 1.87 |
+| `oak_like` | 50 | 64 | 55.7 ± 0.352 | 6.34e-4 ± 2.50e-5 | 0.418 ± 3.80e-3 | 1.69 ± 0.0198 | 70.8 ± 1.05 | 1.00 ± 0 | 0.994 ± 3.72e-4 | 0.519 ± 8.77e-3 | 1527 ± 281 | 35.2 ± 1.81 |
 | `open_grown_broadleaf` | 17 | 64 | 46.0 ± 0.368 | 2.99e-4 ± 8.07e-6 | 0.558 ± 9.18e-3 | 1.19 ± 0.0183 | 51.5 ± 1.47 | 0.990 ± 1.91e-3 | 0.999 ± 1.53e-4 | 0.258 ± 9.32e-3 | 603 ± 104 | 23.7 ± 1.54 |
 | `palm_like` | 18 | 64 | 74.6 ± 0.949 | 2.16e-4 ± 3.93e-6 | 1.66 ± 0.0209 | 20.4 ± 0.282 | 37.0 ± 0.563 | 0.560 ± 2.26e-4 | 0.965 ± 4.14e-4 | 0.735 ± 0 | 21.0 ± 0 | 22.1 ± 0.0269 |
 | `pine_like` | 33 | 64 | 71.8 ± 0.475 | 2.93e-4 ± 8.15e-6 | 1.01 ± 0.0167 | 3.39 ± 0.0824 | 64.5 ± 1.03 | 0.493 ± 4.73e-3 | 0.989 ± 3.42e-4 | 0.450 ± 4.56e-3 | 942 ± 53.5 | 28.3 ± 0.0883 |

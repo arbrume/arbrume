@@ -17,7 +17,7 @@ Triangles are those of one plant at the stated age and full quality.
 |---|---|---|---|---|---|---|---|
 | `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 605 k |
 | `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.6 m | 690 k |
-| `oak_like` | broadleaf tree | stout upright trunk dividing into heavy crooked limbs, dome wider than tall | 60 | 14 m | 18 m | 0.8 m | 955 k |
+| `oak_like` | broadleaf tree | stout trunk forking low into a few heavy crooked limbs that rise and level out, dome wider than tall | 60 | 13 m | 16.5 m | 0.8 m | 720 k |
 | `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 635 k |
 | `poplar_like` | broadleaf tree | columnar: branches rise close to the trunk in a tall spire | 30 | 19 m | 4.5 m | 0.4 m | 540 k |
 | `willow_like` | broadleaf tree | weeping: arching limbs, long branchlets hanging in curtains of narrow leaves | 30 | 12 m | 12.5 m | 0.35 m | 130 k |
@@ -48,7 +48,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
 | `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
-| `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 14 m | 18 m | 0.8 m | 1 095 k |
+| `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 13 m | 16.5 m | 0.8 m | 855 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.65 m | 1 035 k |
 | `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 550 k |
 | `palm_like_rooted` | palm with roots | `palm_like` over a dense tuft of thin fibrous roots | 25 | 7 m | 5.5 m | 0.2 m | 48 k |
@@ -179,7 +179,7 @@ of them (the trees and shrubs, `oak_like_rooted`, `maple_like_rooted`,
 a plant grown alone in the self-organizing mode, at the middle of the age range, has
 within about 15 % of the triangles, height and width of the parametric plant (the
 default table gave 5 to 70 % of the triangles); the test checks live leaf sites, which
-follow the triangles. `oak_like` stays about 18 % taller and
+follow the triangles. `oak_like` stays about 20 % taller and
 `poplar_like` 14 % sparser. A large `resource_coefficient` (up to 45) lets most buds
 flush every cycle, so the plant fills the limits of its curves; it also makes it less
 sensitive to shade, so a shaded plant keeps more of its height. To get the plasticity

@@ -301,7 +301,7 @@ baked from level 1 into a 1024-texel atlas with 3x3 supersampling.
 
 Rows of presets other than the palm, the willow, the acacia, the cypress, the bamboo, the sapling, the
 excurrent conifer and the herbs date from sparser presets: those plants now have 1.5 to 3 times the nodes and
-two to four times the triangles.
+two to four times the triangles (the oak at this age, about 1.4 times).
 
 | Plant | Level 0 triangles | Levels 1, 2 | Planning | Meshing | Cloud | Cross |
 |---|---|---|---|---|---|---|

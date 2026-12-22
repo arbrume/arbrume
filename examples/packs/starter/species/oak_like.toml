@@ -17,24 +17,24 @@ phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
 
 [growth]
 axis_length = { by_order = [
-    8.5,
-    { points = [[0.0, 2.0], [0.25, 6.0], [0.4, 8.5], [0.75, 7.0], [1.0, 5.0]], interp = "smooth" },
-    [[0.0, 0.8], [0.3, 2.6], [1.0, 1.4]],
+    9.0,
+    { points = [[0.0, 2.0], [0.25, 6.0], [0.4, 9.2], [0.75, 7.6], [1.0, 5.0]], interp = "smooth" },
+    [[0.0, 0.8], [0.3, 2.85], [1.0, 1.55]],
     [[0.0, 0.4], [0.5, 0.7], [1.0, 0.4]],
 ] }
 shoot_length = { by_order = [[[0.0, 0.35], [1.0, 0.1]], [[0.0, 0.4], [1.0, 0.15]], 0.28, 0.2] }
 length_variation = 0.22
 internode_length = { by_order = [0.3, 0.4, 0.196, 0.112] }
-branch_probability = { by_order = [0.7, [[0.0, 0.0], [0.15, 0.55], [1.0, 0.7]], 0.64] }
-bare_base = { by_order = [0.3, 0.0, 0.0] }
-branching_angle = { by_order = [50.0, [[0.0, 72.0], [0.6, 62.0], [1.0, 40.0]], 60.0, 55.0] }
-branching_angle_variation = 12.0
+branch_probability = { by_order = [0.59, [[0.0, 0.0], [0.2, 0.68], [1.0, 0.78]], 0.72] }
+bare_base = { by_order = [0.34, 0.0, 0.0] }
+branching_angle = { by_order = [50.0, [[0.0, 57.0], [0.6, 47.0], [1.0, 31.0]], 60.0, 55.0] }
+branching_angle_variation = 17.0
 direction_variation = { by_order = [1.5, 6.0, 9.0, 6.0] }
-gnarl = { by_order = [2.5, 18.0, 18.0, 8.0] }
-gravitropic_setpoint = { by_order = [0.0, 58.0, 70.0, 80.0] }
-tropism_weight = { by_order = [0.1, 0.04, 0.03, 0.02] }
-fork_probability = { by_order = [[[0.0, 0.0], [0.5, 0.0], [0.55, 0.25], [0.8, 0.25], [0.85, 0.0]], 0.0] }
-fork_limit = 2
+gnarl = { by_order = [[[0.0, 3.0], [0.25, 4.0], [0.47, 17.0]], 24.0, 20.0, 8.0] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 52.0], [0.34, 68.0], [0.6, 61.0], [1.0, 24.0]], 62.0, 80.0] }
+tropism_weight = { by_order = [0.1, 0.15, 0.15, 0.02] }
+fork_probability = { by_order = [[[0.0, 0.0], [0.27, 0.0], [0.39, 0.32], [0.8, 0.25], [0.85, 0.0]], 0.0] }
+fork_limit = 1
 fork_angle = 30.0
 
 [geometry]
