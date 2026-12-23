@@ -125,12 +125,14 @@ Measured with `cargo bench -p arbrume-raster` on one thread, with the default op
 
 | Plant | 256 x 256 | 512 x 512 |
 |---|---|---|
-| age 14, 35k triangles | 8.2 ms | 21.8 ms |
-| age 30, quality 1.5, 285k triangles | 30.1 ms | 52.6 ms |
+| age 14, 35k triangles | 12.0 ms | 31.9 ms |
+| age 30, quality 1.5, 285k triangles | 40.1 ms | 69.9 ms |
 
 Time grows with the number of samples (9 per pixel at 3x3) and with the number of
-triangles, which are rasterized twice (camera and sun). Figures are from one Windows
-desktop machine and are only indicative.
+triangles, which are rasterized twice (camera and sun). Figures are the median
+of three runs on one Windows desktop machine with other programs running, and are only
+indicative. `glam` is built without vector instructions so that plants are the same on every
+platform ([core](core.md#same-plant-on-every-platform)), which makes rendering slower on x86.
 
 ## Limits
 

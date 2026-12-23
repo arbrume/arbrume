@@ -3,7 +3,8 @@
 //! The methods of `f32` and `f64` such as `sin` or `powf` call the math library of the platform, which may round
 //! the last bit differently, and a plant grown from such numbers differs from one system to another. These call
 //! the `libm` crate instead, compiled into the program. `clippy.toml` refuses the methods of the standard library.
-//! `powi` is among them: on Windows it calls the `powf` of the platform. `sqrt`, `mul_add` and the rounding methods are exact everywhere and are used as they are.
+//! `powi` is among them: on Windows it calls the `powf` of the platform. `sqrt`, `mul_add` and the rounding methods
+//! are used as they are: IEEE 754 fixes their result to the last bit.
 
 /// `$x` to the integer power `$n` by repeated squaring, the reciprocal taken last.
 macro_rules! power {

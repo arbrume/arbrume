@@ -275,7 +275,7 @@ Arbrume calls the `libm` crate instead, through the methods `det_sin`, `det_powf
 on of `arbrume_core::math::DetMath`; `clippy.toml` refuses those of the standard library.
 `glam` is built with the features `libm` and `scalar-math`, because its vector
 instructions add numbers in another order on ARM than on x86. `sqrt`, `mul_add` and the
-rounding methods are exact everywhere.
+rounding methods are used as they are: IEEE 754 fixes their result to the last bit.
 
 The snapshot tests that hash the exact float bits of plants (`snapshot_library`, which
 grows every preset, `snapshot_marker_grid`, `snapshot_occluder` and `snapshot_stands` in
