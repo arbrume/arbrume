@@ -233,6 +233,16 @@ pub struct Roots {
     pub exposed: f32,
     /// Length of a primary root over which its exposure fades, in meters.
     pub exposed_length: f32,
+    /// How far the roots near the surface rise out of the ground and sink back along their
+    /// way, as a fraction of their diameter, in `[0, 1]`: 0.5 lifts a root half out of the
+    /// ground on its crests. It fades out at three times `exposed_length` from the collar.
+    pub exposed_wave: f32,
+    /// Depth in meters, from the ground to the top of a root, below which a root is left out
+    /// of the mesh: only what shows above the ground, and what may show on a slope, is then
+    /// drawn. The hidden roots stay in the graph as shed branches and keep their part in
+    /// the radii. `None` draws every root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shown_depth: Option<f32>,
     /// Parameters of the self-organizing mode.
     pub self_organization: RootSelfOrganization,
 }
@@ -300,6 +310,8 @@ impl Roots {
             flare_length: 1.2,
             exposed: 0.0,
             exposed_length: 1.5,
+            exposed_wave: 0.0,
+            shown_depth: None,
             self_organization: RootSelfOrganization::default(),
         }
     }
@@ -432,6 +444,10 @@ impl Roots {
         check_range("roots.flare", self.flare, 0.0, 4.0)?;
         check_range("roots.flare_length", self.flare_length, 0.0, max)?;
         check_range("roots.exposed", self.exposed, 0.0, 1.0)?;
+        check_range("roots.exposed_wave", self.exposed_wave, 0.0, 1.0)?;
+        if let Some(depth) = self.shown_depth {
+            check_range("roots.shown_depth", depth, 0.0, max)?;
+        }
         check_range("roots.exposed_length", self.exposed_length, 0.0, max)
     }
 }
@@ -526,6 +542,8 @@ mod tests {
             ("[roots]\nprimaries = 0", "roots.primaries"),
             ("[roots]\nmax_order = 9", "roots.max_order"),
             ("[roots]\nexposed = 1.5", "roots.exposed"),
+            ("[roots]\nexposed_wave = 1.1", "roots.exposed_wave"),
+            ("[roots]\nshown_depth = -0.1", "roots.shown_depth"),
             ("[roots]\npipe_exponent = 0.5", "roots.pipe_exponent"),
             (
                 "[roots.self_organization]\nmarker_density = 0.0",

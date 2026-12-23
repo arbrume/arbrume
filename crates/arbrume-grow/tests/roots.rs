@@ -159,6 +159,47 @@ fn exposed_roots_show_near_the_collar_only() {
 }
 
 #[test]
+fn wavy_roots_come_out_of_the_ground_along_their_way() {
+    let mut species = rooted(RootHabit::Plate, GrowthMode::Parametric);
+    let farthest = |species: &Species| {
+        let graph = grown(species, 2, &Surroundings::none(), &Soil::homogeneous());
+        root_nodes(&graph)
+            .map(|node| (graph.positions()[node.index()], graph.radii()[node.index()]))
+            .filter(|(point, radius)| point.y + radius > 1e-3)
+            .map(|(point, _)| Vec3::new(point.x, 0.0, point.z).length())
+            .fold(0.0, f32::max)
+    };
+    let reach = species.roots.as_ref().unwrap().exposed_length;
+    assert!(farthest(&species) < 0.1);
+    species.roots.as_mut().unwrap().exposed_wave = 0.5;
+    let shown = farthest(&species);
+    assert!(shown > 0.5 * reach && shown < 3.0 * reach, "{shown}");
+}
+
+#[test]
+fn hidden_roots_are_shed_and_keep_the_radii() {
+    let mut species = rooted(RootHabit::Heart, GrowthMode::Parametric);
+    let whole = grown(&species, 4, &Surroundings::none(), &Soil::homogeneous());
+    species.roots.as_mut().unwrap().shown_depth = Some(0.1);
+    let graph = grown(&species, 4, &Surroundings::none(), &Soil::homogeneous());
+    graph.check_invariants().unwrap();
+    let (kept, all) = (root_nodes(&graph).count(), root_nodes(&whole).count());
+    assert!(kept > 0 && kept < all / 2, "{kept} of {all}");
+    assert_eq!(graph.radii(), whole.radii());
+    // The end of every root that is left is near the surface.
+    for chain in graph.chains() {
+        let last = graph
+            .chain_nodes_rev(graph.chain_of(chain.first))
+            .find(|node| !graph.is_shed(*node));
+        let Some(node) = last.filter(|node| graph.flags()[node.index()].is_root()) else {
+            continue;
+        };
+        let top = graph.positions()[node.index()].y + graph.radii()[node.index()];
+        assert!(top >= -0.1, "{top}");
+    }
+}
+
+#[test]
 fn roots_go_around_a_rock() {
     let rock = Shape::Sphere {
         center: Vec3::new(0.0, -1.4, 0.0),
