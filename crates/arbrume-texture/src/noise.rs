@@ -14,19 +14,22 @@ use arbrume_core::rng::mix64;
 use glam::Vec2;
 
 /// Hash of a lattice point and a seed.
-pub(crate) fn hash(seed: u64, x: i32, y: i32) -> u64 {
+#[must_use]
+pub fn hash(seed: u64, x: i32, y: i32) -> u64 {
     let key = (u64::from(x as u32) << 32) | u64::from(y as u32);
     mix64(seed ^ mix64(key.wrapping_add(0x9E37_79B9_7F4A_7C15)))
 }
 
 /// A uniform number in `[0, 1)` from the top bits of `hash`.
-pub(crate) fn unit(hash: u64) -> f32 {
+#[must_use]
+pub fn unit(hash: u64) -> f32 {
     (hash >> 40) as f32 / (1u64 << 24) as f32
 }
 
 /// A uniform number in `[0, 1)` for the integer pair `(x, y)`; `salt` picks
 /// independent values.
-pub(crate) fn random(seed: u64, x: u32, y: u32, salt: u64) -> f32 {
+#[must_use]
+pub fn random(seed: u64, x: u32, y: u32, salt: u64) -> f32 {
     let seed = seed ^ salt.wrapping_mul(0xD6E8_FEB8_6659_FD93);
     unit(hash(seed, x.cast_signed(), y.cast_signed()))
 }
@@ -62,7 +65,8 @@ fn wrap(i: i32, period: i32) -> i32 {
 }
 
 /// Gradient noise at `p`, periodic with `period` cells per axis, about in `[-1, 1]`.
-pub(crate) fn gradient(p: Vec2, period: [i32; 2], seed: u64) -> f32 {
+#[must_use]
+pub fn gradient(p: Vec2, period: [i32; 2], seed: u64) -> f32 {
     let cell = p.floor();
     let f = p - cell;
     let (ix, iy) = (cell.x as i32, cell.y as i32);
@@ -79,14 +83,16 @@ pub(crate) fn gradient(p: Vec2, period: [i32; 2], seed: u64) -> f32 {
 
 /// Gradient noise of `uv` in the unit square with `frequency` cells per axis: tiles the
 /// unit square.
-pub(crate) fn tiled(uv: Vec2, frequency: [i32; 2], seed: u64) -> f32 {
+#[must_use]
+pub fn tiled(uv: Vec2, frequency: [i32; 2], seed: u64) -> f32 {
     let scale = Vec2::new(frequency[0] as f32, frequency[1] as f32);
     gradient(uv * scale, frequency, seed)
 }
 
 /// Fractal sum of `octaves` octaves of [`tiled`], each of twice the frequency and half
 /// the amplitude of the previous one, normalized to about `[-1, 1]`.
-pub(crate) fn fbm(uv: Vec2, frequency: [i32; 2], octaves: u32, seed: u64) -> f32 {
+#[must_use]
+pub fn fbm(uv: Vec2, frequency: [i32; 2], octaves: u32, seed: u64) -> f32 {
     let (mut sum, mut amplitude, mut total) = (0.0, 1.0, 0.0);
     let mut frequency = frequency;
     for octave in 0..octaves {
@@ -100,7 +106,7 @@ pub(crate) fn fbm(uv: Vec2, frequency: [i32; 2], octaves: u32, seed: u64) -> f32
 
 /// The nearest feature points of [`worley`] around a point.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Cell {
+pub struct Cell {
     /// Distance to the nearest feature point.
     pub f1: f32,
     /// Distance to the border between the nearest cell and its closest neighbour.
@@ -119,7 +125,8 @@ pub(crate) struct Cell {
 /// strongly anisotropic metric a farther point can be missed and the border distance
 /// overestimated near corners of cells; the patterns tolerate that, and it keeps the
 /// cost at nine hashes.
-pub(crate) fn worley(p: Vec2, period: [i32; 2], jitter: f32, metric: Vec2, seed: u64) -> Cell {
+#[must_use]
+pub fn worley(p: Vec2, period: [i32; 2], jitter: f32, metric: Vec2, seed: u64) -> Cell {
     let cell = p.floor();
     let (ix, iy) = (cell.x as i32, cell.y as i32);
     let mut points = [(Vec2::ZERO, 0_u64); 9];
@@ -159,7 +166,8 @@ pub(crate) fn worley(p: Vec2, period: [i32; 2], jitter: f32, metric: Vec2, seed:
 }
 
 /// Hermite smoothstep of `x` between `edge0` and `edge1`.
-pub(crate) fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
+#[must_use]
+pub fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
     let t = ((x - edge0) / (edge1 - edge0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
