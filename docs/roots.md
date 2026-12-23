@@ -297,7 +297,9 @@ does not prevent.
 - The base of the stem under the collar is a short cone; in a cutaway it shows as a
   root crown with a flat foot.
 - Exposed roots are raised toward the surface but keep a round section: buttresses are
-  the widened bases of the primaries merging with the trunk flare, not planks.
+  the widened bases of the primaries merging with the trunk flare, not planks. Set
+  `geometry.buttress_lobes` to `primaries` to make the trunk spread into them: its lobes
+  turn towards the roots ([Meshing](mesh.md)).
 - Billboard levels of detail render the whole mesh, roots included.
 - Shed laterals near the collar stay in the skeleton annotations (`node_shed = 1`).
 

@@ -32,6 +32,7 @@ use crate::ring::{Axis, BaseProfile, Ring, Sweep, frame_rings, sample_axis};
 use crate::tube::{Circles, Joins, Style, Tint, TubeOut, tube_counts, write_tube};
 use crate::{Junctions, MeshError, MeshOptions};
 use arbrume_core::graph::{ChainId, ChainView, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::MeshBuffers;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::Geometry;
@@ -203,6 +204,37 @@ fn collar_arc(graph: &PlantGraph, view: &ChainView) -> f32 {
     }
 }
 
+/// Phase that turns the crests of the `lobes` buttress lobes of the stem `view`, with the
+/// rings `rings`, towards the roots that leave its first node; 0 without roots.
+///
+/// The crests are at the angles `a` where `lobes a + phase` is a quarter turn. The phase is
+/// that of the mean of `exp(i lobes a)` over the roots, which is exact for as many evenly
+/// spread roots as lobes.
+fn root_phase(graph: &PlantGraph, view: &ChainView, lobes: u32, rings: &[Ring]) -> f32 {
+    if lobes == 0 || !view.attach.is_none() {
+        return 0.0;
+    }
+    let collar = view.origin.distance(view.positions[0]);
+    let Some(ring) = rings.iter().find(|ring| ring.arc >= collar) else {
+        return 0.0;
+    };
+    let binormal = ring.tangent.cross(ring.normal);
+    let mut mean = [0.0_f32; 2];
+    for chain in graph.chains() {
+        if chain.attach != view.first || !graph.flags()[chain.first.index()].is_root() {
+            continue;
+        }
+        let offset = graph.positions()[chain.first.index()] - view.positions[0];
+        let angle = offset.dot(binormal).det_atan2(offset.dot(ring.normal));
+        let (sin, cos) = (lobes as f32 * angle).det_sin_cos();
+        mean = [mean[0] + cos, mean[1] + sin];
+    }
+    if mean[0].abs().max(mean[1].abs()) <= 0.0 {
+        return 0.0;
+    }
+    0.25 * TAU - mean[1].det_atan2(mean[0])
+}
+
 /// The chain where the axis of `chain` starts: the first of those that continue one
 /// another at the same order.
 fn first_of_axis(graph: &PlantGraph, mut chain: ChainId) -> ChainId {
@@ -244,6 +276,7 @@ fn style(graph: &PlantGraph, species: &Species, view: &ChainView, radius: f32, s
     });
     Style {
         lobes: species.geometry.buttress_lobes,
+        lobe_phase: 0.0,
         u_repeats,
         v_scale: u_repeats / circumference * around / along,
         v_offset,
@@ -342,13 +375,23 @@ fn sample_chain(
         crate::junction::place_holes(plan, start, holes_start, own);
     }
     let radius = axis.radii[0].max(MIN_STYLE_RADIUS);
-    style(
+    let lobe_phase = root_phase(
+        inputs.graph,
+        view,
+        inputs.species.geometry.buttress_lobes,
+        &plan.rings[start..],
+    );
+    let plain = style(
         inputs.graph,
         inputs.species,
         view,
         radius,
         inputs.options.seed,
-    )
+    );
+    Style {
+        lobe_phase,
+        ..plain
+    }
 }
 
 /// Pass 1: samples every kept chain into `plan` and counts its tube. The buffers of
@@ -392,6 +435,7 @@ pub(crate) fn plan_bark(
         let start = plan.rings.len();
         let mut chain_style = Style {
             lobes: 0,
+            lobe_phase: 0.0,
             u_repeats: 1.0,
             v_scale: 1.0,
             v_offset: 0.0,
