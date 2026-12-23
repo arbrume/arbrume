@@ -126,7 +126,7 @@ pub fn write_glb_levels(
             .mesh
             .parts
             .iter()
-            .position(|p| p.kind == PartKind::Leaf);
+            .position(|p| p.kind == PartKind::Leaf && !p.is_flowers());
         for (part_index, part) in level.mesh.parts.iter().enumerate() {
             if level.leaves.is_some() && first == Some(part_index) {
                 continue;

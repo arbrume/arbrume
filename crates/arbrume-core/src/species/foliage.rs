@@ -74,6 +74,10 @@ pub enum LeafGeometry {
     Outline,
     /// A flat rectangle covering the leaf, meant for an alpha-masked texture.
     Card,
+    /// An opaque strip that narrows to a point, shaded as if it were round: a blade of
+    /// grass. It has no midrib and no petiole, follows the outline of the blade itself with
+    /// or without textures, and costs `2 segments - 3` triangles.
+    Ribbon,
 }
 
 /// Largest value of [`Twig::leaves`].
@@ -307,6 +311,13 @@ pub struct Foliage {
     /// Darkening of the leaves deep inside the crown, in `[0, 1]`: a leaf at the centre
     /// of the crown is darkened by this fraction, one on its surface not at all.
     pub inner_shade: f32,
+    /// Darkening of each leaf (and of its petiole) at its base, in `[0, 1]`, fading out
+    /// towards its middle: the inside of a tuft or of a rosette, which gets little light.
+    pub base_shade: f32,
+    /// Factor in `[0, 1]` per colour channel reached at the tip of each leaf from its middle
+    /// on: below 1 in green and blue it turns the tips yellow or brown. 1 leaves them as
+    /// they are.
+    pub tip_tint: [f32; 3],
     /// Whether the leaves have fallen: every twig keeps its stem, bears a side shoot where
     /// each lateral leaf was (`twig.spur_length`) and loses its leaves and fins; a
     /// species without twig stems shows nothing. The plant grows the same.
@@ -361,6 +372,8 @@ impl Default for Foliage {
             clumping: 0.0,
             clump_size: 1.0,
             inner_shade: 0.0,
+            base_shade: 0.0,
+            tip_tint: [1.0; 3],
             bare: false,
             texture_resolution: 512,
             texture_variants: 4,
@@ -388,6 +401,17 @@ impl Foliage {
     #[must_use]
     pub fn uses_cards(&self) -> bool {
         self.geometry == LeafGeometry::Card
+    }
+
+    /// Colour factor at the relative position `t` from the stem to the tip of a leaf, of
+    /// `base_shade` and `tip_tint`; 1 per channel when neither is set.
+    #[must_use]
+    pub fn tint_along(&self, t: f32) -> [f32; 3] {
+        let low = (1.0 - t / 0.55).clamp(0.0, 1.0);
+        let shade = 1.0 - self.base_shade * low;
+        let high = ((t - 0.5) / 0.5).clamp(0.0, 1.0);
+        self.tip_tint
+            .map(|tip| shade * (1.0 - (1.0 - tip) * high * high))
     }
 
     pub(super) fn validate(&self) -> Result<(), SpeciesError> {
@@ -448,7 +472,9 @@ impl Foliage {
         check_range("foliage.brightness_variation", brightness, 0.0, 1.0)?;
         check_range("foliage.clumping", self.clumping, 0.0, 1.0)?;
         check_range("foliage.clump_size", self.clump_size, 0.01, f32::MAX)?;
-        check_range("foliage.inner_shade", self.inner_shade, 0.0, 1.0)
+        check_range("foliage.inner_shade", self.inner_shade, 0.0, 1.0)?;
+        check_range("foliage.base_shade", self.base_shade, 0.0, 1.0)?;
+        check_color("foliage.tip_tint", self.tip_tint)
     }
 }
 

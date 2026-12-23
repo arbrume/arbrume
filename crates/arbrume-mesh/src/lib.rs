@@ -46,6 +46,7 @@ mod axes;
 mod bark;
 mod blade_float;
 mod crown;
+mod flower;
 mod junction;
 mod leaf;
 mod leaves;
@@ -53,6 +54,7 @@ pub mod lod;
 mod options;
 mod pad;
 mod provenance;
+mod ribbon;
 mod ring;
 mod ripple;
 pub mod synthetic;
@@ -68,7 +70,7 @@ pub use options::{DEFAULT_TOLERANCE, Junctions, MeshError, MeshOptions, OrphanLe
 pub use provenance::mesh_provenance;
 
 use arbrume_core::graph::PlantGraph;
-use arbrume_core::mesh::{Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
+use arbrume_core::mesh::{FLOWER_MATERIAL, Material, MeshBuffers, MeshPart, PartKind, TreeMesh};
 use arbrume_core::species::Species;
 use glam::Vec3;
 use twig::TemplateSet;
@@ -86,13 +88,23 @@ pub struct MeshCounts {
     pub leaf_vertices: usize,
     /// Triangles of the leaf part.
     pub leaf_triangles: usize,
+    /// Vertices of the flower part.
+    pub flower_vertices: usize,
+    /// Triangles of the flower part.
+    pub flower_triangles: usize,
 }
 
 impl MeshCounts {
     /// Total number of triangles.
     #[must_use]
     pub const fn triangles(&self) -> usize {
-        self.bark_triangles + self.leaf_triangles
+        self.bark_triangles + self.leaf_triangles + self.flower_triangles
+    }
+
+    /// Total number of vertices.
+    #[must_use]
+    pub const fn vertices(&self) -> usize {
+        self.bark_vertices + self.leaf_vertices + self.flower_vertices
     }
 }
 
@@ -118,9 +130,10 @@ fn opaque(name: &str, color: [f32; 3], roughness: f32, double_sided: bool) -> Ma
     }
 }
 
-/// Removes the part of `kind` from `mesh`, or makes an empty one.
-fn take_part(mesh: &mut TreeMesh, kind: PartKind) -> MeshPart {
-    let found = mesh.parts.iter().position(|part| part.kind == kind);
+/// Removes the part of `kind` from `mesh`, that of the flowers or not, or makes an empty one.
+fn take_part(mesh: &mut TreeMesh, kind: PartKind, flowers: bool) -> MeshPart {
+    let wanted = |part: &MeshPart| part.kind == kind && part.is_flowers() == flowers;
+    let found = mesh.parts.iter().position(wanted);
     found.map_or_else(
         || MeshPart {
             kind,
@@ -145,6 +158,7 @@ fn take_part(mesh: &mut TreeMesh, kind: PartKind) -> MeshPart {
 pub struct Mesher {
     bark: bark::BarkPlan,
     leaves: leaves::LeafSet,
+    flowers: flower::FlowerSet,
     circles: tube::Circles,
     /// Whether each chain is meshed, by chain id.
     kept: Vec<bool>,
@@ -173,7 +187,7 @@ impl Mesher {
         bark::plan_bark(&mut self.bark, graph, species, options)?;
         self.bark.fill_kept(&mut self.kept);
         let reattach = options.orphan_leaves == OrphanLeaves::Reattach && options.min_radius > 0.0;
-        if reattach || options.wind {
+        if reattach || options.wind || species.flowers.is_some() {
             axes::node_arcs(graph, &mut self.arcs);
         }
         let mounting = axes::Mounting {
@@ -183,6 +197,8 @@ impl Mesher {
             max_cycle: options.max_cycle,
         };
         leaves::select_leaves(&mut self.leaves, &mounting, &species.foliage, options);
+        self.flowers
+            .plan(&mounting, species.flowers.as_ref(), options);
         let (foliage, bark) = (&species.foliage, &species.bark);
         let (tolerance, seed) = (options.tolerance, options.seed);
         let fraction = options.twig_leaf_fraction;
@@ -190,6 +206,7 @@ impl Mesher {
         let mut template = TemplateSet::thinned(foliage, bark, tolerance, seed, fraction, widening);
         blade_float::add_blade_floats(&mut template, species);
         let (vertices, _) = leaves::leaf_counts(&template, self.leaves.organs.len());
+        let vertices = vertices.max(self.flowers.counts().0);
         if u32::try_from(vertices).is_err() {
             return Err(MeshError::TooLarge { vertices });
         }
@@ -210,12 +227,23 @@ impl Mesher {
         let template = self.plan(graph, species, options)?;
         let leaves = self.leaves.organs.len();
         let (leaf_vertices, leaf_indices) = leaves::leaf_counts(&template, leaves);
+        let (flower_vertices, flower_indices) = self.flowers.counts();
         Ok(MeshCounts {
-            bark_vertices: self.bark.vertices,
-            bark_triangles: self.bark.indices / 3,
+            bark_vertices: if species.bark.drawn {
+                self.bark.vertices
+            } else {
+                0
+            },
+            bark_triangles: if species.bark.drawn {
+                self.bark.indices / 3
+            } else {
+                0
+            },
             leaves,
             leaf_vertices,
             leaf_triangles: leaf_indices / 3,
+            flower_vertices,
+            flower_triangles: flower_indices / 3,
         })
     }
 
@@ -250,19 +278,23 @@ impl Mesher {
         mesh: &mut TreeMesh,
     ) -> Result<(), MeshError> {
         let template = self.plan(graph, species, options)?;
-        let mut bark = take_part(mesh, PartKind::Bark);
-        let mut leaf = take_part(mesh, PartKind::Leaf);
+        let mut bark = take_part(mesh, PartKind::Bark, false);
+        let mut leaf = take_part(mesh, PartKind::Leaf, false);
+        let mut flower = take_part(mesh, PartKind::Leaf, true);
         mesh.parts.clear();
         mesh.wind = None;
         self.wind.leaves.clear();
+        self.wind.flowers.clear();
         if options.wind {
             self.wind
                 .build(graph, &self.bark, &self.arcs, options.max_cycle);
             let (organs, mounts) = (&self.leaves.organs, &self.leaves.mounts);
-            self.wind.fill_leaves(graph, organs, mounts, &self.arcs);
+            self.wind.leaves = self.wind.organs(graph, organs, mounts, &self.arcs);
+            let (organs, mounts) = (&self.flowers.organs, &self.flowers.mounts);
+            self.wind.flowers = self.wind.organs(graph, organs, mounts, &self.arcs);
             mesh.wind = Some(self.wind.table.clone());
         }
-        if self.bark.indices > 0 {
+        if self.bark.indices > 0 && species.bark.drawn {
             let color = species.bark.material_color();
             bark.material = opaque("bark", color, species.bark.roughness, false);
             let circles = &mut self.circles;
@@ -288,6 +320,16 @@ impl Mesher {
             };
             leaves::mesh_leaves(&source, options, &mut leaf.buffers);
             mesh.parts.push(leaf);
+        }
+        if let Some(flowers) = species.flowers.as_ref()
+            && !self.flowers.organs.is_empty()
+        {
+            let color = self.flowers.base_color;
+            flower.material = opaque(FLOWER_MATERIAL, color, flowers.roughness, true);
+            let (wind, buffers) = (&self.wind.flowers, &mut flower.buffers);
+            self.flowers
+                .fill(graph, flowers, options.seed, wind, buffers);
+            mesh.parts.push(flower);
         }
         Ok(())
     }
@@ -379,9 +421,11 @@ pub fn mesh_counts(
 /// `bark.color_variation`). Materials take their colour and roughness from
 /// `species.bark` and `species.foliage`, carry no texture, and the leaf material is
 /// double-sided. The leaf part also holds the stems of twigs (`foliage.twig`). For card leaves (`foliage.geometry = "card"`) the leaf
-/// material is alpha-masked; the caller attaches the texture.
+/// material is alpha-masked; the caller attaches the texture. A species with a `[flowers]`
+/// layer has a last part of the same kind for its flowers
+/// ([`MeshPart::is_flowers`]).
 ///
-/// Organ sites of a kind other than `Leaf` are ignored.
+/// Organ sites of a kind other than `Leaf` and `Flower` are ignored.
 ///
 /// The graph must be contiguous: every chain must be one slice of the node arrays. A
 /// generator that completes each axis before starting the next produces such a graph;

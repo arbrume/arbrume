@@ -1,0 +1,104 @@
+# Oxeye-daisy-like plant: white rays around a yellow disc on wiry stems over toothed leaves,
+# the daisy of tall meadows, Leucanthemum-like.
+#
+# Typical size at age 2: 0.5 m tall and 0.35 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Oxeye-daisy-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 10
+stem_spread = 0.06
+stem_scatter = 1.0
+stem_angle = 12.0
+axis_length = 0.44
+shoot_length = 0.66
+length_variation = 0.3
+internode_length = 0.00314
+branch_probability = 0.0
+branching_angle_variation = 6.0
+direction_variation = 3.0
+curvature = -6.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0034
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.075
+width_ratio = 0.26
+shape = "obovate"
+segments = 3
+curvature_deg = 35.0
+petiole_length = 0.0
+inclination_deg = 52.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 1.0], [0.05286, 1.0], [0.05429, 0.0], [0.19629, 0.0], [0.19643, 0.75], [0.20357, 0.75], [0.20371, 0.0], [0.32629, 0.0], [0.32643, 0.55], [0.33357, 0.55], [0.33371, 0.0], [0.45629, 0.0], [0.45643, 0.45], [0.46357, 0.45], [0.46371, 0.0], [0.59629, 0.0], [0.59643, 0.35], [0.60357, 0.35], [0.60371, 0.0], [1.0, 0.0]]
+color = [0.095, 0.2, 0.055]
+margin = { kind = "serrate", teeth = 7, depth = 0.4 }
+texture_resolution = 128
+
+[bark]
+color = [0.16, 0.24, 0.075]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.15
+orientation_variation_deg = 20.0
+buds = 0.12
+faded = 0.05
+
+[flowers.inflorescence]
+length = 0.006
+radius = 0.0014
+color = [0.16, 0.24, 0.075]
+
+[flowers.flower]
+size = 0.025
+petals = 22
+shape = "strap"
+width_ratio = 0.25
+opening_deg = 80.0
+curvature_deg = 18.0
+cup = 0.12
+color = [0.8, 0.8, 0.79]
+color_variation = 0.04
+veins = 0.4
+center = { radius = 0.4, height = 0.5, color = [0.78, 0.5, 0.03] }
+sepals = 12
+sepal_length = 0.5
+sepal_color = [0.13, 0.2, 0.06]
+faded_color = [0.42, 0.33, 0.2]
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

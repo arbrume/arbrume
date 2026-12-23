@@ -49,7 +49,7 @@ impl Budget {
         let part = |limit: Option<usize>, count: usize| {
             limit.map_or(1.0, |limit| limit as f32 / count.max(1) as f32)
         };
-        let vertices = counts.bark_vertices + counts.leaf_vertices;
+        let vertices = counts.vertices();
         part(self.triangles, counts.triangles())
             .min(part(self.vertices, vertices))
             .min(1.0)

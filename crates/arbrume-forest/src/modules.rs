@@ -153,7 +153,7 @@ fn chain_vertices(graph: &PlantGraph, provenance: &MeshProvenance) -> Vec<usize>
     for (_, runs) in &provenance.parts {
         for run in runs {
             let chain = match run.class {
-                SemanticClass::Twig | SemanticClass::Leaf => graph
+                SemanticClass::Twig | SemanticClass::Leaf | SemanticClass::Flower => graph
                     .organs()
                     .get(run.instance as usize)
                     .map(|site| graph.chain_of(site.node).index()),

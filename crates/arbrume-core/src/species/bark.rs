@@ -31,6 +31,10 @@ pub(super) fn check_resolution(field: &'static str, value: u32) -> Result<(), Sp
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Bark {
+    /// Whether the axes are drawn. `false` for a plant whose short stems are hidden by
+    /// its leaves, such as a tuft of grass: they still place the leaves and carry the
+    /// wind data, without costing a triangle.
+    pub drawn: bool,
     /// Linear RGB base colour of old bark.
     pub color: [f32; 3],
     /// Linear RGB colour of the bark of thin, young axes, when it differs: the bark
@@ -67,6 +71,7 @@ pub struct Bark {
 impl Default for Bark {
     fn default() -> Self {
         Self {
+            drawn: true,
             color: [0.2, 0.14, 0.09],
             young_color: None,
             young_radius: 0.03,

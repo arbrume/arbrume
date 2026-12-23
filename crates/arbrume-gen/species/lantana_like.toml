@@ -1,0 +1,113 @@
+# Lantana-like plant: a rounded tropical bush of rough leaves with round heads that open
+# yellow and turn orange and pink from the edge, Lantana camara-like.
+#
+# Typical size at age 2: 0.6 m tall and 0.8 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Lantana-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 1
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[growth]
+stems = 7
+stem_spread = 0.05
+stem_scatter = 1.0
+stem_angle = 36.0
+axis_length = { by_order = [0.52, 0.2] }
+shoot_length = 0.78
+length_variation = 0.2
+internode_length = { by_order = [0.055, 0.05] }
+branch_probability = { by_order = [[[0.0, 0.0], [0.3, 0.0], [0.35, 0.4], [0.9, 0.4], [1.0, 0.0]], 0.0] }
+branching_angle_variation = 6.0
+direction_variation = 6.0
+curvature = -12.0
+tropism_weight = 0.0
+branching_angle = 48.0
+apical_dominance = 0.4
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0065
+taper = [[0.0, 1.0], [1.0, 0.4]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.062
+width_ratio = 0.6
+shape = "ovate"
+segments = 3
+curvature_deg = 30.0
+petiole_length = 0.15
+inclination_deg = 65.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 0.0], [0.15, 0.4], [0.4, 1.0], [1.0, 0.75]]
+color = [0.09, 0.205, 0.045]
+roughness = 0.6
+venation = { veins = 7 }
+margin = { kind = "serrate", teeth = 14, depth = 0.12 }
+texture_resolution = 128
+
+[bark]
+color = [0.2, 0.2, 0.09]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.2
+orientation_variation_deg = 20.0
+
+[flowers.inflorescence]
+kind = "umbel"
+count = 19
+length = 0.03
+radius = 0.0011
+pedicel_length = 0.015
+pedicel_angle_deg = 88.0
+color = [0.17, 0.26, 0.08]
+size_along = [[0.0, 1.0], [0.7, 1.0], [1.0, 0.7]]
+
+[flowers.flower]
+size = 0.0062
+petals = 5
+width_ratio = 0.9
+opening_deg = 84.0
+curvature_deg = 10.0
+cup = 0.1
+color = [0.8, 0.52, 0.03]
+aged_color = [0.76, 0.1, 0.15]
+color_variation = 0.1
+center = { radius = 0.15, height = 0.3, color = [0.6, 0.2, 0.02] }
+sepals = 0
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

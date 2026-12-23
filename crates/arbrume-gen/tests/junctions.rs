@@ -88,6 +88,9 @@ fn every_preset_is_closed_per_stem() {
             // Stems pressed on a support and wrapped over its edges are not closed by Tier B.
             continue;
         }
+        if !preset(name).unwrap().bark.drawn {
+            continue;
+        }
         for age in AGES {
             let (report, local, stems) = check(name, age);
             eprintln!(

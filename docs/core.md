@@ -325,6 +325,7 @@ its own fields, so layers can be extended independently.
 | `[growth]` | `growth.rs` | `mode` (parametric, self_organizing), lengths and extension, branching, shape of an axis, forks, relays, stems, shedding, bending, and the `[growth.self_organization]` table: every field is listed in [Growth](growth.md) |
 | `[geometry]` | `geometry.rs` | `radius_model` (pipe, tapered), `pipe_exponent`, `tip_radius`, `tip_thinning`, `radius_ratio`, `child_radius_exponent`, `taper`; `flare`, buttress, collar and `radial_segments` are listed in [Meshing](mesh.md) |
 | `[foliage]` | `foliage.rs` | which nodes bear leaves (`enabled`, `retention_cycles`, `density`, `per_node`, `min_order`, see [Growth](growth.md)); the leaf, its variation and the `[foliage.twig]` instanced at each site (see [Meshing](mesh.md)) |
+| `[flowers]` | `flowers.rs` | optional: `min_order`, `share`, `variants`, `buds`, `faded`, and the sub-tables `inflorescence` and `flower` ([Flowers](flowers.md)) |
 | `[bark]` | `bark.rs` | `color`, `young_color`, `young_radius`, `color_variation`, `roughness`, `texture_size`, `texture` (see [Meshing](mesh.md)) |
 | `[variation]` | `variation.rs` | `age` and `scale` ranges, `weight`, and the `[variation.jitter]` table (below) |
 | `[climbing]` | `climbing.rs` | optional: `attachment` (adhesive, tendril, twining), reach and search distances, gap, droop, tendrils, rootlets, leaf facing, fill (self-shade lowered by `(1 - fill)^2`) ([Climbing plants](climbing.md)) |
