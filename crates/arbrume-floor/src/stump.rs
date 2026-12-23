@@ -9,6 +9,7 @@ use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::FloorError;
+use crate::fungi::Colony;
 use crate::levels::{Levels, Model};
 use crate::moss::{Bed, cover};
 use crate::noise3::fbm3;
@@ -38,6 +39,8 @@ pub struct StumpParams {
     pub decay: f32,
     /// How much of it moss covers, in `[0, 1]`.
     pub moss: f32,
+    /// How many mushrooms grow on it, in `[0, 1]`; the seed chooses their kinds.
+    pub fungi: f32,
     /// Seed of the shape.
     pub seed: u64,
 }
@@ -52,6 +55,7 @@ impl Default for StumpParams {
             spread: 2.0,
             decay: 0.35,
             moss: 0.4,
+            fungi: 0.0,
             seed: 1,
         }
     }
@@ -69,14 +73,17 @@ impl StumpParams {
         crate::check("roots", self.roots as f32, 0.0, 9.0)?;
         crate::check("spread", self.spread, 0.0, 4.0)?;
         crate::check("decay", self.decay, 0.0, 1.0)?;
-        crate::check("moss", self.moss, 0.0, 1.0)
+        crate::check("moss", self.moss, 0.0, 1.0)?;
+        crate::check("fungi", self.fungi, 0.0, 1.0)
     }
 
     /// The levels made by default.
     #[must_use]
     pub fn levels(&self) -> Levels {
         let factor = (0.35 + 2.4 * self.radius).clamp(0.4, 1.0);
-        Levels::new(&[12_000, 3000, 600]).scaled(factor)
+        Levels::new(&[12_000, 3000, 600])
+            .scaled(factor)
+            .with_fungi(self.fungi)
     }
 }
 
@@ -274,5 +281,12 @@ pub fn model(params: &StumpParams, species: &Species, skins: &Skins) -> Result<M
     let top = model.layers[on.len()].shell.clone();
     bed.amount *= 0.35 + 0.65 * params.decay;
     cover(&mut model, &top, &[on.len()], &bed, skins);
+    let colony = Colony {
+        amount: params.fungi,
+        radius: r,
+        lying: false,
+        seed: form.seed ^ 0xF6,
+    };
+    colony.settle(&mut model, &host, skins);
     Ok(model)
 }

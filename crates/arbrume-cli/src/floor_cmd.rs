@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use arbrume_core::species::Species;
-use arbrume_floor::{Floor, LogParams, RockParams, StumpParams};
+use arbrume_floor::{BracketParams, Floor, LogParams, MushroomParams, RockParams, StumpParams};
 use arbrume_gen::{LodKind, LodMesh};
 use arbrume_raster::{Background, Bounds, Camera, Ground, Image, Lighting, Renderer, Scene};
 use clap::{Args, ValueEnum};
@@ -31,6 +31,10 @@ enum Thing {
     Stump,
     /// A trunk lying on the ground.
     Log,
+    /// A group of mushrooms on the ground.
+    Mushrooms,
+    /// Bracket fungi for the trunk of a standing tree.
+    Brackets,
 }
 
 /// Arguments of `arbrume floor`.
@@ -94,6 +98,8 @@ fn make(
     match args.thing {
         Thing::Rock => floor.rock(&read::<RockParams>(&table, index)?),
         Thing::Log => floor.log(species, &read::<LogParams>(&table, index)?),
+        Thing::Mushrooms => floor.mushrooms(&read::<MushroomParams>(&table, index)?),
+        Thing::Brackets => floor.brackets(&read::<BracketParams>(&table, index)?),
         Thing::Stump => floor.stump(species, &read::<StumpParams>(&table, index)?),
     }
     .map_err(CliError::usage)

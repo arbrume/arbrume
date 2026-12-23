@@ -51,6 +51,14 @@ impl Levels {
         }
     }
 
+    /// The same with room for mushrooms, `amount` from 0 to 1, in the two finest levels.
+    pub(crate) fn with_fungi(mut self, amount: f32) -> Self {
+        for (budget, most) in self.triangles.iter_mut().zip([3500.0, 800.0]) {
+            *budget += (most * amount) as usize;
+        }
+        self
+    }
+
     /// The triangles scaled by `factor`, at least 60.
     pub(crate) fn scaled(self, factor: f32) -> Self {
         let scale = |n: usize| ((n as f32 * factor) as usize).max(60);
@@ -84,9 +92,8 @@ pub struct Layer {
     pub cover: Vec<f32>,
     /// Fewest triangles of a level that shows this layer.
     pub least: usize,
-    /// Colour factors in the levels where what lies on this layer is not shown: they
-    /// paint it. Empty for none.
-    pub painted: Vec<Vec3>,
+    /// The moss lying on this layer, for the levels where it has no surface of its own.
+    pub veil: Option<Veil>,
 }
 
 impl Layer {
@@ -98,9 +105,21 @@ impl Layer {
             weight: 1.0,
             cover: Vec::new(),
             least: 0,
-            painted: Vec::new(),
+            veil: None,
         }
     }
+}
+
+/// Moss as a coarse level shows it: triangles of the layer below wear its paint.
+#[derive(Debug, Clone)]
+pub struct Veil {
+    pub paint: Arc<Paint>,
+    /// Side of its tile, in meters.
+    pub tile: f32,
+    /// How much of each vertex it covers, in `[0, 1]`.
+    pub share: Vec<f32>,
+    /// Colour factor towards the paint of the layer, where it covers part of a triangle.
+    pub tint: Vec3,
 }
 
 /// An alpha-masked card: two triangles standing on a surface.
@@ -195,6 +214,16 @@ fn join(buffers: &mut MeshBuffers, more: MeshBuffers) {
     buffers
         .indices
         .extend(more.indices.iter().map(|i| base + i));
+}
+
+/// What the vertices of a level share.
+struct Look<'a> {
+    /// Normals of its own faces.
+    own: &'a [Vec3],
+    /// Occlusion.
+    lit: &'a [f32],
+    /// How far thick moss is raised, in meters.
+    raised: f32,
 }
 
 /// The root of `v` in a forest of sets, shortening its path.
@@ -336,52 +365,100 @@ impl Model {
         lit: &[f32],
         (index, error, budget): (usize, f32, usize),
     ) -> TreeMesh {
-        let shell = &joined.shell;
-        let own = smooth_normals(&shell.pos, &shell.weld, tris);
+        let own = smooth_normals(&joined.shell.pos, &joined.shell.weld, tris);
         let mut mesh = TreeMesh::default();
         let mut paints: Vec<&Arc<Paint>> = Vec::new();
+        let mut put = |paint, buffers: MeshBuffers| {
+            if buffers.indices.is_empty() {
+                return;
+            }
+            // Surfaces of one material are one part.
+            if let Some(same) = paints.iter().position(|p| Arc::ptr_eq(p, paint)) {
+                join(&mut mesh.parts[same].buffers, buffers);
+                return;
+            }
+            paints.push(paint);
+            mesh.parts.push(MeshPart {
+                kind: PartKind::Bark,
+                material: paint.material.clone(),
+                buffers,
+            });
+        };
+        let raised = if index > 0 { error } else { 0.0 };
         for (k, layer) in self.layers.iter().enumerate() {
             if budget < layer.least {
                 continue;
             }
-            let mut buffers = MeshBuffers::default();
-            let mut place = vec![u32::MAX; shell.pos.len()];
-            for v in joined.of(k, tris).iter().flatten().map(|v| *v as usize) {
-                if place[v] == u32::MAX {
-                    place[v] = buffers.positions.len() as u32;
-                    let normal = (own[v] + 0.3 * shell.normal[v]).normalize_or(own[v]);
-                    let local = v - joined.starts[k] as usize;
-                    let cover = layer.cover.get(local).filter(|_| index > 0);
-                    // Coarser moss is raised where it is thick, and its edge pushed in.
-                    let lift = cover.map_or(0.0, |c| (c * 4.0 - 0.4).clamp(-1.2, 0.4) * error);
-                    let painted = layer.painted.get(local).filter(|_| budget < COARSE);
-                    let tint = shell.tint[v] * painted.copied().unwrap_or(Vec3::ONE);
-                    buffers
-                        .positions
-                        .push((shell.pos[v] + normal * lift).into());
-                    buffers.normals.push(normal.into());
-                    buffers.uvs.push(shell.uv[v].into());
-                    let color = (tint * lit[v]).clamp(Vec3::ZERO, Vec3::ONE);
-                    buffers.colors.push(color.extend(1.0).into());
-                }
-                buffers.indices.push(place[v]);
-            }
-            if buffers.indices.is_empty() {
+            let tris = joined.of(k, tris);
+            let look = Look {
+                own: &own,
+                lit,
+                raised,
+            };
+            let Some(veil) = layer.veil.as_ref().filter(|_| budget < COARSE) else {
+                put(&layer.paint, self.buffers(joined, (k, &tris), &look, None));
                 continue;
-            }
-            // Surfaces of one material are one part.
-            if let Some(same) = paints.iter().position(|p| Arc::ptr_eq(p, &layer.paint)) {
-                join(&mut mesh.parts[same].buffers, buffers);
-                continue;
-            }
-            paints.push(&layer.paint);
-            mesh.parts.push(MeshPart {
-                kind: PartKind::Bark,
-                material: layer.paint.material.clone(),
-                buffers,
-            });
+            };
+            let share = |v: u32| veil.share[(v - joined.starts[k]) as usize];
+            let (green, bare): (Vec<_>, Vec<_>) = tris
+                .iter()
+                .partition(|t| t.iter().map(|v| share(*v)).sum::<f32>() > 1.1);
+            put(
+                &layer.paint,
+                self.buffers(joined, (k, &bare), &look, Some((veil, false))),
+            );
+            put(
+                &veil.paint,
+                self.buffers(joined, (k, &green), &look, Some((veil, true))),
+            );
         }
         mesh
+    }
+
+    /// The buffers of the triangles `tris` of layer `k`; with a veil, partly tinted by it
+    /// or, when the flag is set, wearing its paint.
+    fn buffers(
+        &self,
+        joined: &Joined,
+        (k, tris): (usize, &[[u32; 3]]),
+        look: &Look,
+        veil: Option<(&Veil, bool)>,
+    ) -> MeshBuffers {
+        let (layer, shell) = (&self.layers[k], &joined.shell);
+        let mut buffers = MeshBuffers::default();
+        let mut place = vec![u32::MAX; shell.pos.len()];
+        for v in tris.iter().flatten().map(|v| *v as usize) {
+            if place[v] == u32::MAX {
+                place[v] = buffers.positions.len() as u32;
+                let normal = (look.own[v] + 0.3 * shell.normal[v]).normalize_or(look.own[v]);
+                let local = v - joined.starts[k] as usize;
+                // Coarser moss is raised where it is thick, and its edge pushed in.
+                let lift = layer.cover.get(local);
+                let lift = lift.map_or(0.0, |c| (c * 4.0 - 0.4).clamp(-1.2, 0.4) * look.raised);
+                let (tint, uv) = match veil {
+                    None => (shell.tint[v], shell.uv[v]),
+                    Some((veil, false)) => {
+                        let part = veil.share[local];
+                        (shell.tint[v] * Vec3::ONE.lerp(veil.tint, part), shell.uv[v])
+                    }
+                    Some((veil, true)) => {
+                        let tile = match layer.mapping {
+                            Mapping::Relaxed { tile } => Vec2::from(tile),
+                            Mapping::Fixed => Vec2::ONE,
+                        };
+                        (Vec3::splat(0.80), shell.uv[v] * tile / veil.tile)
+                    }
+                };
+                let at = shell.pos[v] + normal * lift;
+                buffers.positions.push(at.into());
+                buffers.normals.push(normal.into());
+                buffers.uvs.push(uv.into());
+                let color = (tint * look.lit[v]).clamp(Vec3::ZERO, Vec3::ONE);
+                buffers.colors.push(color.extend(1.0).into());
+            }
+            buffers.indices.push(place[v]);
+        }
+        buffers
     }
 
     /// Occlusion of the vertices used by `tris`, cast through those triangles; what

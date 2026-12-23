@@ -1,4 +1,5 @@
-//! Things of the forest floor that do not grow by the growth cycle: rocks and moss.
+//! Things of the forest floor that do not grow by the growth cycle: rocks, stumps, fallen
+//! trunks, the moss on them, and mushrooms.
 //!
 //! [`Floor`] makes each thing from a parameter struct and returns its levels of detail as
 //! [`LodMesh`] values, like those of a plant: mesh levels, then an octahedral impostor.
@@ -19,6 +20,7 @@
 
 #![forbid(unsafe_code)]
 
+mod fungi;
 mod levels;
 mod light;
 mod log;
@@ -32,6 +34,7 @@ mod stump;
 mod unwrap;
 mod wood;
 
+pub use fungi::{BracketKind, BracketParams, MushroomKind, MushroomParams};
 pub use levels::Levels;
 pub use log::{AxisPoint, LogParams};
 pub use rock::{RockKind, RockParams, Stone};
@@ -163,5 +166,51 @@ impl Floor {
     ) -> Result<Vec<LodMesh>, FloorError> {
         params.validate()?;
         Ok(log::model(params, species, &self.skins)?.chain(levels))
+    }
+
+    /// A group of mushrooms on the ground with its default levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range.
+    pub fn mushrooms(&self, params: &MushroomParams) -> Result<Vec<LodMesh>, FloorError> {
+        self.mushrooms_with(params, &params.levels())
+    }
+
+    /// A group of mushrooms with the given levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range.
+    pub fn mushrooms_with(
+        &self,
+        params: &MushroomParams,
+        levels: &Levels,
+    ) -> Result<Vec<LodMesh>, FloorError> {
+        params.validate()?;
+        Ok(fungi::model(params, &self.skins).chain(levels))
+    }
+
+    /// Brackets for the trunk of a standing tree, with their default levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range.
+    pub fn brackets(&self, params: &BracketParams) -> Result<Vec<LodMesh>, FloorError> {
+        self.brackets_with(params, &params.levels())
+    }
+
+    /// Brackets with the given levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range.
+    pub fn brackets_with(
+        &self,
+        params: &BracketParams,
+        levels: &Levels,
+    ) -> Result<Vec<LodMesh>, FloorError> {
+        params.validate()?;
+        Ok(fungi::brackets(params, &self.skins).chain(levels))
     }
 }

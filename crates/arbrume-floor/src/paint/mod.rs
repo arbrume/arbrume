@@ -2,6 +2,7 @@
 //! things that share a skin share the same bytes.
 
 mod canvas;
+mod fungi;
 mod moss;
 mod stone;
 mod wood;
@@ -17,8 +18,10 @@ use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
 pub use canvas::Canvas;
+pub use fungi::{cap_uv, stem_uv, under_uv};
 pub use moss::TUFT_CELLS;
 
+use crate::fungi::Fungus;
 use crate::rock::Stone;
 
 /// A material with its textures.
@@ -36,6 +39,8 @@ pub enum Skin {
     Grain,
     /// Soil in the roots.
     Soil,
+    /// The cap, underside and stem of a mushroom.
+    Fungus(Fungus),
 }
 
 /// Side of a tile of rock, in meters.
@@ -88,6 +93,7 @@ impl Skins {
             Skin::Rings => wood::rings(),
             Skin::Grain => wood::grain(),
             Skin::Soil => wood::soil(),
+            Skin::Fungus(kind) => fungi::paint(kind),
         });
         lock().entry(skin).or_insert(material).clone()
     }
