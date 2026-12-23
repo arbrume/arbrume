@@ -6,7 +6,6 @@ bed_perennial_like graph=ec0f82591e598a82 mesh=3332ca7c1489b8e5
 birch_like graph=a18a2b94ee601cb5 mesh=45ed6a18e3563fb3
 bluebell_like graph=c21df0fc2ffe68cc mesh=9836edc01b47447b
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
-broadleaf/weight_bending graph=43f54fda6af4d1ad mesh=67284c8e29fcea31
 bull_kelp_like graph=15a5e95b8422cb29 mesh=64753a7936f37141
 buttercup_like graph=5efd867d52deef34 mesh=f63da167cdc40d33
 clump_grass_like graph=3a7bc3e7e6dcfedb mesh=3d7b177a64a71411
@@ -43,7 +42,6 @@ mistletoe_like graph=485fafaf1d9267d3 mesh=407646e1e2192ea8
 oak_like graph=f8e4b1d66cb23f57 mesh=013dda8adef53321
 oak_like_rooted graph=269e462e63003b20 mesh=70c4acb0351aa9ea
 open_grown_broadleaf graph=405434955c99f14a mesh=577b332c1eec0686
-open_grown_broadleaf/shadow_decay graph=c39483802d4e7906 mesh=9ddaaa4bf7581c7c
 oxeye_daisy_like graph=35d1b53120d3c71f mesh=4a83e60e8dd354f0
 palm_like graph=7cda4696d6250fcc mesh=1c63e147a7f72a7e
 palm_like_rooted graph=7026cf901e8af681 mesh=7d8fe667314b4069
@@ -77,3 +75,5 @@ wild_barley_like graph=2b4ecba0991f682c mesh=043240a5c6bbebb4
 willow_like graph=c3383083e919c2aa mesh=aee008ef7acf7861
 wood_anemone_like graph=e746070a46ae604c mesh=e977547b4cca8d1f
 wood_sedge_like graph=0dabd0d8331d1232 mesh=52a6d83fc6d150ac
+broadleaf/weight_bending graph=43f54fda6af4d1ad mesh=67284c8e29fcea31
+open_grown_broadleaf/shadow_decay graph=c39483802d4e7906 mesh=9ddaaa4bf7581c7c
