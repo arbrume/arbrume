@@ -9,6 +9,7 @@ use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::FloorError;
+use crate::fungi::Colony;
 use crate::levels::{COARSE, Layer, Levels, Mapping, Model};
 use crate::moss::{Bed, cover};
 use crate::noise3::{bits, cells3, fbm3};
@@ -47,6 +48,8 @@ pub struct LogParams {
     pub decay: f32,
     /// How much of it moss covers, in `[0, 1]`.
     pub moss: f32,
+    /// How many mushrooms grow on it, in `[0, 1]`; the seed chooses their kinds.
+    pub fungi: f32,
     /// Seed of the shape.
     pub seed: u64,
 }
@@ -64,6 +67,7 @@ impl Default for LogParams {
             root_plate: false,
             decay: 0.35,
             moss: 0.45,
+            fungi: 0.0,
             seed: 1,
         }
     }
@@ -91,14 +95,17 @@ impl LogParams {
         crate::check("bend", self.bend, 0.0, 0.1)?;
         crate::check("limbs", self.limbs as f32, 0.0, 40.0)?;
         crate::check("decay", self.decay, 0.0, 1.0)?;
-        crate::check("moss", self.moss, 0.0, 1.0)
+        crate::check("moss", self.moss, 0.0, 1.0)?;
+        crate::check("fungi", self.fungi, 0.0, 1.0)
     }
 
     /// The levels made by default.
     #[must_use]
     pub fn levels(&self) -> Levels {
         let area = self.radius * self.length;
-        Levels::new(&[20_000, 5000, 900]).scaled((area / 1.1).sqrt().clamp(0.3, 1.0))
+        Levels::new(&[20_000, 5000, 900])
+            .scaled((area / 1.1).sqrt().clamp(0.3, 1.0))
+            .with_fungi(self.fungi)
     }
 
     /// The axis of the trunk at `count` points (at least 2) from the thick end to the thin
@@ -473,5 +480,12 @@ pub fn model(params: &LogParams, species: &Species, skins: &Skins) -> Result<Mod
     bed.damp *= 0.4 + bits(line.seed, 3);
     bed.tufts = 1800;
     cover(&mut model, &host, &trunk, &bed, skins);
+    let colony = Colony {
+        amount: params.fungi,
+        radius: r,
+        lying: true,
+        seed: line.seed ^ 0xF6,
+    };
+    colony.settle(&mut model, &host, skins);
     Ok(model)
 }

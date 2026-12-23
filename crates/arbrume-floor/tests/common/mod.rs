@@ -74,6 +74,29 @@ fn seamless(part: &MeshPart) {
     );
 }
 
+/// The mushrooms, whose image holds cap, underside and stem side by side.
+const ATLAS: [&str; 7] = [
+    "bolete",
+    "fly_agaric",
+    "chanterelle",
+    "honey_fungus",
+    "bonnet",
+    "tinder_fungus",
+    "turkey_tail",
+];
+
+/// Fails when a triangle of a mushroom lies across two places of the image, or goes
+/// around the stem the wrong way.
+fn within_its_place(part: &MeshPart) {
+    let place = |uv: Vec2| if uv.y > 0.5 { 2 } else { u8::from(uv.x > 0.5) };
+    for t in part.buffers.indices.as_chunks::<3>().0 {
+        let uv = t.map(|i| Vec2::from(part.buffers.uvs[i as usize]));
+        assert!(uv.iter().all(|p| place(*p) == place(uv[0])), "{uv:?}");
+        let wide = uv.iter().fold(0.0_f32, |a, p| a.max((p.x - uv[0].x).abs()));
+        assert!(wide < 0.9, "{}: {uv:?}", part.material.name);
+    }
+}
+
 /// Checks the meshes of a chain, and that every level keeps the outline of the first.
 pub fn check(levels: &[LodMesh]) {
     let (low, high) = bounds(&levels[0]);
@@ -81,7 +104,9 @@ pub fn check(levels: &[LodMesh]) {
     for (index, level) in levels.iter().enumerate() {
         for part in &level.mesh.parts {
             sane(part);
-            if part.material.alpha_cutoff.is_none() && level.triangles > 700 {
+            if ATLAS.contains(&part.material.name.as_str()) {
+                within_its_place(part);
+            } else if part.material.alpha_cutoff.is_none() && level.triangles > 700 {
                 seamless(part);
             }
         }

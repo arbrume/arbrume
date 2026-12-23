@@ -114,7 +114,7 @@ impl Shell {
     }
 
     /// Reverses a closed tube whose triangles look inwards.
-    fn orient(&mut self) {
+    pub fn orient(&mut self) {
         let center = self.pos.iter().sum::<Vec3>() / self.pos.len().max(1) as f32;
         let volume: f32 = self
             .tris

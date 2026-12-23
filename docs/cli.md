@@ -41,6 +41,7 @@ arbrume bench
 | `arbrume pack new/add-species/validate/thumbs/build/install/list/remove` | author, check, package and install species packs ([Species packs](packs.md)) |
 | `arbrume forest --config forest.toml --out DIR` | place a forest over a terrain and write its variants, instanced file and instance tables ([Forests](forest.md)) |
 | `arbrume ecosystem --species preset.json --heightmap FILE ... --out DIR` | simulate years of forest succession over a terrain and write its trees and instance tables ([Ecosystems](ecosystem.md)) |
+| `arbrume floor <thing> [field=value ...]` | make rocks, stumps, fallen trunks, mushrooms or bracket fungi ([The forest floor](floor.md)) |
 
 Exit codes: 0 on success, 1 when generating or writing a plant failed (the other plants
 are still generated, the failures are listed on stderr), 2 for invalid arguments,
@@ -380,6 +381,24 @@ species, and writes one `.glb` per variant, one instanced `.glb`
 It prints the trees of each species against the target on open ground, warns when a
 density is out of reach for its spacing, and lists the files with their sizes. Exit code
 2 for an invalid config, terrain or exclusion, 1 when growing or writing failed.
+
+## `arbrume floor`
+
+```sh
+arbrume floor log decay=0.6 moss=0.5 --species oak_like --count 4 --out out --sheet logs.png
+```
+
+Makes rocks (`rock`), stumps (`stump`), fallen trunks (`log`), groups of mushrooms
+(`mushrooms`) or bracket fungi (`brackets`). The parameters are `field=value` pairs, listed
+in [The forest floor](floor.md).
+
+| Flag | Default | Effect |
+|---|---|---|
+| `--species S` | `spruce_like` | preset, species of a pack or file, for the bark of a stump or a log |
+| `--count N` | 1 | number of things, each with the next seed |
+| `--out DIR` | none | one `.glb` per thing, with all its levels; required without `--sheet` |
+| `--sheet FILE` | none | a PNG picture of every thing and its levels |
+| `--size PX` | 420 | side of a picture of the sheet |
 
 ## `arbrume ecosystem`
 

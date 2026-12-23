@@ -5,7 +5,7 @@ use arbrume_core::rng::{Rng, Stream, mix64};
 use arbrume_texture::noise::smoothstep;
 use glam::Vec3;
 
-use crate::levels::{COARSE, Card, Carpet, Layer, Mapping, Model};
+use crate::levels::{COARSE, Card, Carpet, Layer, Mapping, Model, Veil};
 use crate::noise3::{cells3, fbm3};
 use crate::paint::{MOSS_TILE, Skin, Skins, TUFT_CELLS};
 use crate::shell::Shell;
@@ -175,7 +175,7 @@ fn card(shell: &Shell, tri: [u32; 3], rng: &mut Rng, bed: &Bed) -> Card {
 }
 
 /// Adds the moss of `bed` lying on `host`, which has the vertices of the layers `on` of
-/// `model`: those are painted green in the levels without moss.
+/// `model`: those wear its paint in the levels without a surface of moss.
 pub fn cover(model: &mut Model, host: &Shell, on: &[usize], bed: &Bed, skins: &Skins) {
     if bed.amount <= 0.0 {
         return;
@@ -190,7 +190,12 @@ pub fn cover(model: &mut Model, host: &Shell, on: &[usize], bed: &Bed, skins: &S
         let layer = &mut model.layers[*index];
         let green = moss.mean / layer.paint.mean.max(Vec3::splat(0.01));
         let green = green.min(Vec3::ONE);
-        layer.painted = share.iter().map(|s| Vec3::ONE.lerp(green, *s)).collect();
+        layer.veil = Some(Veil {
+            paint: moss.clone(),
+            tile: MOSS_TILE,
+            share: share.clone(),
+            tint: green,
+        });
     }
     if shell.tris.is_empty() {
         return;
