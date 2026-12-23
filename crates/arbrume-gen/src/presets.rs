@@ -16,6 +16,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/barrel_sponge_like.toml"),
     ),
     (
+        "beach_grass_like",
+        include_str!("../species/beach_grass_like.toml"),
+    ),
+    (
         "bed_perennial_like",
         include_str!("../species/bed_perennial_like.toml"),
     ),
@@ -53,6 +57,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "maple_like_rooted",
         include_str!("../species/maple_like_rooted.toml"),
+    ),
+    (
+        "meadow_grass_like",
+        include_str!("../species/meadow_grass_like.toml"),
     ),
     ("oak_like", include_str!("../species/oak_like.toml")),
     (
@@ -133,6 +141,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/waterweed_like.toml"),
     ),
     ("willow_like", include_str!("../species/willow_like.toml")),
+    (
+        "wood_sedge_like",
+        include_str!("../species/wood_sedge_like.toml"),
+    ),
 ];
 
 /// Name and TOML text of every built-in preset, sorted by name.

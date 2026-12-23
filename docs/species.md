@@ -36,6 +36,9 @@ Triangles are those of one plant at the stated age and full quality.
 | `fern_like` | herb | full shuttlecock of arching fronds with two ranks of feathered pinnae | 2 | 0.8 m | 1.7 m | | 50 k |
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
 | `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
+| `meadow_grass_like` | grass | the basic grass of lawns and meadows: a small tuft of fine ribbon blades, no heads; cheap enough for thousands | 2 | 0.17 m | 0.3 m | | 0.3 k |
+| `wood_sedge_like` | sedge | forest-floor clump of broad, soft, dark blades arching to the ground | 2 | 0.4 m | 0.7 m | | 0.8 k |
+| `beach_grass_like` | grass | marram-like tussock of the dunes: stiff, rolled, blue-green blades | 2 | 0.9 m | 1.2 m | | 1.2 k |
 | `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
 | `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 14.5 m | 13 m | 0.5 m | 920 k |
 | `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.85 m | 760 k |

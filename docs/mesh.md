@@ -213,8 +213,15 @@ from base to tip, `y` across, `z` towards the upper side.
   outline would have, which gives it the same triangle count. The leaf material then has
   an alpha cutoff of 0.5. With procedural textures ([Textures](textures.md)) every
   outline leaf other than a needle is meshed as a card.
+- `geometry = "ribbon"`: a strip of two edges that meet at the tip, for the blades of a
+  grass. It follows the outline itself, so it needs no alpha mask and stays a ribbon with
+  textures. The bend gathers near the tip, the normals of the edges lean outwards, and each
+  of the `texture_variants` templates bends by another amount, from 0.4 to 1.5 times
+  `curvature_deg`, so that a tuft does not droop as one. `segments` counts one more than
+  its spans, of which the tolerance keeps enough for the bend: `2 spans - 1` triangles, one
+  in the distance. It has no fold and no petiole.
 
-Both kinds have texture coordinates over the bounding rectangle of the leaf
+The kinds have texture coordinates over the bounding rectangle of the leaf
 (`LeafLayout`), `v` from base to tip, mapped into a cell of the leaf atlas of the species
 (`Foliage::atlas`): without a twig the leaf template has one variant per leaf cell, which
 each site draws; each leaf of a twig takes the cell `(variant + leaf) mod cells`. Twig
@@ -373,7 +380,7 @@ All defaults are starting points for tuning, not measured values.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `geometry` | `"outline"` | `"outline"` mesh or `"card"` rectangle |
+| `geometry` | `"outline"` | `"outline"` mesh, `"card"` rectangle or `"ribbon"` (a blade of grass) |
 | `shape` | `"ovate"` | blade outline: `elliptic`, `ovate`, `obovate`, `lanceolate`, `needle`, `strap` (a ribbon of nearly constant width) or `pad` (a floating disc with a notch, centred on its site, never a card; [Underwater plants](underwater.md#geometry)) |
 | `segments` | 4 | most segments along the midrib of a blade (2 to 16), or 1 for a single triangle |
 | `fold_deg` | 15 | angle by which each half of the blade is raised about the midrib |
@@ -389,6 +396,8 @@ All defaults are starting points for tuning, not measured values.
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
 | `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
 | `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
+| `base_shade` | 0 | darkening of every leaf at its base, in `[0, 1]`, gone by its middle: the inside of a tuft |
+| `tip_tint` | `[1, 1, 1]` | colour factor reached at the tip of every leaf, in `[0, 1]` per channel: yellow or brown tips |
 | `bare` | `false` | the leaves have fallen: twigs keep their stems and bear side shoots (see Foliage) |
 | `roughness` | 0.6 | roughness of the leaf material |
 | `texture_resolution`, `texture_variants`, `texture_variation` | 512, 4, 0.3 | size, leaf variants and colour variation of the leaf atlas ([Textures](textures.md)) |
@@ -424,6 +433,7 @@ a compound leaf `length` is that of the whole leaf and `width_ratio` that of a l
 | Field | Default | Meaning |
 |---|---|---|
 | `color` | `[0.2, 0.14, 0.09]` | colour of old bark, linear RGB |
+| `drawn` | true | whether the axes are drawn; `false` hides the short stems of a tuft, which still place its leaves and carry its wind |
 | `young_color` | none | colour of thin axes |
 | `young_radius` | 0.03 m | radius from which the bark has its old colour |
 | `color_variation` | 0 | largest darkening of one axis, in `[0, 1]` |

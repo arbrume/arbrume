@@ -1,6 +1,7 @@
 acacia_like graph=b1beada4f3ee1215 mesh=9544362c78eb856e
 bamboo_like graph=04d9fab4aee523e2 mesh=b0965363f67bc01c
 barrel_sponge_like graph=18e0e48332d2d8d8 mesh=3c7ff4ab4bdce601
+beach_grass_like graph=b3d0039a877e7a02 mesh=9cbabe9e40573f70
 bed_perennial_like graph=ec0f82591e598a82 mesh=3332ca7c1489b8e5
 birch_like graph=a18a2b94ee601cb5 mesh=45ed6a18e3563fb3
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
@@ -19,6 +20,7 @@ kelp_like graph=9ff172bcfe892a4b mesh=c4daee86024853c5
 larch_like graph=b6dd8e2235792ed3 mesh=83d9c29562458911
 maple_like graph=da8391abc9f85b8f mesh=d45af5813f8ad4e0
 maple_like_rooted graph=c2de7046e3c42e6c mesh=61eee9482136a380
+meadow_grass_like graph=2b14a884142db9d9 mesh=c3748cb8b232b20f
 oak_like graph=f8e4b1d66cb23f57 mesh=013dda8adef53321
 oak_like_rooted graph=269e462e63003b20 mesh=70c4acb0351aa9ea
 open_grown_broadleaf graph=405434955c99f14a mesh=577b332c1eec0686
@@ -47,5 +49,6 @@ wall_creeper_like graph=ed9358cea08375d1 mesh=d87dc271e299a7f4
 water_lily_like graph=2bd4a9761f185879 mesh=bf3589b507bacb16
 waterweed_like graph=85277ec0d7a086b0 mesh=2ed5a02d9987d3cd
 willow_like graph=c3383083e919c2aa mesh=aee008ef7acf7861
+wood_sedge_like graph=0dabd0d8331d1232 mesh=52a6d83fc6d150ac
 broadleaf/weight_bending graph=43f54fda6af4d1ad mesh=67284c8e29fcea31
 open_grown_broadleaf/shadow_decay graph=c39483802d4e7906 mesh=9ddaaa4bf7581c7c

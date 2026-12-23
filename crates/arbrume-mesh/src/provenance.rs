@@ -32,7 +32,7 @@ impl Mesher {
     ) -> Result<MeshProvenance, MeshError> {
         let template = self.plan(graph, species, options)?;
         let mut provenance = MeshProvenance::default();
-        if self.bark.indices > 0 {
+        if self.bark.indices > 0 && species.bark.drawn {
             let runs = self
                 .bark
                 .chain_vertices()

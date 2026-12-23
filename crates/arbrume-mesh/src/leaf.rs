@@ -34,7 +34,7 @@
 
 use crate::ripple::Ripple;
 use arbrume_core::math::DetMath;
-use arbrume_core::species::{BladeShape, Foliage};
+use arbrume_core::species::{BladeShape, Foliage, LeafGeometry};
 use glam::{Vec2, Vec3};
 use std::f32::consts::PI;
 
@@ -368,6 +368,9 @@ impl LeafTemplate {
             pad.positions.iter_mut().for_each(|p| p.y *= widening);
             return pad;
         }
+        if foliage.geometry == LeafGeometry::Ribbon {
+            return crate::ribbon::template(foliage, tolerance, widening, 1.0);
+        }
         let layout = Layout::new(foliage);
         let width = foliage.length * foliage.width_ratio * layout.blade;
         let ripple = Ripple::new(foliage);
@@ -400,8 +403,16 @@ impl LeafTemplate {
             builder.outline();
         }
         let mut template = builder.template;
-        template.tints = vec![[1.0; 3]; template.positions.len()];
+        template.tint_along(foliage);
         template
+    }
+
+    /// Sets the tints from the shade of the base and the tint of the tip of `foliage`, `v`
+    /// of the texture coordinates running from the stem to the tip.
+    pub(crate) fn tint_along(&mut self, foliage: &Foliage) {
+        self.tints.clear();
+        let tints = self.uvs.iter().map(|uv| foliage.tint_along(uv[1]));
+        self.tints.extend(tints);
     }
 
     /// Surface area of the template, in squared leaf lengths.

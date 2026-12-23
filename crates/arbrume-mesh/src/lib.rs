@@ -53,6 +53,7 @@ pub mod lod;
 mod options;
 mod pad;
 mod provenance;
+mod ribbon;
 mod ring;
 mod ripple;
 pub mod synthetic;
@@ -211,8 +212,16 @@ impl Mesher {
         let leaves = self.leaves.organs.len();
         let (leaf_vertices, leaf_indices) = leaves::leaf_counts(&template, leaves);
         Ok(MeshCounts {
-            bark_vertices: self.bark.vertices,
-            bark_triangles: self.bark.indices / 3,
+            bark_vertices: if species.bark.drawn {
+                self.bark.vertices
+            } else {
+                0
+            },
+            bark_triangles: if species.bark.drawn {
+                self.bark.indices / 3
+            } else {
+                0
+            },
             leaves,
             leaf_vertices,
             leaf_triangles: leaf_indices / 3,
@@ -262,7 +271,7 @@ impl Mesher {
             self.wind.fill_leaves(graph, organs, mounts, &self.arcs);
             mesh.wind = Some(self.wind.table.clone());
         }
-        if self.bark.indices > 0 {
+        if self.bark.indices > 0 && species.bark.drawn {
             let color = species.bark.material_color();
             bark.material = opaque("bark", color, species.bark.roughness, false);
             let circles = &mut self.circles;

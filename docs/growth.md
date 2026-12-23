@@ -202,6 +202,7 @@ defaults are starting points for tuning, not measurements.
 | `relay_angle` | curve | along the axis | angle between a relay of a sympodial axis and the axis it continues |
 | `stems` | integer | | number of stems rising from the ground |
 | `stem_spread` | number | | radius of the circle on which several stems start |
+| `stem_scatter` | number | | 0 leaves them on that circle, 1 spreads them over the disc, the inner ones leaning less |
 | `stem_angle` | number | | outward lean of each of several stems; its variation is `branching_angle_variation` of order 0 |
 
 ### Bending under weight
