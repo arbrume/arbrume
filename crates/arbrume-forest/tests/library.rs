@@ -1,0 +1,56 @@
+//! Variant libraries: sizes of the variants, and species that bear guests.
+
+use arbrume_forest::{LibrarySettings, VariantSpec, build_library};
+use arbrume_gen::preset;
+
+fn spec(name: &str, age: u16) -> VariantSpec {
+    VariantSpec {
+        name: name.to_owned(),
+        species: preset(name).unwrap(),
+        age,
+        count: 1,
+        seed: 3,
+    }
+}
+
+#[test]
+fn the_roots_do_not_count_in_the_size_of_a_variant() {
+    let settings = LibrarySettings {
+        quality: 0.3,
+        ..LibrarySettings::default()
+    };
+    let specs = [spec("spruce_like", 12), spec("spruce_like_rooted", 12)];
+    let library = build_library(&specs, &settings).unwrap();
+    let [bare, rooted] = [&library[0].variants[0], &library[1].variants[0]];
+    assert!(rooted.plant.stats.height > bare.plant.stats.height + 0.2);
+    let top = bare.plant.stats.bounds.unwrap().max[1];
+    // The collar, at the ground, is the first node of the trunk of a plant with roots.
+    let graph = &bare.plant.graph;
+    let first = graph.positions()[graph.chains()[0].first.index()].y;
+    let height = rooted.height + first;
+    assert!((height - top).abs() < 0.01, "{height} m, {top} m bare");
+    assert!((rooted.crown_radius - bare.crown_radius).abs() < 0.2);
+}
+
+#[test]
+fn a_textured_library_grows_plants_with_guests() {
+    let settings = LibrarySettings {
+        quality: 0.3,
+        textures: true,
+        ..LibrarySettings::default()
+    };
+    let specs = [VariantSpec {
+        count: 2,
+        ..spec("excurrent_conifer_broomed", 16)
+    }];
+    let library = build_library(&specs, &settings).unwrap();
+    for variant in &library[0].variants {
+        assert_ne!(variant.plant.guests, []);
+        let parts = &variant.levels[0].mesh.parts;
+        assert_eq!(parts.len(), 4);
+        let textured =
+            |part: &arbrume_core::mesh::MeshPart| part.material.base_color_texture.is_some();
+        assert!(parts.iter().all(textured));
+        assert_ne!(parts[1].material, parts[3].material);
+    }
+}

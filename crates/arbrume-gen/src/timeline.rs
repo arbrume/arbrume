@@ -22,6 +22,7 @@ use arbrume_grow::{GrowthRecord, GuideReport, Surroundings};
 use arbrume_mesh::MeshOptions;
 
 use crate::batch::Generator;
+use crate::guests::settle_guests;
 use crate::params::{GenError, GenParams};
 use crate::plant::{Plant, Stats};
 
@@ -82,7 +83,7 @@ impl Generator {
     /// Writes into `plant` the plant of `timeline` as it stood at the end of growth
     /// cycle `cycle`, meshed with the options of the timeline. `plant.params.mesh`
     /// records `max_cycle`. At the last cycle the plant is that of
-    /// [`Generator::generate`]. Returns the time taken.
+    /// [`Generator::generate`]; its guests are on that plant only. Returns the time taken.
     ///
     /// # Errors
     ///
@@ -98,7 +99,7 @@ impl Generator {
         let start = Instant::now();
         let scale = timeline.params.scale;
         let graph = timeline.record.at_cycle(species, scale, cycle);
-        let graph = crate::rooted::add_at_cycle(species, &timeline.params, cycle, graph);
+        let mut graph = crate::rooted::add_at_cycle(species, &timeline.params, cycle, graph);
         let options = MeshOptions {
             max_cycle: Some(cycle),
             ..timeline.params.mesh
@@ -107,6 +108,11 @@ impl Generator {
         let meshed = MeshOptions {
             max_cycle: options.max_cycle.filter(|_| !last),
             ..options
+        };
+        plant.guests = if last {
+            settle_guests(species, &timeline.params, &mut graph)?
+        } else {
+            Vec::new()
         };
         self.mesh_graph(&graph, species, &meshed, plant)?;
         plant.graph = graph;

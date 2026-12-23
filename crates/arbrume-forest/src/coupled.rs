@@ -16,7 +16,7 @@
 use std::time::{Duration, Instant};
 
 use arbrume_core::species::Species;
-use arbrume_gen::{GenParams, Generator, Plant, Stats, Surroundings};
+use arbrume_gen::{GenParams, Generator, Plant, Stats, Surroundings, settle_guests};
 use arbrume_grow::{Standing, grow_together};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -189,6 +189,7 @@ fn grow_tile(
             graph,
             ..Plant::default()
         };
+        plant.guests = settle_guests(species, &plant.params, &mut plant.graph)?;
         generator.remesh(&mut plant, species, &options)?;
         plant.stats = Stats::of(&plant.graph, &plant.mesh);
         own.push(CoupledTree {

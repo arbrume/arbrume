@@ -11,9 +11,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use arbrume_core::graph::{NodeId, PlantGraph};
+use arbrume_core::mesh::PartKind;
 use arbrume_core::species::Species;
 use arbrume_gen::{GenParams, Generator, LodMesh, LodSettings, TextureCache, TextureOptions};
-use arbrume_gen::{Plant, Surroundings, plant_seed};
+use arbrume_gen::{Plant, Surroundings, guest_species, plant_seed};
 use rayon::prelude::*;
 
 use crate::error::ForestError;
@@ -55,11 +56,12 @@ pub struct Variant {
     pub plant: Plant,
     /// Its levels of detail, the billboard last when asked.
     pub levels: Vec<LodMesh>,
-    /// Half the mean horizontal extent of level 0, in meters.
+    /// Half the mean horizontal extent of level 0, in meters; that of its foliage for a
+    /// species with roots.
     pub crown_radius: f32,
     /// Largest radius of a first internode of a root axis, in meters.
     pub trunk_radius: f32,
-    /// Height of level 0, in meters.
+    /// Height of level 0, in meters, above the ground for a species with roots.
     pub height: f32,
     /// Time spent growing and meshing it.
     pub time: Duration,
@@ -88,6 +90,29 @@ impl SpeciesVariants {
     pub fn trunk_radius(&self) -> f32 {
         mean(self.variants.iter().map(|v| v.trunk_radius))
     }
+}
+
+/// Extent of the mesh of `plant` along each axis. With roots (`rooted`) it is that of the
+/// foliage, and the height is taken from the ground.
+fn shoot_size(plant: &Plant, rooted: bool) -> [f32; 3] {
+    let Some(bounds) = plant.stats.bounds else {
+        return [0.0; 3];
+    };
+    if !rooted {
+        return bounds.size();
+    }
+    let points = || {
+        let parts = plant.mesh.parts.iter();
+        parts
+            .filter(|part| part.kind == PartKind::Leaf)
+            .flat_map(|part| &part.buffers.positions)
+    };
+    let across = |axis: usize| {
+        let low = points().map(|p| p[axis]).fold(f32::INFINITY, f32::min);
+        let high = points().map(|p| p[axis]).fold(low, f32::max);
+        if low.is_finite() { high - low } else { 0.0 }
+    };
+    [across(0), bounds.max[1], across(2)]
 }
 
 /// Mean of `values`, 0 when empty.
@@ -126,6 +151,9 @@ pub fn build_library_in(
         // while its own thread runs the synthesis of the same species would never return.
         for base in &bases {
             drop(cache.get(base));
+            for guest in guest_species(base)? {
+                drop(cache.get(&guest));
+            }
         }
     }
     let jobs: Vec<(usize, u16)> = specs
@@ -173,12 +201,12 @@ fn build_variant(
     }
     let plant = generator.generate(&individual, &params)?;
     let levels = generator.lod_chain(&plant, &individual, &settings.lod)?;
-    let size = plant.stats.bounds.map_or([0.0; 3], |b| b.size());
+    let size = shoot_size(&plant, individual.roots.is_some());
     Ok(Variant {
         seed,
         crown_radius: 0.25 * (size[0] + size[2]),
         trunk_radius: trunk_radius(&plant.graph),
-        height: plant.stats.height,
+        height: size[1],
         levels,
         plant,
         individual,

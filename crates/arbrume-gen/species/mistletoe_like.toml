@@ -1,0 +1,76 @@
+# Mistletoe-like globe: stiff green stems that fork in two at the end of every year's
+# segment, each fork bearing a pair of leathery strap leaves at its tip, crowded into a
+# ball that stays green in winter.
+#
+# Meant as a guest of a broadleaf ([[guests]]). Typical size at age 8: a ball about 0.8 m
+# across. Every value is a starting point chosen by eye, not a measurement.
+
+schema_version = 0
+name = "Mistletoe-like"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 3
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[growth]
+stems = 16
+stem_spread = 0.02
+stem_angle = 90.0
+axis_length = { by_order = [0.46, [[0.0, 0.34], [1.0, 0.14]], [[0.0, 0.2], [1.0, 0.1]], 0.1] }
+shoot_length = { by_order = [0.07, 0.07, 0.06, 0.05] }
+length_variation = 0.2
+internode_length = { by_order = [0.065, 0.06, 0.055, 0.05] }
+branch_probability = { by_order = [0.6, 0.5, 0.35] }
+branching_angle = { by_order = [30.0, 42.0, 42.0, 40.0] }
+# Wide, so that the stems leave in every direction and make a ball.
+branching_angle_variation = 65.0
+direction_variation = { by_order = [8.0, 8.0, 8.0] }
+gnarl = { by_order = [8.0, 8.0, 8.0] }
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.009
+child_radius_exponent = 0.6
+taper = [[0.0, 1.0], [1.0, 0.45]]
+flare = 0.2
+
+[foliage]
+length = 0.06
+width_ratio = 0.24
+shape = "obovate"
+segments = 3
+petiole_length = 0.0
+inclination_deg = 38.0
+retention_cycles = 2
+per_node = 2
+density = 0.95
+color = [0.2, 0.25, 0.07]
+hue_variation = 0.08
+brightness_variation = 0.25
+size_variation = 0.2
+texture_resolution = 256
+
+[bark]
+color = [0.15, 0.17, 0.06]
+young_color = [0.16, 0.2, 0.065]
+young_radius = 0.004
+color_variation = 0.1
+texture_resolution = 128
+pattern = { kind = "smooth" }
+
+[variation]
+age = [5, 10]
+scale = [0.6, 1.5]
+weight = 0.0
+
+[variation.jitter]
+"growth.internode_length" = 0.08
+"growth.branching_angle" = 0.1
+"growth.stems" = 0.3
+"foliage.length" = 0.1
+"foliage.color" = 0.1
