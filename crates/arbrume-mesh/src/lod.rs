@@ -8,7 +8,9 @@
 //!   leaf blade segments drop roughly in proportion to `q`;
 //! * axes thinner than [`LodOptions::radius_factor`] times that tolerance are dropped
 //!   with what they bear, and their leaves are reattached to the nearest kept ancestor
-//!   ([`OrphanLeaves::Reattach`]), so no leaf floats;
+//!   ([`OrphanLeaves::Reattach`]), so no leaf floats. Under the quality at which the plant
+//!   has no leaf left to spare (`crate::leaves`), no larger axis is dropped: the leaves
+//!   that stay need the branches that hold them out;
 //! * the leaf buffer keeps its first `q` fraction of leaves (the stochastic
 //!   simplification of Cook et al. 2007: leaves are stored in a random order, any prefix
 //!   is an unbiased sample, and the kept leaves are enlarged to preserve the total area);
@@ -39,14 +41,37 @@ use arbrume_core::species::Species;
 /// may reach, so that a level never loses its trunk.
 const ROOT_SHARE: f32 = 0.5;
 
-/// The largest radius cut that keeps every root axis of `graph`.
-fn radius_cap(graph: &PlantGraph) -> f32 {
-    graph
+/// Largest axes a level may drop, whatever its tolerance.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DropCaps {
+    /// Largest [`MeshOptions::min_radius`], in meters.
+    pub radius: f32,
+    /// Largest [`MeshOptions::max_drop_reach`], in meters.
+    pub reach: f32,
+}
+
+impl Default for DropCaps {
+    /// No cap.
+    fn default() -> Self {
+        Self {
+            radius: f32::INFINITY,
+            reach: f32::INFINITY,
+        }
+    }
+}
+
+/// The caps that keep every root axis of `graph`.
+fn root_caps(graph: &PlantGraph) -> DropCaps {
+    let radius = graph
         .chain_ids()
         .filter_map(|chain| graph.chain_view(chain))
         .filter(|view| view.attach.is_none() && !view.radii.is_empty())
         .map(|view| ROOT_SHARE * view.radii[0])
-        .fold(f32::INFINITY, f32::min)
+        .fold(f32::INFINITY, f32::min);
+    DropCaps {
+        radius,
+        ..DropCaps::default()
+    }
 }
 
 /// Corrections of the quality of one level at most.
@@ -143,14 +168,14 @@ pub struct LodLevel {
 }
 
 /// The mesh options of quality `quality` derived from `base`, as described in the
-/// module header, with a radius cut of at most `radius_cap` meters. `quality` 1 gives
+/// module header, dropping no axis over `caps`. `quality` 1 gives
 /// `base` back.
 #[must_use]
 pub fn level_options(
     base: &MeshOptions,
     quality: f32,
     lod: &LodOptions,
-    radius_cap: f32,
+    caps: DropCaps,
 ) -> MeshOptions {
     if quality >= 1.0 {
         return *base;
@@ -161,8 +186,10 @@ pub fn level_options(
         tolerance,
         min_radius: base
             .min_radius
-            .max((lod.radius_factor * tolerance).min(radius_cap)),
-        max_drop_reach: base.max_drop_reach.min(lod.reach_factor * tolerance),
+            .max((lod.radius_factor * tolerance).min(caps.radius)),
+        max_drop_reach: base
+            .max_drop_reach
+            .min((lod.reach_factor * tolerance).min(caps.reach)),
         leaf_fraction: base.leaf_fraction * quality,
         twig_leaf_fraction: (base.twig_leaf_fraction * quality.det_powf(lod.twig_exponent))
             .clamp(f32::MIN_POSITIVE, 1.0),
@@ -188,12 +215,20 @@ impl Mesher {
         lod: &LodOptions,
     ) -> Result<Vec<LodLevel>, MeshError> {
         lod.validate()?;
-        self.radius_cap = radius_cap(graph);
+        self.caps = root_caps(graph);
         let height = graph
             .bounds()
             .map_or(1.0, |bounds| bounds.size().y.max(1e-3));
         let hint = |options: &MeshOptions| lod.pixel_error * height / options.tolerance;
         let counts = self.counts(graph, species, base)?;
+        let fewest = self.leaves.fewest;
+        if fewest > 0.0 {
+            let needed = level_options(base, fewest, lod, self.caps);
+            self.caps = DropCaps {
+                radius: needed.min_radius,
+                reach: needed.max_drop_reach,
+            };
+        }
         let mut levels = vec![LodLevel {
             options: *base,
             quality: 1.0,
@@ -208,7 +243,7 @@ impl Mesher {
             .floor() as usize;
             let limit = budget.min(above.counts.triangles());
             let (quality, counts) = self.search(graph, species, base, lod, &above, limit)?;
-            let options = level_options(base, quality, lod, self.radius_cap);
+            let options = level_options(base, quality, lod, self.caps);
             levels.push(LodLevel {
                 options,
                 quality,
@@ -238,7 +273,7 @@ impl Mesher {
         let mut best: Option<(f32, MeshCounts)> = None;
         let mut lightest = (above.quality, above.counts);
         for _ in 0..SEARCH_STEPS {
-            let options = level_options(base, quality, lod, self.radius_cap);
+            let options = level_options(base, quality, lod, self.caps);
             let counts = self.counts(graph, species, &options)?;
             let triangles = counts.triangles();
             if triangles < lightest.1.triangles() {

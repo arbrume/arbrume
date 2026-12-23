@@ -4,8 +4,8 @@ barrel_sponge_like graph=18e0e48332d2d8d8 mesh=3c7ff4ab4bdce601
 bed_perennial_like graph=ec0f82591e598a82 mesh=3332ca7c1489b8e5
 birch_like graph=a18a2b94ee601cb5 mesh=45ed6a18e3563fb3
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
-bull_kelp_like graph=15a5e95b8422cb29 mesh=a0b36cb0fcfb48e4
-clump_grass_like graph=3a7bc3e7e6dcfedb mesh=eca15ec5c3d4dfb5
+bull_kelp_like graph=15a5e95b8422cb29 mesh=64753a7936f37141
+clump_grass_like graph=3a7bc3e7e6dcfedb mesh=3d7b177a64a71411
 conifer graph=52cefc2686a08aaa mesh=c37f31781960a87d
 creeper_like graph=ab50b94b928feb5b mesh=3df5cc58c6dc96e0
 cypress_like graph=b59b2810c30df61a mesh=f678e1b495bd8d52
@@ -26,12 +26,12 @@ palm_like graph=7cda4696d6250fcc mesh=1c63e147a7f72a7e
 palm_like_rooted graph=7026cf901e8af681 mesh=7d8fe667314b4069
 pine_like graph=3f7c032122b93f91 mesh=61a5c123f4f795d2
 poplar_like graph=575011c34831375b mesh=280e61139a8aef82
-ribbon_grass_like graph=4599073447f088ed mesh=73c4fa19764dad3c
-rosette_herb graph=4557ca87690705a9 mesh=ce8770e6df9b88de
+ribbon_grass_like graph=4599073447f088ed mesh=dd922e44e59e0a01
+rosette_herb graph=4557ca87690705a9 mesh=4413e31042dd9648
 sapling graph=661f07aaee16f69a mesh=13f126b553473f96
 sargassum_like graph=740b3bd70f45774f mesh=64f3b7ecdadbc8bb
 sea_fan_like graph=e321af9390d19132 mesh=03c6c7b03bac6370
-seagrass_like graph=c42159522595a8de mesh=f77cc6f3749e5986
+seagrass_like graph=c42159522595a8de mesh=756166e1e1ae41ba
 shrub graph=e25461b32967792d mesh=738e4624ca6629ef
 spreading_decurrent graph=a1d098ae062977b2 mesh=554a00d885dcc3fa
 spreading_shrub graph=1959d2a7f32b4f7d mesh=aa68482c8509795f

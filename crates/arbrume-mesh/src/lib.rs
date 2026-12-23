@@ -63,7 +63,7 @@ mod twig;
 pub mod wind;
 
 pub use leaves::LeafInstance;
-pub use lod::{LodLevel, LodOptions};
+pub use lod::{DropCaps, LodLevel, LodOptions};
 pub use options::{DEFAULT_TOLERANCE, Junctions, MeshError, MeshOptions, OrphanLeaves};
 pub use provenance::mesh_provenance;
 
@@ -151,8 +151,8 @@ pub struct Mesher {
     /// Arc length of each node along its axis.
     arcs: Vec<f32>,
     wind: wind::WindPlan,
-    /// Largest radius cut of the level-of-detail chain being planned.
-    radius_cap: f32,
+    /// Largest axes that the level-of-detail chain being planned may drop.
+    caps: lod::DropCaps,
 }
 
 impl Mesher {
@@ -186,8 +186,8 @@ impl Mesher {
         let (foliage, bark) = (&species.foliage, &species.bark);
         let (tolerance, seed) = (options.tolerance, options.seed);
         let fraction = options.twig_leaf_fraction;
-        let mut template = TemplateSet::thinned(foliage, bark, tolerance, seed, fraction);
-        template.widen(self.leaves.widening);
+        let widening = self.leaves.widening;
+        let mut template = TemplateSet::thinned(foliage, bark, tolerance, seed, fraction, widening);
         blade_float::add_blade_floats(&mut template, species);
         let (vertices, _) = leaves::leaf_counts(&template, self.leaves.organs.len());
         if u32::try_from(vertices).is_err() {

@@ -128,6 +128,23 @@ fn coarse_levels_of_small_plants_keep_their_size() {
     }
 }
 
+#[test]
+fn a_young_conifer_keeps_the_branches_of_its_last_twigs() {
+    for (name, age) in [("spruce_like", 12), ("conifer", 10)] {
+        let (species, plant) = grow(name, age);
+        let levels = chain(&species, &plant, None);
+        let [top, reach] = extent(&levels[0].mesh);
+        for (k, level) in levels.iter().enumerate().skip(1) {
+            let [t, r] = extent(&level.mesh);
+            assert!(t > 0.9 * top, "{name} level {k}: {t} m tall, not {top} m");
+            assert!(
+                r > 0.95 * reach && r < 1.5 * reach,
+                "{name} level {k}: {r} m wide, not {reach} m"
+            );
+        }
+    }
+}
+
 /// Distance from `point` to the surface of chain `chain` of `graph`: to its centerline
 /// minus the radius there, over its nodes born by `max_cycle`.
 fn distance_to_axis(graph: &PlantGraph, chain: u32, point: Vec3) -> f32 {

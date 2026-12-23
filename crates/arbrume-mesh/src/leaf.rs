@@ -145,6 +145,9 @@ struct Builder<'a> {
     segments: u32,
     /// Widening of the blades that preserves their area.
     fill: f32,
+    /// Factor on the width of the blades or of the card, which leaves their texture
+    /// coordinates as they are. The fold, twist and undulation are applied to the wide blade.
+    widening: f32,
     /// Draw a blade of two segments as a flat diamond.
     flat: bool,
     /// Draw a card as a flat rectangle.
@@ -175,9 +178,10 @@ impl Builder<'_> {
     fn needle(&mut self, place: &Placement) {
         let half = 0.5 * self.foliage.width_ratio * self.fill;
         let side = Vec2::new(0.0, half);
-        let right = self.vertex(place, (-side).extend(0.0), Vec3::Z, -side);
+        let wide = side * self.widening;
+        let right = self.vertex(place, (-wide).extend(0.0), Vec3::Z, -side);
         let tip = self.vertex(place, Vec3::X, Vec3::Z, Vec2::X);
-        let left = self.vertex(place, side.extend(0.0), Vec3::Z, side);
+        let left = self.vertex(place, wide.extend(0.0), Vec3::Z, side);
         self.template.indices.extend([right, tip, left]);
     }
 
@@ -192,7 +196,7 @@ impl Builder<'_> {
         let (chord, up) = self.chord();
         let width = 0.5 * self.foliage.width_ratio * self.fill * self.foliage.blade_width(0.5);
         let side = Vec2::new(0.5, width);
-        let (middle, across) = (0.5 * chord, Vec3::Y * width);
+        let (middle, across) = (0.5 * chord, Vec3::Y * (width * self.widening));
         let mirrored = side * Vec2::new(1.0, -1.0);
         let base = self.vertex(place, Vec3::ZERO, up, Vec2::ZERO);
         let right = self.vertex(place, middle - across, up, mirrored);
@@ -222,8 +226,9 @@ impl Builder<'_> {
             let t = station as f32 / segments as f32;
             let (point, up) = midrib(t, bend);
             let width = half * foliage.blade_width(t);
-            let rise = up * (width * fold_sin);
-            let reach = Vec3::Y * (width * fold_cos);
+            let wide = width * self.widening;
+            let rise = up * (wide * fold_sin);
+            let reach = Vec3::Y * (wide * fold_cos);
             let tilt = Vec3::Y * fold_sin;
             let midrib = (point, up);
             let (left, left_normal) =
@@ -290,7 +295,8 @@ impl Builder<'_> {
             let corners = [[0.0, -half], [length, -half], [length, half], [0.0, half]];
             for corner in corners {
                 let flat = Vec2::from(corner);
-                self.vertex(&whole, chord * flat.x + Vec3::Y * flat.y, up, flat);
+                let across = Vec3::Y * (flat.y * self.widening);
+                self.vertex(&whole, chord * flat.x + across, up, flat);
             }
             self.template.indices.extend([0, 1, 2, 0, 2, 3]);
         } else {
@@ -307,12 +313,13 @@ impl Builder<'_> {
         let bend = foliage.curvature_deg.to_radians();
         let (fold_sin, fold_cos) = foliage.fold_deg.to_radians().det_sin_cos();
         let half = self.layout.half_width / length;
+        let wide = half * self.widening;
         let spans = self.segments.saturating_sub(1).max(1);
         for station in 0..=spans {
             let t = station as f32 / spans as f32;
             let (point, up) = midrib(t, bend);
-            let rise = up * (half * fold_sin);
-            let reach = Vec3::Y * (half * fold_cos);
+            let rise = up * (wide * fold_sin);
+            let reach = Vec3::Y * (wide * fold_cos);
             let tilt = Vec3::Y * fold_sin;
             let midrib = (point, up);
             let (left, normal_left) =
@@ -340,7 +347,14 @@ impl Builder<'_> {
 }
 
 impl LeafTemplate {
-    /// Template of the leaves of `foliage`.
+    /// [`Self::widened`] by nothing.
+    #[cfg(test)]
+    pub(crate) fn new(foliage: &Foliage, tolerance: f32) -> Self {
+        Self::widened(foliage, tolerance, 1.0)
+    }
+
+    /// Template of the leaves of `foliage`, with blades `widening` times as wide in as many
+    /// triangles.
     ///
     /// The outline of a blade of width `w` cut into `n` segments deviates from the smooth
     /// outline by about `w pi^2 / (16 n^2)`, so a blade gets
@@ -348,9 +362,11 @@ impl LeafTemplate {
     /// `Foliage::segments`. Whatever `n`, the polygon is widened so that its area is that
     /// of the smooth outline: a coarse leaf covers as much as a fine one. With
     /// `Foliage::segments` at 1 every blade is one triangle.
-    pub(crate) fn new(foliage: &Foliage, tolerance: f32) -> Self {
+    pub(crate) fn widened(foliage: &Foliage, tolerance: f32, widening: f32) -> Self {
         if foliage.shape == BladeShape::Pad {
-            return crate::pad::template(foliage, tolerance);
+            let mut pad = crate::pad::template(foliage, tolerance);
+            pad.positions.iter_mut().for_each(|p| p.y *= widening);
+            return pad;
         }
         let layout = Layout::new(foliage);
         let width = foliage.length * foliage.width_ratio * layout.blade;
@@ -371,6 +387,7 @@ impl LeafTemplate {
             layout,
             segments,
             fill: outline_fill(foliage, segments),
+            widening,
             flat: segments == 2 && rise.max(sag) < tolerance,
             flat_card: segments <= 2 && rise < tolerance || rise.max(sag) < tolerance,
             stalked: foliage.leaflet_pairs > 0 || stalk_width >= tolerance,
@@ -439,6 +456,24 @@ mod tests {
         assert!(used.iter().all(|&used| used));
         let in_unit = |uv: &[f32; 2]| uv.iter().all(|c| (-1e-5..=1.0 + 1e-5).contains(c));
         assert!(template.uvs.iter().all(in_unit));
+    }
+
+    #[test]
+    fn widening_a_twisted_blade_widens_its_surface() {
+        let blade = "shape = \"strap\"\nsegments = 6\nwidth_ratio = 0.02\npetiole_length = 0.0\ncurvature_deg = 30.0";
+        for (extra, tolerance) in [
+            ("", 1e-6),
+            ("twist_deg = 160.0", 1e-6),
+            ("twist_deg = 160.0", 0.01),
+        ] {
+            let foliage = foliage(&format!("{blade}\n{extra}"));
+            let narrow = LeafTemplate::new(&foliage, tolerance);
+            let wide = LeafTemplate::widened(&foliage, tolerance, 3.0);
+            assert_eq!(wide.uvs, narrow.uvs);
+            assert_eq!(wide.indices, narrow.indices);
+            let gain = wide.area() / narrow.area();
+            assert!((gain - 3.0).abs() < 0.15, "{extra} {tolerance}: {gain}");
+        }
     }
 
     #[test]

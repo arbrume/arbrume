@@ -82,6 +82,8 @@ pub(crate) struct LeafSet {
     pub enlargement: f32,
     /// Factor applied to the width of every kept leaf on top of `enlargement`.
     pub widening: f32,
+    /// Fraction of the leaves under which no more are left out; 0 without leaves.
+    pub fewest: f32,
     /// Where each kept leaf is attached, in buffer order, when some leaves were moved
     /// to an ancestor of their axis ([`OrphanLeaves::Reattach`]); empty otherwise, every
     /// leaf then being attached at its own node.
@@ -144,7 +146,11 @@ impl Room {
 
     /// Length and width factors whose product is `area`, equal when the room allows it.
     fn split(self, area: f32) -> (f32, f32) {
-        let length = area.sqrt().max(area / self.width).min(self.length);
+        let even = area.sqrt();
+        if even <= self.length.min(self.width) {
+            return (even, even);
+        }
+        let length = even.max(area / self.width).min(self.length);
         (length, (area / length).min(self.width))
     }
 }
@@ -161,7 +167,7 @@ pub(crate) fn select_leaves(
     set.organs.clear();
     set.mounts.clear();
     set.shades.clear();
-    (set.enlargement, set.widening) = (1.0, 1.0);
+    (set.enlargement, set.widening, set.fewest) = (1.0, 1.0, 0.0);
     let no_stem = !foliage.twig.enabled() || foliage.twig.stem_radius <= 0.0;
     if !foliage.enabled || options.leaf_fraction <= 0.0 || (foliage.bare && no_stem) {
         return;
@@ -212,6 +218,7 @@ pub(crate) fn select_leaves(
     let wanted = (options.leaf_fraction * total as f32).ceil() as usize;
     let room = Room::new(graph, foliage, options.max_cycle);
     let kept = room.fewest(all, wanted).clamp(1, total);
+    set.fewest = room.fewest(all, 1) as f32 / total as f32;
     set.organs.truncate(kept);
     set.shades.truncate(kept);
     let (length, width) = room.split(all as f32 / kept as f32);

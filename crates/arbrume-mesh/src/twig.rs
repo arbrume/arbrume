@@ -355,15 +355,16 @@ impl TemplateSet {
     /// `seed`. `bark` gives the colour of twig stems.
     ///
     /// The twig keeps `max(1, round(fraction n))` of its `n` leaves, enlarged by
-    /// `sqrt(n / kept)` so that its leaf area is preserved.
+    /// `sqrt(n / kept)` so that its leaf area is preserved. Blades are `widening` times as wide.
     pub(crate) fn thinned(
         foliage: &Foliage,
         bark: &Bark,
         tolerance: f32,
         seed: u64,
         fraction: f32,
+        widening: f32,
     ) -> Self {
-        let leaf = LeafTemplate::new(foliage, tolerance);
+        let leaf = LeafTemplate::widened(foliage, tolerance, widening);
         let twig = &foliage.twig;
         let atlas = foliage.atlas();
         if !twig.enabled() {
@@ -433,23 +434,6 @@ impl TemplateSet {
         }
     }
 
-    /// Makes every variant `factor` times as wide (along `y`).
-    pub(crate) fn widen(&mut self, factor: f32) {
-        if (factor - 1.0).abs() <= f32::EPSILON {
-            return;
-        }
-        for (variant, flutter) in self.variants.iter_mut().zip(&mut self.flutter) {
-            for p in &mut variant.positions {
-                p.y *= factor;
-            }
-            for n in &mut variant.normals {
-                n.y /= factor;
-                *n = n.normalize_or(Vec3::Z);
-            }
-            *flutter = flutter_of(variant);
-        }
-    }
-
     /// Number of vertices and of indices of one instance.
     pub(crate) fn instance_counts(&self) -> (usize, usize) {
         self.variants
@@ -481,7 +465,7 @@ mod tests {
 
     fn set(foliage: &str) -> TemplateSet {
         let species = Species::from_toml_str(&format!("[foliage]\n{foliage}")).unwrap();
-        TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 7, 1.0)
+        TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 7, 1.0, 1.0)
     }
 
     #[test]
@@ -541,7 +525,7 @@ texture_variants = 3
         .unwrap();
         let atlas = species.foliage.atlas();
         assert_eq!(atlas.spray_cell(), Some(3));
-        let set = TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 7, 1.0);
+        let set = TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 7, 1.0, 1.0);
         let cells: Vec<[f32; 4]> = (0..4).map(|cell| atlas.cell_rect(cell)).collect();
         let inside = |uv: &[f32; 2], r: &[f32; 4]| {
             (r[0] - 1e-6..=r[2] + 1e-6).contains(&uv[0])
@@ -613,7 +597,7 @@ texture_variants = 3
              [bark]\ncolor = [0.2, 0.1, 0.02]\n",
         )
         .unwrap();
-        let set = TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 1, 1.0);
+        let set = TemplateSet::thinned(&species.foliage, &species.bark, 1e-4, 1, 1.0, 1.0);
         assert_eq!(
             set.base_color.map(f32::to_bits),
             [0.2_f32, 0.3, 0.05].map(f32::to_bits)
