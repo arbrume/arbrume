@@ -31,7 +31,7 @@
 //! repeats, `v` is proportional to arc length; see [`Style`].
 
 use crate::junction::{Foot, Junction};
-use crate::ring::Ring;
+use crate::ring::{CAP_HEIGHT, Ring};
 use arbrume_core::math::DetMath;
 use arbrume_core::species::Geometry;
 use glam::Vec3;
@@ -40,9 +40,6 @@ use std::f32::consts::TAU;
 /// Most sides of a collar ring, whose side count is that of a plain ring of its radius
 /// (`geometry::MAX_RADIAL_SEGMENTS` of the species schema).
 const RING_LIMIT: usize = 64;
-
-/// Height of the tip cap, in radii of the last ring.
-const CAP_HEIGHT: f32 = 0.5;
 
 /// Unit circles sampled for every number of sides up to a maximum, so that ring vertices
 /// cost no trigonometry.

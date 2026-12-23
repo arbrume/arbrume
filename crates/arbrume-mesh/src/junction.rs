@@ -856,7 +856,7 @@ pub(crate) fn plan_children(
             seam,
             binormal: direction.cross(seam),
             radius: child_axis.radius(0),
-            profile: crate::bark::base_profile(graph, &view, &child_axis, sweep),
+            profile: crate::bark::base_profile(graph, &view, &child_axis, sweep, true),
             end: 0.0,
             margin: 0.0,
         };
