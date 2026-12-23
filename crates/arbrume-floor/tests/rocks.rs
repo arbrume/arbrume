@@ -47,7 +47,7 @@ fn the_same_parameters_give_the_same_mesh_on_any_number_of_threads() {
     };
     let (one, four) = (make(1), make(4));
     for (a, b) in one.iter().zip(&four) {
-        assert!(a.mesh == b.mesh);
+        assert_eq!(a.mesh, b.mesh);
     }
 }
 

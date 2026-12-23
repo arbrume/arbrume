@@ -4,14 +4,26 @@ use arbrume_core::mesh::{MeshPart, PartKind};
 use arbrume_gen::LodMesh;
 use glam::{Vec2, Vec3};
 
-/// Smallest and largest corner of the points of a level above the ground.
+/// Smallest and largest corner of the part of a level above the ground.
 pub fn bounds(level: &LodMesh) -> (Vec3, Vec3) {
-    let points = level.mesh.parts.iter().filter(|p| p.kind == PartKind::Bark);
-    let points = points.flat_map(|p| &p.buffers.positions);
-    let points = points.map(|p| Vec3::from(*p)).filter(|p| p.y >= 0.0);
-    points.fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(a, b), p| {
-        (a.min(p), b.max(p))
-    })
+    let (mut low, mut high) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+    let mut see = |p: Vec3| (low, high) = (low.min(p), high.max(p));
+    for part in level.mesh.parts.iter().filter(|p| p.kind == PartKind::Bark) {
+        for t in part.buffers.indices.as_chunks::<3>().0 {
+            let p = t.map(|i| Vec3::from(part.buffers.positions[i as usize]));
+            for (a, b) in [(p[0], p[1]), (p[1], p[2]), (p[2], p[0])] {
+                if a.y >= 0.0 {
+                    see(a);
+                }
+                if (a.y < 0.0) != (b.y < 0.0) {
+                    see(a
+                        .lerp(b, a.y / (a.y - b.y))
+                        .max(Vec3::new(f32::MIN, 0.0, f32::MIN)));
+                }
+            }
+        }
+    }
+    (low, high)
 }
 
 fn sane(part: &MeshPart) {
@@ -28,7 +40,7 @@ fn sane(part: &MeshPart) {
     for c in b.colors.iter().flatten() {
         assert!((0.0..=1.0).contains(c), "colour {c}");
     }
-    for t in b.indices.chunks_exact(3) {
+    for t in b.indices.as_chunks::<3>().0 {
         assert!(t[0] != t[1] && t[1] != t[2] && t[0] != t[2]);
     }
 }
@@ -39,7 +51,9 @@ fn seamless(part: &MeshPart) {
     let b = &part.buffers;
     let mut stretch: Vec<f32> = b
         .indices
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .filter_map(|t| {
             let p = |i: usize| Vec3::from(b.positions[t[i] as usize]);
             let uv = |i: usize| Vec2::from(b.uvs[t[i] as usize]);

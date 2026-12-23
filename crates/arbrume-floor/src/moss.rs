@@ -72,16 +72,14 @@ fn thickness(host: &Shell, bed: &Bed) -> Vec<f32> {
         .collect()
 }
 
-/// The cushion on `layer`, the thickness at each of its vertices, and the colour factors
-/// that paint moss of colour `mean` on the layer itself.
-fn cushion(layer: &Layer, bed: &Bed, mean: Vec3) -> (Shell, Vec<f32>, Vec<Vec3>) {
-    let host = &layer.shell;
+/// The cushion on `host`, the thickness at each of its vertices, and the share of green
+/// at each vertex of the host.
+fn cushion(host: &Shell, bed: &Bed) -> (Shell, Vec<f32>, Vec<f32>) {
     let height = thickness(host, bed);
-    let green = (mean / layer.paint.mean.max(Vec3::splat(0.01))).min(Vec3::ONE);
-    let painted = host
+    let share = host
         .blur(height.clone(), 6)
         .iter()
-        .map(|h| Vec3::ONE.lerp(green, smoothstep(-0.1, 0.5, h / bed.thickness)))
+        .map(|h| smoothstep(-0.1, 0.5, h / bed.thickness))
         .collect();
     let mut shell = host.clone();
     for v in 0..shell.pos.len() {
@@ -110,7 +108,7 @@ fn cushion(layer: &Layer, bed: &Bed, mean: Vec3) -> (Shell, Vec<f32>, Vec<Vec3>)
     tinted.retain(keep);
     tinted.shade();
     let height = shell.tint.iter().map(|t| t.x).collect();
-    (tinted, height, painted)
+    (tinted, height, share)
 }
 
 /// Shoots standing on the cushion, in an order drawn by lot.
@@ -176,8 +174,9 @@ fn card(shell: &Shell, tri: [u32; 3], rng: &mut Rng, bed: &Bed) -> Card {
     }
 }
 
-/// Adds the moss of `bed` lying on layer `index` of `model`.
-pub fn cover(model: &mut Model, index: usize, bed: &Bed, skins: &Skins) {
+/// Adds the moss of `bed` lying on `host`, which has the vertices of the layers `on` of
+/// `model`: those are painted green in the levels without moss.
+pub fn cover(model: &mut Model, host: &Shell, on: &[usize], bed: &Bed, skins: &Skins) {
     if bed.amount <= 0.0 {
         return;
     }
@@ -185,16 +184,21 @@ pub fn cover(model: &mut Model, index: usize, bed: &Bed, skins: &Skins) {
         seed: mix64(bed.seed ^ 0x3055),
         ..*bed
     };
-    let host = &model.layers[index];
-    let (shell, height, painted) = cushion(host, &bed, skins.get(Skin::Moss).mean);
-    model.layers[index].painted = painted;
+    let (shell, height, share) = cushion(host, &bed);
+    let moss = skins.get(Skin::Moss);
+    for index in on {
+        let layer = &mut model.layers[*index];
+        let green = moss.mean / layer.paint.mean.max(Vec3::splat(0.01));
+        let green = green.min(Vec3::ONE);
+        layer.painted = share.iter().map(|s| Vec3::ONE.lerp(green, *s)).collect();
+    }
     if shell.tris.is_empty() {
         return;
     }
     let cards = tufts(&shell, &height, &bed);
     let mut layer = Layer::new(
         shell,
-        skins.get(Skin::Moss),
+        moss,
         Mapping::Relaxed {
             tile: [MOSS_TILE; 2],
         },
@@ -203,11 +207,22 @@ pub fn cover(model: &mut Model, index: usize, bed: &Bed, skins: &Skins) {
     layer.weight = 1.6;
     layer.least = COARSE;
     model.layers.push(layer);
-    if !cards.is_empty() {
-        model.carpet = Some(Carpet {
-            fringe: (0.75 * bed.thickness).clamp(0.010, 0.026),
-            shoots: cards,
-            paint: skins.get(Skin::Tufts),
-        });
+    if cards.is_empty() {
+        return;
+    }
+    let carpet = model.carpet.get_or_insert_with(|| Carpet {
+        fringe: (0.75 * bed.thickness).clamp(0.010, 0.026),
+        shoots: Vec::new(),
+        paint: skins.get(Skin::Tufts),
+    });
+    // Interleaved, so that a coarser level keeps some of every bed.
+    let known = std::mem::take(&mut carpet.shoots);
+    let (mut old, mut new) = (known.into_iter(), cards.into_iter());
+    loop {
+        let next = [old.next(), new.next()];
+        if next.iter().all(Option::is_none) {
+            break;
+        }
+        carpet.shoots.extend(next.into_iter().flatten());
     }
 }

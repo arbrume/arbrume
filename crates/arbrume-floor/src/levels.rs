@@ -20,7 +20,7 @@ use crate::simplify::Simplifier;
 use crate::unwrap::Flat;
 
 /// A level of fewer triangles than this is coarse: it has no moss of its own, nor cards.
-pub const COARSE: usize = 700;
+pub const COARSE: usize = 1000;
 
 /// Triangles of the mesh levels and the impostor at the end of the chain.
 #[derive(Debug, Clone, PartialEq)]
@@ -185,6 +185,18 @@ impl Joined {
     }
 }
 
+/// Adds the triangles of `more` to `buffers`.
+fn join(buffers: &mut MeshBuffers, more: MeshBuffers) {
+    let base = buffers.positions.len() as u32;
+    buffers.positions.extend(more.positions);
+    buffers.normals.extend(more.normals);
+    buffers.uvs.extend(more.uvs);
+    buffers.colors.extend(more.colors);
+    buffers
+        .indices
+        .extend(more.indices.iter().map(|i| base + i));
+}
+
 /// The root of `v` in a forest of sets, shortening its path.
 fn find(root: &mut [u32], mut v: u32) -> u32 {
     while root[v as usize] != v {
@@ -327,6 +339,7 @@ impl Model {
         let shell = &joined.shell;
         let own = smooth_normals(&shell.pos, &shell.weld, tris);
         let mut mesh = TreeMesh::default();
+        let mut paints: Vec<&Arc<Paint>> = Vec::new();
         for (k, layer) in self.layers.iter().enumerate() {
             if budget < layer.least {
                 continue;
@@ -353,13 +366,20 @@ impl Model {
                 }
                 buffers.indices.push(place[v]);
             }
-            if !buffers.indices.is_empty() {
-                mesh.parts.push(MeshPart {
-                    kind: PartKind::Bark,
-                    material: layer.paint.material.clone(),
-                    buffers,
-                });
+            if buffers.indices.is_empty() {
+                continue;
             }
+            // Surfaces of one material are one part.
+            if let Some(same) = paints.iter().position(|p| Arc::ptr_eq(p, &layer.paint)) {
+                join(&mut mesh.parts[same].buffers, buffers);
+                continue;
+            }
+            paints.push(&layer.paint);
+            mesh.parts.push(MeshPart {
+                kind: PartKind::Bark,
+                material: layer.paint.material.clone(),
+                buffers,
+            });
         }
         mesh
     }

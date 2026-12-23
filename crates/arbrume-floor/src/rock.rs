@@ -392,6 +392,7 @@ pub fn model(params: &RockParams, skins: &Skins) -> Model {
         tile: [STONE_TILE; 2],
     };
     model.layers.push(Layer::new(shell, material, mapping));
-    cover(&mut model, 0, &bed, skins);
+    let host = model.layers[0].shell.clone();
+    cover(&mut model, &host, &[0], &bed, skins);
     model
 }

@@ -134,6 +134,13 @@ impl Shell {
         self.normal = smooth_normals(&self.pos, &self.weld, &self.tris);
     }
 
+    /// Gives the vertices `to` the normals of as many vertices from `from` on.
+    pub fn copy_normals(&mut self, from: usize, to: std::ops::Range<usize>) {
+        for (k, v) in to.enumerate() {
+            self.normal[v] = self.normal[from + k];
+        }
+    }
+
     /// Adds `other` to the surface.
     pub fn append(&mut self, other: &Self) {
         let base = self.pos.len() as u32;

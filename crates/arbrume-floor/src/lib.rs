@@ -21,18 +21,26 @@
 
 mod levels;
 mod light;
+mod log;
 mod moss;
 mod noise3;
 mod paint;
 mod rock;
 mod shell;
 mod simplify;
+mod stump;
 mod unwrap;
+mod wood;
 
 pub use levels::Levels;
+pub use log::{AxisPoint, LogParams};
 pub use rock::{RockKind, RockParams, Stone};
+pub use stump::StumpParams;
+pub use wood::Cut;
 
+use arbrume_core::species::Species;
 use arbrume_gen::LodMesh;
+use arbrume_texture::TextureError;
 use paint::Skins;
 
 /// Why a thing cannot be made.
@@ -50,6 +58,9 @@ pub enum FloorError {
         /// Largest value allowed.
         high: f32,
     },
+    /// An image file named by the species cannot be used.
+    #[error(transparent)]
+    Texture(#[from] TextureError),
 }
 
 /// Fails unless `value` is a number from `low` to `high`.
@@ -100,5 +111,57 @@ impl Floor {
     ) -> Result<Vec<LodMesh>, FloorError> {
         params.validate()?;
         Ok(rock::model(params, &self.skins).chain(levels))
+    }
+
+    /// The stump of a tree of `species` with its default levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range, or the error of a bark image.
+    pub fn stump(
+        &self,
+        species: &Species,
+        params: &StumpParams,
+    ) -> Result<Vec<LodMesh>, FloorError> {
+        self.stump_with(species, params, &params.levels())
+    }
+
+    /// The stump of a tree of `species` with the given levels.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Floor::stump`].
+    pub fn stump_with(
+        &self,
+        species: &Species,
+        params: &StumpParams,
+        levels: &Levels,
+    ) -> Result<Vec<LodMesh>, FloorError> {
+        params.validate()?;
+        Ok(stump::model(params, species, &self.skins)?.chain(levels))
+    }
+
+    /// A fallen trunk of a tree of `species` with its default levels.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first parameter out of its range, or the error of a bark image.
+    pub fn log(&self, species: &Species, params: &LogParams) -> Result<Vec<LodMesh>, FloorError> {
+        self.log_with(species, params, &params.levels())
+    }
+
+    /// A fallen trunk of a tree of `species` with the given levels.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Floor::log`].
+    pub fn log_with(
+        &self,
+        species: &Species,
+        params: &LogParams,
+        levels: &Levels,
+    ) -> Result<Vec<LodMesh>, FloorError> {
+        params.validate()?;
+        Ok(log::model(params, species, &self.skins)?.chain(levels))
     }
 }

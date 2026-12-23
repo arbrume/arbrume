@@ -6,7 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use arbrume_floor::{Floor, RockParams};
+use arbrume_core::species::Species;
+use arbrume_floor::{Floor, LogParams, RockParams, StumpParams};
 use arbrume_gen::{LodKind, LodMesh};
 use arbrume_raster::{Background, Bounds, Camera, Ground, Image, Lighting, Renderer, Scene};
 use clap::{Args, ValueEnum};
@@ -19,12 +20,17 @@ use toml::{Table, Value};
 use crate::error::CliError;
 use crate::lods::{LodConfig, write_chain_file};
 use crate::sheet::paste;
+use crate::source::resolve;
 
 /// The things that can be made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Thing {
     /// A boulder, block, slab or cobble.
     Rock,
+    /// The stump of a felled or broken tree.
+    Stump,
+    /// A trunk lying on the ground.
+    Log,
 }
 
 /// Arguments of `arbrume floor`.
@@ -35,6 +41,9 @@ pub struct FloorArgs {
     /// Parameters, such as `size=0.8 moss=0.5` (see docs/floor.md).
     #[arg(value_name = "FIELD=VALUE")]
     set: Vec<String>,
+    /// Species of a stump or a log: a preset, a species of a pack or a file.
+    #[arg(long, default_value = "spruce_like")]
+    species: String,
     /// Number of things, with seeds from that of the parameters on.
     #[arg(long, default_value_t = 1)]
     count: u64,
@@ -75,10 +84,17 @@ fn read<T: DeserializeOwned>(table: &Table, index: u64) -> Result<T, CliError> {
 }
 
 /// Makes the thing number `index`.
-fn make(floor: &Floor, args: &FloorArgs, index: u64) -> Result<Vec<LodMesh>, CliError> {
+fn make(
+    floor: &Floor,
+    args: &FloorArgs,
+    species: &Species,
+    index: u64,
+) -> Result<Vec<LodMesh>, CliError> {
     let table = table(&args.set)?;
     match args.thing {
         Thing::Rock => floor.rock(&read::<RockParams>(&table, index)?),
+        Thing::Log => floor.log(species, &read::<LogParams>(&table, index)?),
+        Thing::Stump => floor.stump(species, &read::<StumpParams>(&table, index)?),
     }
     .map_err(CliError::usage)
 }
@@ -141,6 +157,18 @@ fn row(levels: &[LodMesh], size: u32) -> Vec<Image> {
         (0, Camera::frame(&bounds, 160.0, 14.0, 30.0)),
         (0, close),
     ];
+    if extent.x > 2.5 * extent.z.max(extent.y) {
+        // Both ends of a long thing.
+        for (side, turn) in [(-1.0, -50.0), (1.0, 50.0)] {
+            let half = 0.62 * extent.y;
+            let target = bounds.center() + Vec3::X * side * (0.5 * extent.x - half);
+            let end = Bounds {
+                min: target - half,
+                max: target + half,
+            };
+            views.push((0, Camera::frame(&end, turn, 18.0, 35.0)));
+        }
+    }
     let meshes = levels.iter().filter(|l| l.kind == LodKind::Mesh).count();
     views.extend((1..meshes).map(|k| (k, Camera::frame(&bounds, 25.0, 22.0, 30.0))));
     views
@@ -175,6 +203,9 @@ pub fn run(args: &FloorArgs) -> Result<(), CliError> {
         std::fs::create_dir_all(dir)
             .map_err(|e| CliError::failed(format!("{}: {e}", dir.display())))?;
     }
+    let source = resolve(&args.species, Path::new(""))?;
+    let mut species = Species::from_toml_str(&source.text).map_err(CliError::usage)?;
+    species.asset_dir.clone_from(&source.asset_dir);
     let floor = Floor::new();
     let label = args
         .thing
@@ -182,7 +213,7 @@ pub fn run(args: &FloorArgs) -> Result<(), CliError> {
         .map_or_else(String::new, |v| v.get_name().to_owned());
     let mut rows = Vec::new();
     for index in 0..args.count {
-        let levels = make(&floor, args, index)?;
+        let levels = make(&floor, args, &species, index)?;
         let name = format!("{label}_{index}");
         let triangles: Vec<String> = levels.iter().map(|l| l.triangles.to_string()).collect();
         let bounds = visible(&levels[0]).size();
