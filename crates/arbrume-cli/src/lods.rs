@@ -289,7 +289,7 @@ fn instanced(leaves: &LeafInstances, mesh: &TreeMesh) -> Instanced {
     let material = mesh
         .parts
         .iter()
-        .find(|part| part.kind == PartKind::Leaf)
+        .find(|part| part.kind == PartKind::Leaf && !part.is_flowers())
         .map(|part| part.material.clone());
     let templates = leaves
         .templates

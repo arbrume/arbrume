@@ -26,7 +26,7 @@
 //! grown plant itself, bit for bit: its radii, and only the leaf sites it keeps, with
 //! their own births ([`GrowthRecord::is_last_cycle`]).
 
-use arbrume_core::graph::{ChainId, PlantGraph};
+use arbrume_core::graph::{ChainId, OrganKind, OrganSite, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::species::{RadiusModel, Species};
 
@@ -61,7 +61,9 @@ impl GrowthRecord {
     pub fn at_cycle(&self, species: &Species, scale: f32, cycle: u16) -> PlantGraph {
         if self.is_last_cycle(cycle) {
             let mut grown = self.graph.clone();
-            let sites = self.graph.organs()[..self.shown].to_vec();
+            let (leaves, rest) = self.graph.organs().split_at(self.shown);
+            let flowers = rest.iter().filter(|site| site.kind == OrganKind::Flower);
+            let sites: Vec<OrganSite> = leaves.iter().chain(flowers).copied().collect();
             grown.clear_organs();
             for site in sites {
                 grown.add_organ(site);

@@ -122,7 +122,7 @@ pub fn write_glb_levels(
         builder.mips = level.base_color_mips;
         let skin = builder.begin_skin(level.mesh, &name);
         for (part_index, part) in level.mesh.parts.iter().enumerate() {
-            if level.leaves.is_some() && part.kind == PartKind::Leaf {
+            if level.leaves.is_some() && part.kind == PartKind::Leaf && !part.is_flowers() {
                 continue;
             }
             let own = level.extra.iter().filter(|a| a.part == part_index);

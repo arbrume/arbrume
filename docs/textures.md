@@ -28,6 +28,7 @@ once next to the `.glb` files, `--textures embed` stores them in every file and
 |---|---|---|
 | bark | albedo, normal, roughness | sRGB RGB; linear RGB; linear grey |
 | leaf | albedo with coverage, normal | sRGB RGBA, alpha cut at 0.5; linear RGB |
+| flower (species with `[flowers]`) | albedo with coverage, normal | as the leaf; `2 x 2` cells: petal, grain, wisp, feather |
 
 Normal maps are in tangent space with the glTF convention: `+x` towards increasing `u`,
 `+y` towards decreasing `v` (up the image), the frame the tangents of `arbrume-export`

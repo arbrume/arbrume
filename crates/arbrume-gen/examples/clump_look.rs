@@ -3,7 +3,8 @@
 //! `cargo run --release -p arbrume-gen --example clump_look -- OUT_DIR [PRESET...]` writes
 //! `<preset>_clump.png` for each preset, textured. Top row: the plant, a close-up from one
 //! meter, then the two coarser levels of detail seen as the first tile. Bottom row: a patch of
-//! 24 plants grown from three seeds, seen by someone standing next to it, at each level. The
+//! 24 plants grown from three seeds, seen by someone standing next to it, at each level. The last column shows the highest flowers
+//! from close by, at the first two levels. The
 //! triangles and the size of every level go to standard output.
 
 use arbrume_core::math::DetMath;
@@ -76,6 +77,19 @@ fn seen_from(scene: &Scene, eye: Vec3, target: Vec3, fov: f32) -> Scene {
     Scene { camera, ..*scene }
 }
 
+/// `scene` seen from close to the highest flowers of `mesh`, if it has any.
+fn flower_scene(scene: &Scene, mesh: &TreeMesh) -> Option<Scene> {
+    let part = mesh.parts.iter().find(|part| part.is_flowers())?;
+    let points = part.buffers.positions.iter().map(|&p| Vec3::from(p));
+    let top = points.clone().max_by(|a, b| a.y.total_cmp(&b.y))?;
+    let near = |p: &Vec3| p.distance(top) < 0.12;
+    let low = points.filter(near).fold(top, Vec3::min);
+    let target = top.midpoint(low);
+    let away = (2.2 * (top.y - low.y)).max(0.16);
+    let eye = target + Vec3::new(0.35, 0.55, 0.8).normalize() * away;
+    Some(seen_from(scene, eye, target, 32.0))
+}
+
 /// Copies `image` into `sheet` at tile `(column, row)`.
 fn blit(sheet: &mut Image, image: &Image, (column, row): (u32, u32)) {
     for y in 0..image.height {
@@ -126,9 +140,9 @@ fn main() {
     for name in args {
         let grown = grow(&mut generator, &name);
         let mut sheet = Image {
-            width: 4 * SIDE,
+            width: 5 * SIDE,
             height: 2 * SIDE,
-            pixels: vec![255; (4 * 2 * SIDE * SIDE * 4) as usize],
+            pixels: vec![255; (5 * 2 * SIDE * SIDE * 4) as usize],
         };
         let whole = options.scene(&grown[0][0].mesh);
         let size = Bounds::of_mesh(&grown[0][0].mesh).expect("bounds").size();
@@ -152,6 +166,12 @@ fn main() {
         let near = seen_from(&whole, top + Vec3::new(0.35, 0.45, 0.8), top, 28.0);
         let image = renderer.render(&grown[0][0].mesh, &near).to_image();
         blit(&mut sheet, &image, (1, 0));
+        for (row, level) in grown[0].iter().take(2).enumerate() {
+            if let Some(scene) = flower_scene(&whole, &level.mesh) {
+                let image = renderer.render(&level.mesh, &scene).to_image();
+                blit(&mut sheet, &image, (4, row as u32));
+            }
+        }
         let gap = 0.55 * size.x.max(size.z);
         for (k, column) in [(0, 0), (1, 2), (2, 3)] {
             let mesh = patch(&grown, k, gap);

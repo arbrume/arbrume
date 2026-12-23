@@ -33,7 +33,7 @@ import numpy as np
 
 FORMAT = "arbrume-annotations"
 VERSION = 1
-SEMANTIC_CLASSES = ("trunk", "branch", "twig", "leaf")
+SEMANTIC_CLASSES = ("trunk", "branch", "twig", "leaf", "root", "flower")
 PLY_TYPES = {"float": "<f4", "uchar": "u1", "uint": "<u4", "int": "<i4", "ushort": "<u2"}
 
 

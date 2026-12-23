@@ -300,6 +300,12 @@ by the largest distance of a leaf in its bin, and its colour is multiplied by
 leaf keeps its shade at every fraction; with `OrphanLeaves::Drop` the leaves of dropped
 axes are left out of the measure and the shade of the others shifts slightly.
 
+## Flowers
+
+A species with a `[flowers]` table gets one more part, of kind leaf with a material named
+`flower`, holding the inflorescences at the flower sites of the graph
+([Flowers and grass heads](flowers.md)).
+
 ## Level of detail
 
 Detail is reduced from the graph, not by decimating a mesh.

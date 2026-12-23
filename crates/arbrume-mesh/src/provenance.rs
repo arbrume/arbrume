@@ -8,7 +8,8 @@
 //!
 //! In a twig template the stem vertices come first (see `crate::twig`), followed by the
 //! fins and the leaves. The stem is labelled [`SemanticClass::Twig`]; the fins, which
-//! stand for needles, and the leaves are labelled [`SemanticClass::Leaf`].
+//! stand for needles, and the leaves are labelled [`SemanticClass::Leaf`]. The flower part
+//! is one run per inflorescence, stalks included, labelled [`SemanticClass::Flower`].
 
 use crate::{MeshError, MeshOptions, Mesher};
 use arbrume_core::graph::{ChainId, PlantGraph};
@@ -75,6 +76,23 @@ impl Mesher {
                     instance: organ,
                 });
             }
+            provenance.parts.push((PartKind::Leaf, runs));
+        }
+        if !self.flowers.organs.is_empty() {
+            let mut start = 0;
+            let runs = self.flowers.vertex_runs().zip(&self.flowers.organs);
+            let runs = runs
+                .map(|(len, &instance)| {
+                    let run = VertexRun {
+                        start,
+                        len: len as u32,
+                        class: SemanticClass::Flower,
+                        instance,
+                    };
+                    start += run.len;
+                    run
+                })
+                .collect();
             provenance.parts.push((PartKind::Leaf, runs));
         }
         Ok(provenance)
