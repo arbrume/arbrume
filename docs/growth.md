@@ -501,6 +501,7 @@ pub struct Occluder { pub shape: Shape, pub blocks: bool, pub shade: f32 }
 | `Box` | `min`, `max` |
 | `Cylinder` | `base` (centre of the bottom disc), `radius`, `height`; vertical |
 | `Cone` | `base`, `radius`, `height`; vertical, apex up |
+| `Hedge` | `base` (centre of the footprint), `length` along X, `widths` along Z at the ground and at the top, `height`, `shoulder` (radius of the rounded edges, 0 by default, at most half the top width) |
 | `Voxels` | a `VoxelMask`: a grid of filled and empty cubes, the way to pass a voxelized mesh |
 
 In TOML (CLI configs, `--surroundings` files) a shape is a table with a `shape` key;

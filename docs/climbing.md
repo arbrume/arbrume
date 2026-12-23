@@ -30,7 +30,7 @@ because a dynamic simulation sags it.
 `arbrume_grow::climbing::Supports` collects, for one plant:
 
 - every occluder of the surroundings with `blocks = true`, analytic (`box`, `cylinder`,
-  `sphere`, `ellipsoid`, `cone`) or a voxel mask of an arbitrary mesh;
+  `sphere`, `ellipsoid`, `cone`, `hedge`) or a voxel mask of an arbitrary mesh;
 - the ground the plant stands on, when `climbing.ground` is true.
 
 A support answers two questions at a point: the distance to its surface and the outward

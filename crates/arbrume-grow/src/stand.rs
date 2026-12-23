@@ -346,6 +346,19 @@ fn moved(shape: Shape, by: Vec3) -> Shape {
             radius,
             height,
         },
+        Shape::Hedge {
+            base,
+            length,
+            widths,
+            height,
+            shoulder,
+        } => Shape::Hedge {
+            base: base + by,
+            length,
+            widths,
+            height,
+            shoulder,
+        },
         Shape::Voxels(mask) => Shape::Voxels(mask),
         Shape::Tubes(tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| p + by))),
     }

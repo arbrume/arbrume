@@ -134,8 +134,8 @@ reach = 2.5
 ```
 
 The roots grow in the turned frame, where the stages read obstacles as a `Surroundings`:
-spheres, ellipsoids, boxes and cylinders are turned exactly; a cone, which has no
-apex-down form, is voxelized, and a voxel mask is turned voxel by voxel. An uneven ground
+spheres, ellipsoids, boxes and cylinders are turned exactly; a cone or a hedge, which
+have no upside-down form, are voxelized, and a voxel mask is turned voxel by voxel. An uneven ground
 adds the air above it as one more obstacle, a `VoxelMask` of voxels of one root internode
 unit over the reach of the roots. The orientation stage reads the exact ground height.
 

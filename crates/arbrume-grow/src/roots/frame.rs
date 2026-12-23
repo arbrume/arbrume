@@ -41,8 +41,8 @@ impl Mirror {
         Vec3::new(direction.x, -direction.y, direction.z)
     }
 
-    /// `shape` in the other frame. A cone, which has no apex-down form, and a voxel mask
-    /// are turned voxel by voxel, with voxels of edge `cell` for the cone.
+    /// `shape` in the other frame. A cone or a hedge, which have no upside-down form, and a
+    /// voxel mask are turned voxel by voxel, with voxels of edge `cell` for the first two.
     pub(crate) fn shape(self, shape: &Shape, cell: f32) -> Shape {
         let top = self.top;
         match *shape {
@@ -67,7 +67,7 @@ impl Mirror {
                 radius,
                 height,
             },
-            Shape::Cone { .. } => self.voxelized(shape, cell),
+            Shape::Cone { .. } | Shape::Hedge { .. } => self.voxelized(shape, cell),
             Shape::Voxels(ref mask) => Shape::Voxels(Arc::new(self.flipped(mask))),
             Shape::Tubes(ref tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| self.point(p)))),
         }
@@ -222,6 +222,13 @@ mod tests {
                 base: Vec3::new(1.0, -2.0, 0.0),
                 radius: 0.8,
                 height: 1.6,
+            },
+            Shape::Hedge {
+                base: Vec3::new(1.0, -2.0, 0.0),
+                length: 1.0,
+                widths: [1.0, 0.6],
+                height: 1.6,
+                shoulder: 0.2,
             },
         ];
         let probes = [Vec3::new(1.0, -1.0, 0.0), Vec3::new(3.0, -1.0, 0.0)];

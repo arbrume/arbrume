@@ -5,6 +5,7 @@ bed_perennial_like graph=ec0f82591e598a82 mesh=3332ca7c1489b8e5
 birch_like graph=a18a2b94ee601cb5 mesh=45ed6a18e3563fb3
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
 bull_kelp_like graph=15a5e95b8422cb29 mesh=64753a7936f37141
+cedar_hedge graph=ef5d6e7a64842590 mesh=11606c07cc74ecdd
 clump_grass_like graph=3a7bc3e7e6dcfedb mesh=3d7b177a64a71411
 conifer graph=52cefc2686a08aaa mesh=c37f31781960a87d
 creeper_like graph=ab50b94b928feb5b mesh=3df5cc58c6dc96e0

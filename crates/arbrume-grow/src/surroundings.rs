@@ -108,6 +108,22 @@ pub enum Shape {
         /// Height of the apex above `base`.
         height: f32,
     },
+    /// A length of clipped hedge along X: a prism whose sides lean in from the ground to
+    /// the top, with rounded shoulders.
+    Hedge {
+        /// Centre of the footprint.
+        base: Vec3,
+        /// Length along X.
+        length: f32,
+        /// Width along Z at the ground and at the top.
+        widths: [f32; 2],
+        /// Height of the top above `base`.
+        height: f32,
+        /// Radius of the shoulders, from 0 for square ones to half the width at the top
+        /// for a round top.
+        #[serde(default)]
+        shoulder: f32,
+    },
     /// A voxel mask.
     #[serde(skip)]
     Voxels(Arc<VoxelMask>),
@@ -129,8 +145,8 @@ impl Shape {
 
     /// Whether the volume comes within `reach` meters of `point`.
     ///
-    /// Exact for spheres, boxes and cylinders, a first-order estimate for ellipsoids and
-    /// cones. A voxel mask is sampled at `point` and at the eight horizontal offsets of
+    /// Exact for spheres, boxes and cylinders, a first-order estimate for ellipsoids,
+    /// cones and hedges. A voxel mask is sampled at `point` and at the eight horizontal offsets of
     /// `reach` around it.
     #[must_use]
     pub fn near(&self, point: Vec3, reach: f32) -> bool {
@@ -184,6 +200,22 @@ impl Shape {
                 let lateral = (side * height + local.y * radius) / slope;
                 lateral.max(-local.y)
             }
+            Self::Hedge {
+                base,
+                length,
+                widths,
+                height,
+                shoulder,
+            } => {
+                let local = point - base;
+                let lean = 0.5 * (widths[0] - widths[1]);
+                let out = local.z.abs() - 0.5 * widths[0];
+                let side = (out * height + local.y * lean) / height.det_hypot(lean);
+                let (across, up) = (side + shoulder, local.y - height + shoulder);
+                let round = across.max(0.0).det_hypot(up.max(0.0)) + across.max(up).min(0.0);
+                let end = local.x.abs() - 0.5 * length;
+                (round - shoulder).max(end).max(-local.y)
+            }
             Self::Voxels(ref mask) => {
                 if mask.contains(point) {
                     return -mask.cell;
@@ -230,6 +262,19 @@ impl Shape {
                 min: base - Vec3::new(radius, 0.0, radius),
                 max: base + Vec3::new(radius, height, radius),
             },
+            Self::Hedge {
+                base,
+                length,
+                widths,
+                height,
+                ..
+            } => {
+                let half = 0.5 * Vec3::new(length, 0.0, widths[0].max(widths[1]));
+                Aabb {
+                    min: base - half,
+                    max: base + half + Vec3::Y * height,
+                }
+            }
             Self::Voxels(ref mask) => mask.bounds(),
             Self::Tubes(ref tubes) => tubes.bounds(),
         }
@@ -244,6 +289,15 @@ impl Shape {
         }
         if size.min_element() <= 0.0 {
             return Err(format!("{self:?} has no volume"));
+        }
+        if let Self::Hedge {
+            widths, shoulder, ..
+        } = *self
+            && (widths[0].min(widths[1]) < 0.0 || !(0.0..=0.5 * widths[1]).contains(&shoulder))
+        {
+            return Err(format!(
+                "{self:?} needs widths of at least 0 and a shoulder of at most half its top"
+            ));
         }
         Ok(())
     }
@@ -614,6 +668,13 @@ mod tests {
                 radius: 2.0,
                 height: 4.0,
             },
+            Shape::Hedge {
+                base: Vec3::ZERO,
+                length: 3.0,
+                widths: [1.2, 0.8],
+                height: 2.0,
+                shoulder: 0.3,
+            },
         ]
     }
 
@@ -638,6 +699,33 @@ mod tests {
         assert!(cone.contains(Vec3::new(0.0, 3.9, 0.0)));
         assert!(!cone.contains(Vec3::new(0.0, 4.1, 0.0)));
         assert!(!cone.contains(Vec3::new(0.0, -0.1, 0.0)));
+    }
+
+    #[test]
+    fn hedge_leans_in_and_has_round_shoulders() {
+        let hedge = &shapes()[5];
+        for (point, inside) in [
+            ([1.4, 0.01, 0.58], true),
+            ([1.6, 0.5, 0.0], false),
+            ([0.0, 1.0, 0.48], true),
+            ([0.0, 1.0, 0.52], false),
+            ([0.0, 1.99, 0.05], true),
+            ([0.0, 1.98, 0.38], false),
+            ([0.0, -0.01, 0.0], false),
+        ] {
+            assert_eq!(hedge.contains(Vec3::from(point)), inside, "{point:?}");
+        }
+        let square = |widths, shoulder| Shape::Hedge {
+            base: Vec3::ZERO,
+            length: 3.0,
+            widths,
+            height: 2.0,
+            shoulder,
+        };
+        assert!(square([1.2, 0.8], 0.0).contains(Vec3::new(0.0, 1.98, 0.39)));
+        assert!(square([1.2, 0.8], 0.4).validate().is_ok());
+        assert!(square([1.2, 0.8], 0.5).validate().is_err());
+        assert!(square([1.2, -0.8], 0.0).validate().is_err());
     }
 
     #[test]
