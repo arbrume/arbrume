@@ -14,6 +14,7 @@ use crate::ecosystem_simulation::Settings;
 use crate::include::common::{PI, coord, flatten};
 pub use crate::response::response_function;
 use crate::response::{LANES, response};
+use arbrume_core::math::DetMath;
 use wide::f32x8;
 
 /// The images, buffers and uniforms `ComputeVigor` reads.
@@ -115,7 +116,7 @@ pub fn layer_response(ab: &Abiotics, p: [i32; 2], h: f32) -> f32 {
     if h < avg * 0.8 {
         return 1.0;
     }
-    (1.0 - (PI * h / (0.4 * avg)).sin().abs().powf(3.0)) * 0.7 + 0.3
+    (1.0 - (PI * h / (0.4 * avg)).det_sin().abs().det_powf(3.0)) * 0.7 + 0.3
 }
 
 /// Response to the temperature of month layer `i` (`tempResponse`).

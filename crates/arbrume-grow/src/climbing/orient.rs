@@ -32,6 +32,7 @@ use super::support::{Contact, Supports};
 use crate::math::{UP, perpendicular, reject, tilt};
 use crate::stage::{Context, HeadingInput, ShootOrientation};
 use crate::surroundings::Surroundings;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{Attachment, Climbing};
 use glam::Vec3;
 
@@ -159,7 +160,7 @@ impl<'a, O> Climb<'a, O> {
         let Some(down) = reject(-UP, heading).try_normalize() else {
             return heading;
         };
-        let room = heading.dot(-UP).clamp(-1.0, 1.0).acos();
+        let room = heading.dot(-UP).clamp(-1.0, 1.0).det_acos();
         let angle = (self.climbing.droop.to_radians() * step).min(room);
         tilt(heading, down, angle).normalize()
     }
@@ -243,6 +244,7 @@ mod tests {
     use crate::plant::MeristemId;
     use crate::stage::{Context, HeadingInput, ShootOrientation, Straight};
     use crate::surroundings::{Occluder, Shape, Surroundings};
+    use arbrume_core::math::DetMath;
     use arbrume_core::species::{Attachment, Climbing, Species};
     use glam::Vec3;
 
@@ -369,7 +371,7 @@ mod tests {
         let mut turned = 0.0;
         for pair in tips[1..].windows(2) {
             let (a, b) = (pair[0], pair[1]);
-            turned += (a.x * b.z - a.z * b.x).atan2(a.x * b.x + a.z * b.z);
+            turned += (a.x * b.z - a.z * b.x).det_atan2(a.x * b.x + a.z * b.z);
             assert!(post.distance(b) > 0.0);
         }
         assert!(turned.abs() > std::f32::consts::TAU, "{turned}");

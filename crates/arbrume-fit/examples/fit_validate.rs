@@ -25,6 +25,7 @@
 //! target species and the fitted species with foliage; three plant seeds per row; every
 //! picture of a sheet is framed by the same camera, so sizes compare.
 
+use arbrume_core::math::DetMath;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -228,12 +229,12 @@ fn perturbed(name: &str, index: u32) -> Target {
     let mut rng = Rng::new(42, index, Stream::custom(0x300));
     let mut species = base.clone();
     for parameter in PERTURBED {
-        let factor = (0.35 * rng.signed()).exp();
+        let factor = (0.35 * rng.signed()).det_exp();
         species = species.with_factor(parameter, factor).unwrap();
     }
     let [young, old] = base.variation.age;
     let age = young + (rng.f32() * f32::from(old - young)) as u16;
-    let scale = (0.2 * rng.signed()).exp();
+    let scale = (0.2 * rng.signed()).det_exp();
     let params = GenParams::new(plant_seed(1000, index), age).with_scale(scale);
     Target {
         label: format!("{name}_{index}"),
@@ -328,7 +329,7 @@ fn value(species: &Species, name: &str) -> f64 {
 fn parameter_error(species: &Species, scale: f32, truth: &Target) -> (f64, f64) {
     let log_ratio = |a: f64, b: f64| {
         if a > 0.0 && b > 0.0 {
-            (a / b).ln().abs()
+            (a / b).det_ln().abs()
         } else {
             f64::NAN
         }
@@ -460,6 +461,7 @@ fn main() {
 /// The noisy-target runs.
 mod noisy {
     use super::{FitOptions, Path, Rng, Stream, Target, TreeSkeleton, holdout, perturbed, run_fit};
+    use arbrume_core::math::DetMath;
     use arbrume_fit::{DistanceOptions, distance, grow_skeleton};
     use arbrume_gen::plant_seed;
 
@@ -473,7 +475,8 @@ mod noisy {
         for node in skeleton.topological_order().into_iter().rev() {
             let own = usize::try_from(skeleton.parent[node]).map_or(0.0, |p| {
                 let (a, b) = (skeleton.position[node], skeleton.position[p]);
-                ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+                ((a[0] - b[0]).det_powi(2) + (a[1] - b[1]).det_powi(2) + (a[2] - b[2]).det_powi(2))
+                    .sqrt()
             });
             length[node] = own + children[node].iter().map(|&c| length[c]).sum::<f32>();
         }

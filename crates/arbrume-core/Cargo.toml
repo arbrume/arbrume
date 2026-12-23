@@ -10,7 +10,9 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-glam = { version = "0.34.3", features = ["serde"] }
+# The same bits on every platform: no vector instructions, no math library of the platform.
+glam = { version = "0.34.3", features = ["libm", "scalar-math", "serde"] }
+libm = "0.2.16"
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 toml = "1.2.1"

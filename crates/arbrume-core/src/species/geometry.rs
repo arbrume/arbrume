@@ -17,6 +17,7 @@
 
 use super::{SpeciesError, check_curve, check_range};
 use crate::curve::{Curve, OrderCurve};
+use crate::math::DetMath;
 use serde::{Deserialize, Serialize};
 
 /// Fewest sides a cross-section can have and still enclose a volume.
@@ -78,7 +79,8 @@ pub struct Geometry {
     /// the parent.
     pub collar_flare: f32,
     /// Length over which the collar narrows back to the radius of the axis, in radii of
-    /// the axis, measured from the surface of the parent.
+    /// the axis, measured from the surface of the parent. An axis that continues its parent
+    /// narrows from the radius of the parent over the same length, from its first point.
     pub collar_length: f32,
     /// Smallest and largest number of sides of a branch cross-section. Between the two,
     /// the mesher picks the count from the radius and its tolerance.
@@ -174,7 +176,7 @@ impl Geometry {
     #[must_use]
     pub fn flare_factor(&self, z: f32) -> f32 {
         let y = (1.0 - 8.0 * z).max(0.0);
-        1.0 + self.flare * (100.0_f32.powf(y) - 1.0) / 100.0
+        1.0 + self.flare * (100.0_f32.det_powf(y) - 1.0) / 100.0
     }
 
     /// Length taken off every radius of the pipe model at `scale` (`tip_thinning`).

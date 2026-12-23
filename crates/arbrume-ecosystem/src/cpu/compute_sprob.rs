@@ -2,6 +2,7 @@
 //! `shaders/compute_sprob.glsl`: seed probability per species and 20 m cell, the mature
 //! trees around it weighted by the dispersal kernel of the species.
 
+use arbrume_core::math::DetMath;
 use rayon::prelude::*;
 
 use crate::buffers::{Buffers, DIM_SEED};
@@ -16,7 +17,7 @@ const BOUNDS: [f32; 2] = [0.5, 2.0];
 #[must_use]
 pub fn get_seed_prob(sp: &SpeciesParams, dist: f32) -> f32 {
     let (k1, k2, k3) = (sp.k1, sp.k2, sp.k3);
-    (1.0 - k3) * (-dist / k1).exp() / k1 + k3 * (-dist / k2).exp() / k2
+    (1.0 - k3) * (-dist / k1).det_exp() / k1 + k3 * (-dist / k2).det_exp() / k2
 }
 
 /// [`get_seed_prob`] of every species at every offset of the kernel, `i` then `j`.

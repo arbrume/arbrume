@@ -125,7 +125,16 @@ The collar multiplies the radius by `1 + collar_flare` from the start of the axi
 point where it crosses the parent surface, then by `1 + collar_flare (1 - x)^2` over
 `collar_length` radii, `x` running from 0 to 1. It is never wider than the parent, so it
 cannot come out on the far side, and it is left out when the widening is below the
-tolerance. A relay axis, which continues its parent at the same order, gets no collar.
+tolerance.
+
+An axis that continues its parent at the same order (a stem of a fork, a relay) starts as
+wide as its parent instead, `x` running from its first point, and in the same shade of
+bark, so that the stems of a fork come out of the trunk without a step. The widening is
+multiplied by the cosine of the angle between the two axes, so only a stem at a right angle
+to its parent keeps its own radius: the leaning petioles of a water lily start wider than
+they are. Where the parent ends at the fork, the base is also no wider than what the cap
+closing the parent hides, so it does not stick out past that end. The narrowing takes `collar_length` radii, or the whole
+axis if it is shorter, whatever `collar_flare` is. With Tier B junctions such an axis has its plain radius.
 
 The junction is not watertight: the child is a separate tube that passes through the
 surface of its parent. `arbrume_mesh::topology::check_surface` reports which of these
@@ -171,7 +180,7 @@ base colour is `bark.color`.
   radius grows from 0 to `young_radius`, along a smoothstep. A birch has a white trunk and
   dark twigs this way, a pine a grey-brown trunk and orange limbs.
 - `color_variation` darkens each axis by a random fraction up to this value, drawn from
-  the mesh seed and the chain.
+  the mesh seed and the first chain of the axis: relays and the stems of a fork share it.
 
 Both are written as vertex colours, constant around a ring. The base colour of the
 material is then, per channel, the larger of `color` and `young_color`, and the vertex
@@ -354,7 +363,7 @@ All defaults are starting points for tuning, not measured values.
 | `buttress_lobes` | 0 | number of lobes around the flared base, 0 for a round base (at most 16) |
 | `buttress_depth` | 0.3 | depth of the lobes in `[0, 1]`, as a fraction of the flare widening |
 | `collar_flare` | 0.35 | widening of a lateral axis where it leaves its parent, as a fraction of its radius |
-| `collar_length` | 3.0 | length of the collar, in radii of the axis |
+| `collar_length` | 3.0 | length of the collar, and of the base of an axis that continues its parent, in radii of the axis |
 | `radial_segments` | `[3, 16]` | fewest and most sides of a cross-section (3 to 64) |
 | `tip` | `{ shape = "cone" }` | end of an axis without a child at its tip: `cone`, `round` (a hemisphere) or `open` (a lip and a cavity, `wall` 0.25 of the radius thick, 0.05 to 0.95, and `depth` 4 radii deep) |
 

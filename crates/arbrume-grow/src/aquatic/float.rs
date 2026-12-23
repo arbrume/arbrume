@@ -16,6 +16,7 @@ use crate::math::{UP, perpendicular};
 use crate::stage::Context;
 use crate::water::Water;
 use arbrume_core::graph::{ChainId, Metamer, NodeId, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::TipFloat;
 use glam::{Quat, Vec3};
@@ -93,7 +94,7 @@ fn add_float(
         if stem.floating {
             point.y = water.level() - FLOAT_DEPTH * radius;
         }
-        let bulge = (1.0 - (2.0 * s - 1.0).powi(2)).max(0.0).sqrt();
+        let bulge = (1.0 - (2.0 * s - 1.0).det_powi(2)).max(0.0).sqrt();
         let r = (radius * bulge).max(stem_radius.min(radius));
         end = graph.extend_chain(stem.chain, Metamer::new(point, r, birth));
     }

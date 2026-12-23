@@ -37,10 +37,9 @@
 //!
 //! # Reproducibility
 //!
-//! Integer draws are identical on every platform. Floating-point helpers that call
-//! `sin`, `cos`, `ln` or `sqrt` use the platform math library, whose last bit can differ
-//! between targets.
+//! Integer and floating-point draws are identical on every platform (see [`crate::math`]).
 
+use crate::math::DetMath;
 use glam::Vec3;
 
 /// Weyl increment of `SplitMix64` (the golden ratio scaled to 64 bits).
@@ -211,8 +210,8 @@ impl Rng {
     /// Standard normal deviate (Box-Muller, two draws per call).
     #[inline]
     pub fn normal(&mut self) -> f32 {
-        let radius = (-2.0 * (1.0 - self.f32()).ln()).sqrt();
-        radius * self.angle().cos()
+        let radius = (-2.0 * (1.0 - self.f32()).det_ln()).sqrt();
+        radius * self.angle().det_cos()
     }
 
     /// Normal deviate with the given mean and standard deviation.
@@ -225,7 +224,7 @@ impl Rng {
     #[inline]
     pub fn unit_sphere(&mut self) -> Vec3 {
         let z = self.signed();
-        let (sin, cos) = self.angle().sin_cos();
+        let (sin, cos) = self.angle().det_sin_cos();
         let ring = (1.0 - z * z).max(0.0).sqrt();
         Vec3::new(ring * cos, ring * sin, z)
     }
@@ -234,9 +233,9 @@ impl Rng {
     /// radians around the unit vector `axis` (two draws).
     #[inline]
     pub fn unit_cone(&mut self, axis: Vec3, half_angle: f32) -> Vec3 {
-        let cos_theta = self.range(half_angle.cos(), 1.0);
+        let cos_theta = self.range(half_angle.det_cos(), 1.0);
         let sin_theta = (1.0 - cos_theta * cos_theta).max(0.0).sqrt();
-        let (sin_phi, cos_phi) = self.angle().sin_cos();
+        let (sin_phi, cos_phi) = self.angle().det_sin_cos();
         let (u, v) = axis.any_orthonormal_pair();
         axis * cos_theta + (u * cos_phi + v * sin_phi) * sin_theta
     }
@@ -245,6 +244,7 @@ impl Rng {
 #[cfg(test)]
 mod tests {
     use super::{Rng, Stream, mix64};
+    use crate::math::DetMath;
     use glam::Vec3;
 
     #[test]
@@ -297,7 +297,7 @@ mod tests {
         let expected = f64::from(total) / counts.len() as f64;
         counts
             .iter()
-            .map(|&c| (f64::from(c) - expected).powi(2) / expected)
+            .map(|&c| (f64::from(c) - expected).det_powi(2) / expected)
             .sum()
     }
 
@@ -380,7 +380,7 @@ mod tests {
             mean += s;
             let c = rng.unit_cone(axis, half_angle);
             assert!((c.length() - 1.0).abs() < 1e-4);
-            assert!(c.dot(axis) >= half_angle.cos() - 1e-4);
+            assert!(c.dot(axis) >= half_angle.det_cos() - 1e-4);
         }
         assert!((mean / 2000.0).length() < 0.06);
     }

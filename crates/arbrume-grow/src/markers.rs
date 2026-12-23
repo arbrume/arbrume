@@ -27,6 +27,7 @@
 
 use crate::surroundings::Shape;
 use arbrume_core::grid::HashGrid;
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -79,8 +80,8 @@ impl Zones {
             occupancy_sq: perception.occupancy * perception.occupancy,
             reach: perception.reach,
             radius: perception.reach.max(perception.occupancy),
-            cos_limit: half.cos(),
-            sin_limit: half.sin(),
+            cos_limit: half.det_cos(),
+            sin_limit: half.det_sin(),
             wide: half >= std::f32::consts::FRAC_PI_2,
         }
     }
@@ -185,7 +186,7 @@ impl Markers {
     pub fn spacing(envelope: &Shape, density: f32, limit: u32) -> f32 {
         (Self::candidates(envelope, density) / f64::from(limit))
             .max(1.0)
-            .cbrt() as f32
+            .det_cbrt() as f32
     }
 
     /// The markers left.
@@ -355,6 +356,7 @@ impl Markers {
 mod tests {
     use super::{CLAIM_FREE, Markers, Perception, TAKEN, Zones};
     use crate::surroundings::Shape;
+    use arbrume_core::math::DetMath;
     use arbrume_core::rng::{Rng, Stream};
     use glam::Vec3;
 
@@ -447,9 +449,9 @@ mod tests {
         let buds: Vec<Vec3> = (0..60)
             .map(|i| {
                 Vec3::new(
-                    (i as f32).sin() * 2.0,
+                    (i as f32).det_sin() * 2.0,
                     0.1 * i as f32,
-                    (i as f32).cos() * 2.0,
+                    (i as f32).det_cos() * 2.0,
                 )
             })
             .collect();

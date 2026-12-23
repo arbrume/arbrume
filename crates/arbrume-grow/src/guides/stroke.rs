@@ -1,5 +1,6 @@
 //! Geometry of strokes: polylines measured by arc length, and the balls of a brush.
 
+use arbrume_core::math::DetMath;
 use glam::Vec3;
 
 /// A polyline with the arc length at each of its points.
@@ -74,7 +75,7 @@ impl Polyline {
                 continue;
             }
             let (a, b) = (self.points[segment - 1], self.points[segment]);
-            let along = (point - a).dot(b - a) / (end - start).powi(2);
+            let along = (point - a).dot(b - a) / (end - start).det_powi(2);
             let low = (from - start) / (end - start);
             let high = (to - start) / (end - start);
             let t = along.clamp(low.max(0.0), high.min(1.0));

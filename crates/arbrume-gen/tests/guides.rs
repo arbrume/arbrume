@@ -4,6 +4,7 @@
 //! margin; they are regression bounds of this implementation, not properties of trees.
 
 use arbrume_core::graph::PlantGraph;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Species;
 use arbrume_gen::{
     GenParams, Generator, GuideReport, Guides, Stroke, StrokeKind, Surroundings, generate, preset,
@@ -57,7 +58,7 @@ fn s_curve(start: Vec3, run: f32, rise: f32, swing: f32) -> Vec<Vec3> {
     (0..=24)
         .map(|step| {
             let t = step as f32 / 24.0;
-            let wave = (t * std::f32::consts::TAU).sin() * swing;
+            let wave = (t * std::f32::consts::TAU).det_sin() * swing;
             start + Vec3::new(t * run, t * rise, wave)
         })
         .collect()
@@ -129,7 +130,7 @@ fn a_stroke_from_the_ground_steers_the_trunk() {
     let points: Vec<Vec3> = (0..=24)
         .map(|step| {
             let t = step as f32 / 24.0;
-            Vec3::new((t * std::f32::consts::TAU).sin() * 1.2, t * 8.0, 0.0)
+            Vec3::new((t * std::f32::consts::TAU).det_sin() * 1.2, t * 8.0, 0.0)
         })
         .collect();
     let painted = guides(vec![Stroke::new(StrokeKind::Limb, points, 0.5)]);

@@ -39,6 +39,7 @@
 //! The variant id numbers the variants of the library species by species, then variant;
 //! the index lists them with their files.
 
+use arbrume_core::math::DetMath;
 use std::f64::consts::TAU;
 use std::fs;
 use std::io;
@@ -303,7 +304,7 @@ pub fn yaw_and_axis(rotation: [f32; 4]) -> (f64, Vec3) {
     let q = Quat::from_array(rotation).normalize();
     let axis = q * Vec3::Y;
     let twist = Quat::from_rotation_arc(Vec3::Y, axis).inverse() * q;
-    let yaw = 2.0 * f64::from(twist.y).atan2(f64::from(twist.w));
+    let yaw = 2.0 * f64::from(twist.y).det_atan2(f64::from(twist.w));
     (yaw.rem_euclid(TAU), axis)
 }
 
@@ -322,7 +323,7 @@ pub fn encode(tree: &Instance, frame: &TileFrame) -> [u8; TILE_RECORD_BYTES] {
     let z = code(p[2] - frame.origin[2], step);
     let (yaw, axis) = yaw_and_axis(tree.rotation);
     let yaw = ((yaw / TAU * 65536.0).round() as u32 % 65536) as u16;
-    let octaves = f64::from(tree.scale.max(f32::MIN_POSITIVE)).log2();
+    let octaves = f64::from(tree.scale.max(f32::MIN_POSITIVE)).det_log2();
     let scale = (octaves * SCALE_STEPS_PER_OCTAVE + SCALE_ZERO)
         .round()
         .clamp(0.0, CODE_MAX) as u16;
@@ -351,7 +352,7 @@ pub fn decode(record: &[u8], frame: &TileFrame, variant: u16) -> TileTree {
         ],
         yaw: word(3) * TAU / 65536.0,
         tilt: [tilt(record[10]), tilt(record[11])],
-        scale: ((word(4) - SCALE_ZERO) / SCALE_STEPS_PER_OCTAVE).exp2(),
+        scale: ((word(4) - SCALE_ZERO) / SCALE_STEPS_PER_OCTAVE).det_exp2(),
     }
 }
 

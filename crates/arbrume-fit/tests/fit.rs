@@ -1,5 +1,6 @@
 //! Tests of the distance, the evolution strategy and the fit.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_fit::{
     Checkpoint, Cmaes, CmaesSettings, DistanceOptions, FitOptions, TreeSkeleton, distance, fit,
@@ -143,7 +144,7 @@ fn cmaes_minimises_the_sphere_and_rosenbrock() {
     assert!(minimise(sphere, vec![1.0; 8], 300) < 1e-12);
     let rosenbrock = |x: &[f64]| {
         x.windows(2)
-            .map(|w| 100.0 * (w[1] - w[0] * w[0]).powi(2) + (1.0 - w[0]).powi(2))
+            .map(|w| 100.0 * (w[1] - w[0] * w[0]).det_powi(2) + (1.0 - w[0]).det_powi(2))
             .sum::<f64>()
     };
     assert!(minimise(rosenbrock, vec![0.0; 6], 1500) < 1e-8);
@@ -160,7 +161,7 @@ fn cmaes_state_round_trips_through_json() {
         },
     );
     let xs = cmaes.ask();
-    let values: Vec<f64> = xs.iter().map(|x| x.iter().sum::<f64>().sin()).collect();
+    let values: Vec<f64> = xs.iter().map(|x| x.iter().sum::<f64>().det_sin()).collect();
     cmaes.tell(&xs, &values);
     let back: Cmaes = serde_json::from_str(&serde_json::to_string(&cmaes).unwrap()).unwrap();
     assert_eq!(back, cmaes);

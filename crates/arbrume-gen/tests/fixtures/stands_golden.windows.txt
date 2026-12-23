@@ -1,6 +1,0 @@
-broadleaf/seed1 graph=805bb97ea32d1a6f mesh=dbce71cf1029d0de
-broadleaf/seed2 graph=2b40e9d54c9de148 mesh=5d358a405278ea16
-open_grown_broadleaf/seed1 graph=06ad2c854bc3f8c1 mesh=3371c68b77e85c23
-open_grown_broadleaf/seed2 graph=4433efd985a9592c mesh=258c3f4e5b9fe19a
-excurrent_conifer/seed1 graph=3b3cbb102cd59269 mesh=74efc85ff38d6d35
-excurrent_conifer/seed2 graph=edfc2cdbef67f4a1 mesh=110dd22943c26add

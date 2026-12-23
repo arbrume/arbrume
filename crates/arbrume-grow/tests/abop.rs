@@ -21,6 +21,7 @@
 
 use arbrume_core::curve::OrderCurve;
 use arbrume_core::graph::{ChainId, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{AxisCategory, AxisOrientation, Branching, Phyllotaxis, Species};
 use arbrume_grow::{
     BudFate, BudSite, Context, Flush, MeristemId, MeristemState, NoEnvironment, NoShedding, Plant,
@@ -150,7 +151,7 @@ fn direction(graph: &PlantGraph, node: NodeId) -> Vec3 {
 }
 
 fn angle_deg(a: Vec3, b: Vec3) -> f32 {
-    a.dot(b).clamp(-1.0, 1.0).acos().to_degrees()
+    a.dot(b).clamp(-1.0, 1.0).det_acos().to_degrees()
 }
 
 fn close(value: f32, expected: f32, tolerance: f32) -> bool {
@@ -173,7 +174,7 @@ fn check_counts_and_lengths(graph: &PlantGraph, r1: f32, r2: f32) {
     }
     let lengths = graph.node_ids().map(|node| graph.internode_length(node));
     let total: f32 = lengths.sum();
-    let expected: f32 = (0..i32::from(STEPS)).map(|d| (r1 + r2).powi(d)).sum();
+    let expected: f32 = (0..i32::from(STEPS)).map(|d| (r1 + r2).det_powi(d)).sum();
     assert!(
         close(total, expected, expected * 1e-4),
         "{total} vs {expected}"
@@ -184,7 +185,9 @@ fn check_counts_and_lengths(graph: &PlantGraph, r1: f32, r2: f32) {
     for node in graph.node_ids() {
         let radius = graph.radii()[node.index()];
         let daughters = children.of(node).iter();
-        let below: f32 = daughters.map(|d| graph.radii()[d.index()].powi(2)).sum();
+        let below: f32 = daughters
+            .map(|d| graph.radii()[d.index()].det_powi(2))
+            .sum();
         let expected = if below > 0.0 { below.sqrt() } else { tip };
         assert!(close(radius, expected, expected * 1e-4));
     }
@@ -233,7 +236,7 @@ fn honda_monopodial_trees_match_table_2_1() {
 
         let trunk = graph.chain(ChainId::new(0));
         assert_eq!((trunk.order, trunk.len), (0, u32::from(STEPS)));
-        let height: f32 = (0..i32::from(STEPS)).map(|k| r1.powi(k)).sum();
+        let height: f32 = (0..i32::from(STEPS)).map(|k| r1.det_powi(k)).sum();
         let top = graph.bounds().unwrap().max.y;
         assert!(close(top, height, 1e-4), "height {top} vs {height}");
         for order in 0..STEPS {

@@ -17,6 +17,7 @@
 
 use crate::stage::Context;
 use arbrume_core::graph::{ChainKind, Metamer, NodeFlags, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::Holdfast;
 use glam::Vec3;
@@ -113,7 +114,7 @@ pub(super) fn add_holdfast(graph: &mut PlantGraph, cx: &Context, holdfast: &Hold
         let jitter = holdfast.variation * rng.signed();
         let azimuth = TAU * (index as f32 + 0.5 * jitter) / count as f32;
         let reach = holdfast.reach * cx.scale * (1.0 + holdfast.variation * rng.signed());
-        let outward = Vec3::new(azimuth.cos(), 0.0, azimuth.sin());
+        let outward = Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin());
         let toward = |origin: Vec3| (origin - center).dot(outward);
         let &(first, _) = stems
             .iter()

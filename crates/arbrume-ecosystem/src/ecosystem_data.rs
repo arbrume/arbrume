@@ -8,6 +8,7 @@
 //! allometry table a preset names (`allometryFile`) is not read: the simulation and the
 //! tree list only use the slopes stored in the preset itself.
 
+use arbrume_core::math::DetMath;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -115,13 +116,13 @@ impl PlantData {
     /// Height in meters at the nominal age `age` (`SpeciesParam::GrowthFunction`).
     #[must_use]
     pub fn growth_function(&self, age: f64) -> f64 {
-        ((2.0 / (1.0 + ((age / self.a_max) * self.q).exp())) - 1.0) * self.hmax
+        ((2.0 / (1.0 + ((age / self.a_max) * self.q).det_exp())) - 1.0) * self.hmax
     }
 
     /// `Allometry::InvGrowthFn`.
     #[must_use]
     pub fn inv_growth_fn(&self, n: f64) -> f64 {
-        -((1.0 - n) / (n + 1.0)).ln() / self.q_val
+        -((1.0 - n) / (n + 1.0)).det_ln() / self.q_val
     }
 
     /// Normalised allometric age of a tree of `height` meters (`Allometry::GetAllomAge`).
@@ -147,7 +148,7 @@ impl PlantData {
     #[must_use]
     pub fn get_num_trees_per_4m2(&self, dbh: f64) -> f64 {
         let d_in = dbh * 100.0 / 2.54;
-        (self.sdi / (d_in / 10.0).powf(1.605)) * (4.0 / 4046.86)
+        (self.sdi / (d_in / 10.0).det_powf(1.605)) * (4.0 / 4046.86)
     }
 }
 

@@ -17,6 +17,7 @@
 use crate::math::{UP, reject};
 use crate::stage::{Context, HeadingInput, ShootOrientation};
 use crate::water::Water;
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{Aquatic, FanPlane};
 use glam::Vec3;
@@ -58,7 +59,7 @@ impl<O> Fanned<O> {
                     .try_normalize()
                     .unwrap_or_else(|| {
                         let azimuth = Rng::new(cx.seed, 0, AZIMUTH).f32() * TAU;
-                        Vec3::new(azimuth.cos(), 0.0, azimuth.sin())
+                        Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin())
                     }),
             };
             Plane {

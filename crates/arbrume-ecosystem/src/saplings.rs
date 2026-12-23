@@ -24,6 +24,7 @@
 //! trees do not change keeps its plants, and the result does not depend on the thread
 //! count.
 
+use arbrume_core::math::DetMath;
 use rayon::prelude::*;
 
 use crate::buffers::Buffers;
@@ -155,7 +156,7 @@ fn plants_in_cell(
         let free = out[first..].iter().all(|s| {
             let dx = f64::from(s.position[0]) - position[0];
             let dz = f64::from(s.position[1]) - position[1];
-            dx.hypot(dz) >= tree.crown.max(crown(s))
+            dx.det_hypot(dz) >= tree.crown.max(crown(s))
         });
         if !free {
             misses += 1;
@@ -237,7 +238,7 @@ mod tests {
             let cell = |p: [f32; 2]| [(p[0] / 2.0) as i32, (p[1] / 2.0) as i32];
             let same_cell = cell(pair[0].position) == cell(pair[1].position);
             let distance = (pair[0].position[0] - pair[1].position[0])
-                .hypot(pair[0].position[1] - pair[1].position[1]);
+                .det_hypot(pair[0].position[1] - pair[1].position[1]);
             assert!(!same_cell || distance >= crown * 0.999, "{pair:?}");
         }
         assert!(

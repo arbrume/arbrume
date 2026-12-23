@@ -27,7 +27,7 @@
 //! 754 requires, keeps subnormals, and gives the same `abs`, `min`, `max` and comparisons
 //! on numbers, so a lane gives the same bits on every target and whatever the lanes beside
 //! it hold. The targets differ in what `min` and `max` return for NaN: a NaN argument of
-//! [`exp`] is returned as NaN explicitly, like `f32::exp`, so that a NaN term (a zero
+//! [`exp`] is returned as NaN explicitly, like `DetMath::det_exp`, so that a NaN term (a zero
 //! range, a NaN input) is still passed over by the `f32::min` of the vigor. [`response_function`]
 //! is the same code on a single lane: whichever lane a term lands in, it gives the same
 //! value, and the result does not depend on the thread count.
@@ -41,6 +41,7 @@
 //! measured years after 100 warm-up years end with 242 751 mature trees instead of
 //! 242 750. Arguments below -87 give 0 instead of a value under `1.7e-38`.
 
+use arbrume_core::math::DetMath;
 use bytemuck::cast;
 use wide::{f32x8, i32x8};
 
@@ -85,7 +86,7 @@ pub fn exp(x: f32x8) -> f32x8 {
     let biased = power + f32x8::splat(127.0 + 8_388_608.0);
     let scale: f32x8 = cast(cast::<f32x8, i32x8>(biased) << 23);
     let result = underflow.select(f32x8::ZERO, mantissa * scale);
-    // The clamp above turns NaN into -87 on some targets: keep NaN as `f32::exp` does.
+    // The clamp above turns NaN into -87 on some targets: keep NaN as `DetMath::det_exp` does.
     x.is_nan().select(x, result)
 }
 
@@ -97,7 +98,7 @@ pub fn exp(x: f32x8) -> f32x8 {
 #[must_use]
 #[inline]
 pub fn response(val: f32x8, c: f32x8, r: f32x8, a: f32x8) -> f32x8 {
-    let ln = f32x8::splat(0.2_f32.ln());
+    let ln = f32x8::splat(0.2_f32.det_ln());
     let ratio = (val - c).abs() / r;
     let squared = ratio * ratio;
     (f32x8::ONE + a) * exp(squared * squared * ratio.sqrt() * ln) - a
@@ -163,7 +164,7 @@ mod tests {
         for k in -870_000..=880_000 {
             let x = k as f32 * 1e-4;
             let got = f64::from(exp(f32x8::splat(x)).as_array()[0]);
-            let want = f64::from(x).exp();
+            let want = f64::from(x).det_exp();
             let ulp = f64::from(f32::EPSILON) * want;
             worst = worst.max((got - want).abs() / ulp);
         }
@@ -233,7 +234,8 @@ mod tests {
             let single = response_function(t[0], t[1], t[2], t[3]);
             assert_eq!(out[i].to_bits(), single.to_bits());
             let f64_ratio = (f64::from(t[0]) - f64::from(t[1])).abs() / f64::from(t[2]);
-            let f64_ref = (1.0 + f64::from(t[3])) * (f64_ratio.powf(4.5) * 0.2_f64.ln()).exp()
+            let f64_ref = (1.0 + f64::from(t[3]))
+                * (f64_ratio.det_powf(4.5) * 0.2_f64.det_ln()).det_exp()
                 - f64::from(t[3]);
             assert!((f64::from(out[i]) - f64_ref).abs() < 2e-6, "{i}");
         }

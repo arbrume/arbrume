@@ -2,6 +2,7 @@
 //! point samples and determinism.
 
 use arbrume_core::graph::PlantGraph;
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, SemanticClass, TreeMesh};
 use arbrume_core::species::Species;
 use arbrume_export::annotations::{
@@ -363,7 +364,7 @@ fn points_lie_on_the_mesh_and_are_uniform_by_area() {
     let chi2: f64 = (0..bins)
         .map(|b| {
             let expected = count as f64 * bin_area[b] / total;
-            (observed[b] - expected).powi(2) / expected
+            (observed[b] - expected).det_powi(2) / expected
         })
         .sum();
     assert!(chi2 < CHI2_15_0999, "chi-square {chi2:.2} over 16 bins");

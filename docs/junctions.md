@@ -12,7 +12,8 @@ Where a lateral axis leaves its parent, the mesher offers two constructions, cho
 | cost (bark and leaves) | 1 | 1.5 to 2.2 times Tier A (see below) |
 
 Tier A stays the default: at viewing distance the two look the same (same collar, same
-shading), and Tier B costs more time and triangles. This page describes Tier B, how it
+shading), except where a trunk forks: Tier A starts each stem as wide as the trunk, Tier B
+at its own radius, which leaves a step. Tier B also costs more time and triangles. This page describes Tier B, how it
 was chosen, and what it guarantees.
 
 ## Tier B: stitched junctions

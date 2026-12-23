@@ -13,6 +13,7 @@ the full signatures (`cargo doc -p arbrume-core --open`).
 | `rng` | `Rng` and `Stream`: counter-based random numbers |
 | `grid` | `HashGrid`: radius and cone queries over points |
 | `mesh` | `TreeMesh`, `MeshBuffers`, `Material`: output of the mesher |
+| `math` | `DetMath`: `sin`, `exp`, `powf` and the like with the same bits on every platform |
 
 Conventions: meters, right-handed, Y up, `f32` geometry (`glam::Vec3`), angles in degrees
 in species files and radians in code. Branching order 0 is the trunk.
@@ -261,20 +262,28 @@ Rules that keep generation deterministic:
   reproducible as long as the points where it is called do not depend on thread count or
   timing. Bud ids and chain ids never change and are safe keys across compaction.
 
-These rules make a plant bitwise identical for every thread count on one platform, not
-across platforms: functions such as `powf`, `sin` and `cos` come from the math library
-of the platform, which may round the last bit differently. The snapshot tests that hash
-the exact float bits of plants (`snapshot_marker_grid`, `snapshot_occluder` and
-`snapshot_stands` in `arbrume-gen`, `test_snapshot_surroundings.py` in `arbrume-py`)
-therefore keep one golden file per platform, `<name>_golden.<os>.txt` with `<os>` one
-of `windows`, `linux` and `macos`. A missing golden file fails the test; with
-`ARBRUME_REGOLD=1` the test writes the file of the platform it runs on instead. The
-manual workflow `.github/workflows/regold.yml` does that on Linux and macOS and uploads
-the files as the artifacts `goldens-linux` and `goldens-macos`, to be checked and
-committed.
+These rules make a plant bitwise identical for every thread count.
 
 The generator is `SplitMix64` (Steele, Lea and Flood 2014) with a hashed key and a per-key
 increment; the module documentation describes the mixing function.
+
+## Same plant on every platform
+
+The math library of a platform may round the last bit of `sin`, `cos` or `powf` its own
+way, and a plant grown from such numbers differs a little from one system to another.
+Arbrume calls the `libm` crate instead, through the methods `det_sin`, `det_powf` and so
+on of `arbrume_core::math::DetMath`; `clippy.toml` refuses those of the standard library.
+`glam` is built with the features `libm` and `scalar-math`, because its vector
+instructions add numbers in another order on ARM than on x86. `sqrt`, `mul_add` and the
+rounding methods are used as they are: IEEE 754 fixes their result to the last bit.
+
+The snapshot tests that hash the exact float bits of plants (`snapshot_library`, which
+grows every preset, `snapshot_marker_grid`, `snapshot_occluder` and `snapshot_stands` in
+`arbrume-gen`, `test_snapshot_surroundings.py` in `arbrume-py`) compare with one golden file each, `<name>_golden.txt`; with
+`ARBRUME_REGOLD=1` a test writes its file instead. CI runs them on x86 Linux;
+`.github/workflows/platforms.yml` runs them on ARM Linux, macOS and Windows, by hand or when
+a pull request changes a golden file, the math module or the dependencies.
+The GPU passes of `arbrume-ecosystem` are outside this rule.
 
 ## Curves
 

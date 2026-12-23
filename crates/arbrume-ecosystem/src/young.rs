@@ -39,6 +39,7 @@
 //! in the open. There are at most `species x height bands x light bands x variants`
 //! meshes. Bands, medians and seeds depend on the plants only, not on the thread count.
 
+use arbrume_core::math::DetMath;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
@@ -340,7 +341,12 @@ fn sapling_instance(plant: &Sapling, group: usize, forest: &Forest, terrain: &Te
     let (x, z) = (ox + plant.position[0], oz + plant.position[1]);
     Instance {
         position: [x, terrain.height(x, z), z],
-        rotation: [0.0, half_yaw.sin() as f32, 0.0, half_yaw.cos() as f32],
+        rotation: [
+            0.0,
+            half_yaw.det_sin() as f32,
+            0.0,
+            half_yaw.det_cos() as f32,
+        ],
         scale: plant.height / variants[k].height,
         species: group as u16,
         variant: k as u16,

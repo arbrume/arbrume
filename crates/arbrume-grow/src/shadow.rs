@@ -25,6 +25,7 @@
 //! apart on fine voxels, turns sparse with the values it holds, so its memory follows
 //! the plants and not the extent of the stand.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::mix64;
 use glam::{IVec3, Vec3};
 use std::collections::HashMap;
@@ -67,7 +68,7 @@ impl ShadowParams {
         let ratio = self.cell / cell;
         Self {
             cell,
-            decay: self.decay.powf(ratio.recip()),
+            decay: self.decay.det_powf(ratio.recip()),
             depth: (f32::from(self.depth) * ratio).round().clamp(0.0, 255.0) as u8,
             ..*self
         }
@@ -257,7 +258,7 @@ enum Store {
 /// Shadow `a * b^-q` of one metamer at each depth `q` in `0..=q_max`.
 fn pyramid_weights(params: &ShadowParams) -> Vec<f32> {
     (0..=i32::from(params.depth))
-        .map(|depth| params.strength * params.decay.powi(-depth))
+        .map(|depth| params.strength * params.decay.det_powi(-depth))
         .collect()
 }
 
@@ -392,6 +393,7 @@ impl ShadowGrid {
 #[cfg(test)]
 mod tests {
     use super::{GridStorage, ShadowGrid, ShadowParams};
+    use arbrume_core::math::DetMath;
     use glam::{IVec3, Vec3};
 
     const PARAMS: ShadowParams = ShadowParams {
@@ -426,7 +428,11 @@ mod tests {
             for offset in offsets(-6..7, -6..3, -6..7) {
                 let q = -offset.y;
                 let inside = (0..=4).contains(&q) && offset.x.abs() <= q && offset.z.abs() <= q;
-                let expected = if inside { 0.2 * 0.5_f32.powi(q) } else { 0.0 };
+                let expected = if inside {
+                    0.2 * 0.5_f32.det_powi(q)
+                } else {
+                    0.0
+                };
                 let value = grid.shadow(origin + offset);
                 assert!((value - expected).abs() < 1e-7, "{storage:?} {offset}");
             }
@@ -464,7 +470,11 @@ mod tests {
         let points: Vec<Vec3> = (0..200)
             .map(|i| {
                 let t = i as f32;
-                Vec3::new((t * 0.37).sin() * 9.0, t * 0.11, (t * 0.23).cos() * 7.0)
+                Vec3::new(
+                    (t * 0.37).det_sin() * 9.0,
+                    t * 0.11,
+                    (t * 0.23).det_cos() * 7.0,
+                )
             })
             .collect();
         for &point in &points {

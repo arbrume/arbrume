@@ -4,6 +4,7 @@
 mod common;
 
 use arbrume_core::graph::{NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{GrowthMode, RootHabit, Roots, Species};
 use arbrume_grow::{
     Ground, GrowParams, HeightField, Occluder, Resource, Shape, Soil, Surroundings, grow_in,
@@ -102,7 +103,7 @@ fn roots_are_deterministic_and_independent_of_threads() {
 #[test]
 fn buried_roots_stay_under_uneven_ground() {
     let heights = (0..11 * 11)
-        .map(|index| 0.25 * ((index % 11) as f32 * 0.7).sin() + 0.1 * (index / 11) as f32)
+        .map(|index| 0.25 * ((index % 11) as f32 * 0.7).det_sin() + 0.1 * (index / 11) as f32)
         .collect();
     let field = HeightField {
         origin: [-5.0, -5.0],
@@ -234,8 +235,8 @@ fn the_trunk_base_carries_the_pipes_of_shoot_and_roots() {
     let roots = species.roots.as_ref().unwrap();
     assert!((roots.pipe_balance - 1.0).abs() < f32::EPSILON);
     let n = roots.pipe_exponent;
-    let stem = graph.radii()[collar.index()].powf(n);
-    let alone = shoot.radii()[collar.index()].powf(n);
+    let stem = graph.radii()[collar.index()].det_powf(n);
+    let alone = shoot.radii()[collar.index()].det_powf(n);
     assert!((stem / alone - 2.0).abs() < 1e-3, "{stem} {alone}");
 }
 

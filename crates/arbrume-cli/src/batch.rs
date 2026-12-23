@@ -9,6 +9,7 @@
 //! scales, or (`--random`) plants drawn by a `RandomSampler`, each of a random preset.
 //! Both resolve a plant to a [`Job`]: a label, a species and its parameters.
 
+use arbrume_core::math::DetMath;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
@@ -657,7 +658,7 @@ fn arbrume_mesh_tolerance() -> f32 {
 
 /// Quality of level of detail `lod`: each level halves the quality of the previous one.
 fn lod_quality(quality: f32, lod: u32) -> f32 {
-    quality * 0.5_f32.powi(lod.cast_signed())
+    quality * 0.5_f32.det_powi(lod.cast_signed())
 }
 
 /// File name of the plant of `job` without its extension.

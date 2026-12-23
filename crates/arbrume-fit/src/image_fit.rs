@@ -27,6 +27,7 @@
 //! before and after on held-out seeds. A fit depends on the target, the base species,
 //! the options and the fit seed, never on the number of threads.
 
+use arbrume_core::math::DetMath;
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -315,7 +316,7 @@ fn measure(
             let count = terms.len() as f64;
             let var = terms
                 .iter()
-                .map(|t| (t.total - mean.total).powi(2))
+                .map(|t| (t.total - mean.total).det_powi(2))
                 .sum::<f64>()
                 / count;
             let grown = results.iter().filter(|r| r.1 > 0.0).count().max(1);
@@ -470,14 +471,14 @@ fn start(problem: &Problem<'_>, screening: &Screening) -> Result<Search, FitErro
             "an image fit needs parameters, and cannot fit `scale` (use the height)",
         ));
     }
-    let width = options.max_factor.ln();
+    let width = options.max_factor.det_ln();
     let count = parameters.len();
     let base_age = f64::from(screening.age);
     let [young, old] = problem
         .base
         .variation
         .age
-        .map(|age| (f64::from(age) / base_age).ln());
+        .map(|age| (f64::from(age) / base_age).det_ln());
     let bound =
         |p: &Parameter, age: f64, other: f64| if *p == Parameter::Age { age } else { other };
     let space = Space {

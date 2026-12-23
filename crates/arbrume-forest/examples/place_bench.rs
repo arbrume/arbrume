@@ -10,6 +10,7 @@
 //! altitude preferences, a river and ten clearings. Prints, per size and mode, the
 //! trees, the time, the peak candidates of a band and the bytes of the result.
 
+use arbrume_core::math::DetMath;
 use std::time::Instant;
 
 use arbrume_forest::{
@@ -61,7 +62,7 @@ fn exclusions(side: f32) -> Exclusions {
         let t = k as f32 / 10.0;
         shapes.push(Exclusion {
             shape: Shape::Circle {
-                center: [half * (2.0 * t - 0.9), half * 0.6 * (6.0 * t).sin()],
+                center: [half * (2.0 * t - 0.9), half * 0.6 * (6.0 * t).det_sin()],
                 radius: 20.0 + side * 0.01,
             },
             falloff: 8.0,

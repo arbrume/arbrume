@@ -13,6 +13,7 @@
 //! (`crate::response`). A tree reads and writes the same values as alone: the grouping
 //! changes nothing in the result.
 
+use arbrume_core::math::DetMath;
 use std::ops::Range;
 
 use rayon::prelude::*;
@@ -245,7 +246,7 @@ fn run_row(inputs: &Inputs, y: usize, species: &mut [u8], age: &mut [f32], carbo
 /// Runs the dispatches `months` of the shader, eight trees at a time.
 fn run(b: &mut Buffers, settings: &Settings, months: Range<i32>) {
     let nx = b.dims.nx2 as usize;
-    let p_death_age = |sp: &SpeciesParams| 1.0 - sp.pa_max.powf(1.0 / sp.a_max);
+    let p_death_age = |sp: &SpeciesParams| 1.0 - sp.pa_max.det_powf(1.0 / sp.a_max);
     let inputs = Inputs {
         abiotics: super::abiotics!(b, settings),
         lif: &b.lif,

@@ -12,6 +12,7 @@
 //! base species at all: colours and leaf sizes do not, nor do the self-organization
 //! parameters of a parametric species, nor parameters that are 0.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{JITTERABLE, Species};
 use arbrume_gen::GenParams;
 use arbrume_grow::{Surroundings, grow_in};
@@ -123,11 +124,13 @@ impl Space {
         for (parameter, value) in self.parameters.iter().zip(&x) {
             match parameter {
                 Parameter::Age => {
-                    let age = (self.base_age * value.exp()).round();
+                    let age = (self.base_age * value.det_exp()).round();
                     decoded.age = age.clamp(1.0, f64::from(u16::MAX)) as u16;
                 }
-                Parameter::Scale => decoded.scale = value.exp() as f32,
-                Parameter::Factor(name) => decoded.factors.push((name.clone(), value.exp() as f32)),
+                Parameter::Scale => decoded.scale = value.det_exp() as f32,
+                Parameter::Factor(name) => {
+                    decoded.factors.push((name.clone(), value.det_exp() as f32));
+                }
             }
         }
         decoded

@@ -1,0 +1,43 @@
+name: Platforms
+# Checks that plants have the same bits on ARM Linux, macOS and Windows as in the golden
+# files, which CI compares on x86 Linux. Run by hand, or when those files, the math module or the dependencies change.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/platforms.yml
+      - Cargo.lock
+      - crates/arbrume-core/Cargo.toml
+      - crates/arbrume-core/src/math.rs
+      - crates/*/tests/fixtures/*_golden.txt
+
+jobs:
+  snapshots:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+      - name: Rust snapshot tests
+        run: >-
+          cargo test -p arbrume-gen
+          --test snapshot_library --test snapshot_marker_grid --test snapshot_occluder
+          --test snapshot_stands
+      - name: Python snapshot test
+        working-directory: crates/arbrume-py
+        run: |
+          uvx maturin build --release --out wheels
+          uv venv venv
+          source venv/bin/activate 2>/dev/null || source venv/Scripts/activate
+          uv pip install wheels/*.whl pytest
+          python -m pytest -v tests/test_snapshot_surroundings.py

@@ -14,6 +14,7 @@
 use crate::camera::Camera;
 use crate::raster::{DrawCall, VisibilityBuffer, rasterize};
 use crate::scene::MeshView;
+use arbrume_core::math::DetMath;
 use glam::{Mat4, Vec2, Vec3, Vec4};
 
 /// Number of taps of the fine percentage-closer filter, used on the ground.
@@ -29,7 +30,7 @@ fn pcf_taps<const N: usize>() -> [Vec2; N] {
     core::array::from_fn(|i| {
         let r = ((i as f32 + 0.5) / N as f32).sqrt();
         let angle = golden * i as f32;
-        Vec2::new(r * angle.cos(), r * angle.sin())
+        Vec2::new(r * angle.det_cos(), r * angle.det_sin())
     })
 }
 
@@ -78,8 +79,8 @@ impl DepthMap {
     /// transformed vertices.
     pub(crate) fn render(&mut self, request: &MapRequest<'_>, scratch: &mut Vec<Vec4>) {
         let dir = request.toward_light.normalize();
-        let azimuth = dir.x.atan2(dir.z).to_degrees();
-        let elevation = dir.y.clamp(-1.0, 1.0).asin().to_degrees();
+        let azimuth = dir.x.det_atan2(dir.z).to_degrees();
+        let elevation = dir.y.clamp(-1.0, 1.0).det_asin().to_degrees();
         let camera = Camera::frame_points(request.points, azimuth, elevation, 0.0, 0.02);
         let crate::camera::Projection::Orthographic { half_size } = camera.projection else {
             return;

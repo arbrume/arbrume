@@ -3,6 +3,7 @@
 use arbrume_core::graph::{
     BudId, BudKind, BudState, ChainId, ChainKind, Metamer, NodeId, PlantGraph,
 };
+use arbrume_core::math::DetMath;
 use glam::Vec3;
 use proptest::prelude::*;
 
@@ -246,8 +247,8 @@ proptest! {
             let expected = if kids.is_empty() {
                 tip
             } else {
-                let sum: f32 = kids.iter().map(|k| graph.radii()[k.index()].powf(exponent)).sum();
-                sum.powf(exponent.recip())
+                let sum: f32 = kids.iter().map(|k| graph.radii()[k.index()].det_powf(exponent)).sum();
+                sum.det_powf(exponent.recip())
             };
             prop_assert!((radius - expected).abs() <= 1e-3 * expected, "{radius} vs {expected}");
             for kid in kids {

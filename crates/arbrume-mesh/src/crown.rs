@@ -16,6 +16,7 @@
 //! `1 - inner_shade * (1 - that ratio)`.
 
 use arbrume_core::graph::PlantGraph;
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream, mix64};
 use arbrume_core::species::Foliage;
 use glam::Vec3;
@@ -76,7 +77,7 @@ pub(crate) fn kept(foliage: &Foliage, seed: u64, organ: usize, point: Vec3) -> b
 
 /// Bin of the direction `d` from the centre of the crown.
 fn bin(d: Vec3) -> usize {
-    let azimuth = d.z.atan2(d.x) / std::f32::consts::TAU + 0.5;
+    let azimuth = d.z.det_atan2(d.x) / std::f32::consts::TAU + 0.5;
     let elevation = (d.y / d.length().max(f32::MIN_POSITIVE)).clamp(-1.0, 1.0) * 0.5 + 0.5;
     let a = ((azimuth * AZIMUTHS as f32) as usize).min(AZIMUTHS - 1);
     let e = ((elevation * ELEVATIONS as f32) as usize).min(ELEVATIONS - 1);

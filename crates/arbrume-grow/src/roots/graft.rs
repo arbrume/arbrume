@@ -27,6 +27,7 @@
 
 use super::soil::Soil;
 use arbrume_core::graph::{ChainKind, Metamer, NodeFlags, NodeId, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Roots;
 use glam::Vec3;
 
@@ -106,7 +107,7 @@ fn pipe_sums(
 ) -> Vec<(NodeId, f32)> {
     let mut sums: Vec<(NodeId, f32)> = Vec::new();
     for &(first, collar) in primaries {
-        let pipes = graph.radii()[first.index()].powf(exponent);
+        let pipes = graph.radii()[first.index()].det_powf(exponent);
         match sums.iter_mut().find(|(node, _)| *node == collar) {
             Some((_, sum)) => *sum += pipes,
             None => sums.push((collar, pipes)),
@@ -154,8 +155,8 @@ pub(crate) fn balance(
         .into_iter()
         .filter(|&(_, pipes)| pipes > 0.0)
         .map(|(collar, pipes)| {
-            let stem = shoot.radii()[collar.index()].powf(exponent);
-            (collar, (stem / pipes).powf(balance / exponent))
+            let stem = shoot.radii()[collar.index()].det_powf(exponent);
+            (collar, (stem / pipes).det_powf(balance / exponent))
         })
         .collect();
     let mut owner = vec![NodeId::NONE; system.node_count()];
@@ -195,8 +196,8 @@ pub(crate) fn coupled(
     exponent: f32,
 ) -> Vec<(NodeId, f32)> {
     let coupled = |&(collar, pipes): &(NodeId, f32)| {
-        let shoot = graph.radii()[collar.index()].powf(exponent);
-        (collar, (shoot + pipes).powf(exponent.recip()))
+        let shoot = graph.radii()[collar.index()].det_powf(exponent);
+        (collar, (shoot + pipes).det_powf(exponent.recip()))
     };
     sums.iter().map(coupled).collect()
 }
@@ -207,8 +208,8 @@ pub(crate) fn coupled(
 pub(crate) fn couple_radii(graph: &mut PlantGraph, sums: &[(NodeId, f32)], exponent: f32) {
     let radii = graph.radii_mut();
     for &(collar, pipes) in sums {
-        let shoot = radii[collar.index()].powf(exponent);
-        radii[collar.index()] = (shoot + pipes).powf(exponent.recip());
+        let shoot = radii[collar.index()].det_powf(exponent);
+        radii[collar.index()] = (shoot + pipes).det_powf(exponent.recip());
     }
 }
 
@@ -358,7 +359,7 @@ impl Seat {
             return true;
         }
         let exit = stem * (1.0 + self.flare) / (run + self.flare / SEAT_DEPTH);
-        let side = radius * (1.0 + self.collar_flare) * run.hypot(1.0) / run;
+        let side = radius * (1.0 + self.collar_flare) * run.det_hypot(1.0) / run;
         exit + side > (SEAT_DEPTH - SEAT_MARGIN) * stem
     }
 

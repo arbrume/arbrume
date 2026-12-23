@@ -6,6 +6,7 @@
 //! multiplied. A raster mask gives `1 - value` directly (white excludes, black allows,
 //! grey thins). Points below the water level get 0.
 
+use arbrume_core::math::DetMath;
 use std::path::Path;
 
 use crate::error::ForestError;
@@ -41,7 +42,7 @@ impl Shape {
     pub fn distance(&self, x: f32, z: f32) -> f32 {
         match self {
             Self::Circle { center, radius } => {
-                ((x - center[0]).hypot(z - center[1]) - radius).max(0.0)
+                ((x - center[0]).det_hypot(z - center[1]) - radius).max(0.0)
             }
             Self::Path { points, width } => {
                 (polyline_distance(points, x, z) - width / 2.0).max(0.0)
@@ -110,7 +111,7 @@ fn segment_distance(start: [f32; 2], end: [f32; 2], x: f32, z: f32) -> f32 {
     } else {
         0.0
     };
-    (x - start[0] - along * dx).hypot(z - start[1] - along * dz)
+    (x - start[0] - along * dx).det_hypot(z - start[1] - along * dz)
 }
 
 /// Distance from `(x, z)` to an open polyline.
@@ -293,7 +294,7 @@ impl Exclusions {
                     continue;
                 }
                 let t = (polyline_distance(points, x, z) / reach.max(1e-6)).min(1.0);
-                let ease = 0.5 + 0.5 * (std::f32::consts::PI * t).cos();
+                let ease = 0.5 + 0.5 * (std::f32::consts::PI * t).det_cos();
                 terrain.heights_mut()[index] -= exclusion.carve * ease;
             }
         }

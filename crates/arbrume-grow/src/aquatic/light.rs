@@ -45,6 +45,7 @@ mod tests {
     use crate::stage::{Environment, NoEnvironment};
     use crate::water::Water;
     use arbrume_core::graph::{BudKind, Metamer};
+    use arbrume_core::math::DetMath;
     use glam::Vec3;
 
     #[test]
@@ -66,6 +67,6 @@ mod tests {
         Attenuated::new(NoEnvironment, water).sense(&mut plant, 0);
         let exposures = plant.graph.bud_exposures();
         assert!((exposures[1] - 1.0).abs() < 1e-6);
-        assert!((exposures[0] - (-0.4_f32 * 2.5).exp()).abs() < 1e-6);
+        assert!((exposures[0] - (-0.4_f32 * 2.5).det_exp()).abs() < 1e-6);
     }
 }

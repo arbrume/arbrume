@@ -14,6 +14,7 @@
 pub mod curve;
 pub mod graph;
 pub mod grid;
+pub mod math;
 pub mod mesh;
 pub mod rng;
 pub mod species;

@@ -26,6 +26,7 @@
 //! [`HashGrid::build`]. The order in which a query reports points is deterministic for a
 //! given point slice and cell size.
 
+use crate::math::DetMath;
 use crate::rng::mix64;
 use glam::{IVec3, Vec3};
 
@@ -169,7 +170,7 @@ impl HashGrid {
         range: f32,
         mut visit: impl FnMut(u32, Vec3, f32),
     ) {
-        let cos_limit = half_angle.cos();
+        let cos_limit = half_angle.det_cos();
         self.for_each_in_radius(apex, range, |index, point, distance_sq| {
             let along = (point - apex).dot(axis);
             if distance_sq > 0.0 && along >= cos_limit * distance_sq.sqrt() {
@@ -198,6 +199,7 @@ impl HashGrid {
 #[cfg(test)]
 mod tests {
     use super::HashGrid;
+    use crate::math::DetMath;
     use crate::rng::{Rng, Stream};
     use glam::Vec3;
 
@@ -252,7 +254,7 @@ mod tests {
                     let distance = offset.length();
                     distance > 0.0
                         && distance * distance <= range * range
-                        && offset.dot(axis) >= half_angle.cos() * distance
+                        && offset.dot(axis) >= half_angle.det_cos() * distance
                 })
                 .collect();
             assert_eq!(hits, expected);

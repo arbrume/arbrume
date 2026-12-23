@@ -25,6 +25,7 @@ use crate::markers::{Markers, Perception};
 use crate::plant::Plant;
 use crate::stage::{Context, Environment};
 use arbrume_core::graph::BudState;
+use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream, mix64};
 use glam::Vec3;
 
@@ -85,7 +86,7 @@ pub(crate) fn scatter(
         let region = (low, extent, density * share * richness);
         sample(view, pass, region, &strength, limit, &mut points);
     }
-    (Markers::from_points(points), share.cbrt().recip())
+    (Markers::from_points(points), share.det_cbrt().recip())
 }
 
 /// Adds to `points` the points of one pass of [`scatter`]: candidates drawn uniformly

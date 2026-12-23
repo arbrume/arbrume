@@ -40,6 +40,7 @@ use crate::crown;
 use crate::twig::TemplateSet;
 use crate::{MeshOptions, OrphanLeaves};
 use arbrume_core::graph::{OrganKind, OrganSite, PlantGraph};
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{MeshBuffers, WindVertex};
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::Foliage;
@@ -395,7 +396,11 @@ pub(crate) fn leaf_instances(source: &LeafSource, options: &MeshOptions) -> Vec<
         templates: source.templates,
         seed: options.seed,
         length: source.foliage.length * source.set.enlargement,
-        turn: source.foliage.orientation_variation_deg.to_radians().tan(),
+        turn: source
+            .foliage
+            .orientation_variation_deg
+            .to_radians()
+            .det_tan(),
         mounts: &source.set.mounts,
         wind: &[],
         shades: &source.set.shades,
@@ -435,7 +440,7 @@ pub(crate) fn mesh_leaves(source: &LeafSource, options: &MeshOptions, buffers: &
         templates,
         seed: options.seed,
         length: foliage.length * set.enlargement,
-        turn: foliage.orientation_variation_deg.to_radians().tan(),
+        turn: foliage.orientation_variation_deg.to_radians().det_tan(),
         mounts: &set.mounts,
         wind,
         shades: &set.shades,

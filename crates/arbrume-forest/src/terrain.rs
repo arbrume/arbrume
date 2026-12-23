@@ -6,6 +6,7 @@
 //! surface. A heightmap image maps its top row to the smallest `z` and its left column to
 //! the smallest `x`, so an image seen from above with `+x` to the right has `+z` downwards.
 
+use arbrume_core::math::DetMath;
 use std::path::Path;
 
 use arbrume_core::rng::mix64;
@@ -219,7 +220,7 @@ impl Terrain {
     #[must_use]
     pub fn slope_deg(&self, x: f32, z: f32) -> f32 {
         let [gx, gz] = self.gradient(x, z);
-        gx.hypot(gz).atan().to_degrees()
+        gx.det_hypot(gz).det_atan().to_degrees()
     }
 
     /// Lowest and highest height of the grid.

@@ -32,6 +32,7 @@
 //! double-sided.
 
 use crate::ripple::Ripple;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{BladeShape, Foliage};
 use glam::{Vec2, Vec3};
 use std::f32::consts::PI;
@@ -99,7 +100,7 @@ struct Placement {
 
 impl Placement {
     fn new(origin: f32, angle: f32, scale: f32) -> Self {
-        let (sin, cos) = angle.sin_cos();
+        let (sin, cos) = angle.det_sin_cos();
         Self {
             origin,
             sin,
@@ -124,7 +125,7 @@ pub(crate) fn midrib(t: f32, bend: f32) -> (Vec3, Vec3) {
     if bend.abs() < 1e-3 {
         return (Vec3::new(t, 0.0, 0.0), Vec3::Z);
     }
-    let (sin, cos) = (bend * t).sin_cos();
+    let (sin, cos) = (bend * t).det_sin_cos();
     (
         Vec3::new(sin / bend, 0.0, (cos - 1.0) / bend),
         Vec3::new(sin, 0.0, cos),
@@ -207,7 +208,7 @@ impl Builder<'_> {
         }
         let foliage = self.foliage;
         let bend = foliage.curvature_deg.to_radians();
-        let (fold_sin, fold_cos) = foliage.fold_deg.to_radians().sin_cos();
+        let (fold_sin, fold_cos) = foliage.fold_deg.to_radians().det_sin_cos();
         let half = 0.5 * foliage.width_ratio * self.fill;
         let segments = self.segments;
         let base = self.vertex(place, Vec3::ZERO, Vec3::Z, Vec2::ZERO);
@@ -298,7 +299,7 @@ impl Builder<'_> {
         let length = self.layout.petiole + 1.0;
         let whole = Placement::new(0.0, 0.0, length);
         let bend = foliage.curvature_deg.to_radians();
-        let (fold_sin, fold_cos) = foliage.fold_deg.to_radians().sin_cos();
+        let (fold_sin, fold_cos) = foliage.fold_deg.to_radians().det_sin_cos();
         let half = self.layout.half_width / length;
         let spans = self.segments.saturating_sub(1).max(1);
         for station in 0..=spans {
@@ -353,7 +354,7 @@ impl LeafTemplate {
         let ideal = (PI * (width / (16.0 * tolerance)).sqrt()).ceil() as u32;
         let most = foliage.segments.max(1);
         let segments = ideal.max(rippled).clamp(most.min(2), most);
-        let mut rise = 0.5 * width * foliage.fold_deg.to_radians().sin();
+        let mut rise = 0.5 * width * foliage.fold_deg.to_radians().det_sin();
         if !ripple.is_flat() {
             rise = rise.max(width);
         }

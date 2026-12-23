@@ -8,6 +8,7 @@
 //! terrain at its cell, moved by up to one meter and turned by a fixed hash of the cell so
 //! that the grid does not show.
 
+use arbrume_core::math::DetMath;
 use std::io::{self, Write};
 
 use arbrume_forest::{Instance, Terrain};
@@ -74,7 +75,12 @@ pub fn instances(
         let spread = unit * f64::from(options.variants);
         Instance {
             position: [x, terrain.height(x, z), z],
-            rotation: [0.0, half_yaw.sin() as f32, 0.0, half_yaw.cos() as f32],
+            rotation: [
+                0.0,
+                half_yaw.det_sin() as f32,
+                0.0,
+                half_yaw.det_cos() as f32,
+            ],
             scale: scale as f32,
             species: tree.s as u16,
             variant: (spread as u16).min(options.variants.saturating_sub(1)),

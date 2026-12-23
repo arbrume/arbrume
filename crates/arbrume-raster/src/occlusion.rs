@@ -24,6 +24,7 @@
 
 use crate::camera::Bounds;
 use crate::scene::MeshView;
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::PartKind;
 use glam::{IVec3, Vec3};
 
@@ -152,7 +153,7 @@ impl OcclusionGrid {
             let i = self.index(x, y, z);
             self.depth[i] = beyond;
             let from_centre = beyond + 0.5 * self.extinction[i] * length;
-            self.visibility[i] += weight * (-from_centre).exp();
+            self.visibility[i] += weight * (-from_centre).det_exp();
         }
     }
 

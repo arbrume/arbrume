@@ -30,6 +30,7 @@
 //! that paper, not its simulation.
 
 use crate::noise::{random, smoothstep};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{BladeShape, Foliage, MarginKind, PAD_NOTCH_HALF_ANGLE, VenationKind};
 use glam::Vec2;
 
@@ -131,7 +132,7 @@ impl<'a> Blade<'a> {
         let mut veins = self.midrib(1.0);
         let venation = self.foliage.venation;
         let count = venation.veins.max(1);
-        let slope = venation.angle_deg.to_radians().tan();
+        let slope = venation.angle_deg.to_radians().det_tan();
         for (side_index, side) in [1.0_f32, -1.0].into_iter().enumerate() {
             let offset = 0.2 * side_index as f32;
             for k in 0..venation.veins {
@@ -168,7 +169,7 @@ impl<'a> Blade<'a> {
             } else {
                 spread * j as f32 / count as f32
             };
-            let direction = Vec2::new(angle.cos(), angle.sin());
+            let direction = Vec2::new(angle.det_cos(), angle.det_sin());
             let mut reach = 0.0;
             while reach < 1.0 {
                 let p = direction * (reach + 0.01);
@@ -244,7 +245,7 @@ impl<'a> Blade<'a> {
         if self.radii.is_empty() || q.x <= 0.0 {
             return -q.length().max(q.x.abs()).max(1e-4);
         }
-        let angle = q.y.atan2(q.x);
+        let angle = q.y.det_atan2(q.x);
         let slot = ((angle + FRAC_PI_2) / std::f32::consts::PI * (RAYS - 1) as f32).round();
         let radius = self.radii[(slot as usize).min(RAYS - 1)];
         let gap = if self.primaries.len() > 1 {
@@ -270,7 +271,7 @@ impl<'a> Blade<'a> {
         self.radii = (0..RAYS)
             .map(|i| {
                 let angle = -FRAC_PI_2 + PI * i as f32 / (RAYS - 1) as f32;
-                let direction = Vec2::new(angle.cos(), angle.sin());
+                let direction = Vec2::new(angle.det_cos(), angle.det_sin());
                 let mut reach = 0.0_f32;
                 while reach < 1.0 {
                     let p = direction * (reach + 0.004);
@@ -362,6 +363,6 @@ fn pad_notch(q: Vec2) -> f32 {
     if back <= 0.0 {
         return q.distance(Vec2::new(0.5, 0.0));
     }
-    let (sin, cos) = PAD_NOTCH_HALF_ANGLE.sin_cos();
+    let (sin, cos) = PAD_NOTCH_HALF_ANGLE.det_sin_cos();
     q.y.abs() * cos - back * sin
 }

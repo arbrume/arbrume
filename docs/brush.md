@@ -159,7 +159,7 @@ the seed and the version, never on threads: markers are given to buds as in
 its bounding box, in their order. Without strokes and freezes `grow_guided` calls
 `grow_in` and `GenParams` without guides takes the path it always took, so every plant
 generated before is unchanged to the bit, which the snapshot tests check
-(`snapshot_marker_grid`, `snapshot_occluder`, `snapshot_stands` and the Python
+(`snapshot_library`, `snapshot_marker_grid`, `snapshot_occluder`, `snapshot_stands` and the Python
 `test_snapshot_surroundings.py`). The metadata of an exported plant gains a `guides` key
 only when the plant has some.
 

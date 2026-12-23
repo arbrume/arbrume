@@ -10,6 +10,7 @@
 //! follow their leaf, so they take its wind data and its flutter.
 
 use crate::twig::{TemplateSet, flutter_of};
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{LeafAtlas, Species};
 use glam::Vec3;
 use std::f32::consts::{PI, TAU};
@@ -73,8 +74,12 @@ fn ellipsoid(center: Vec3, radii: Vec3) -> Vec<(Vec3, Vec3)> {
         let polar = PI * ring as f32 / (RINGS + 1) as f32;
         for side in 0..SIDES {
             let azimuth = TAU * side as f32 / SIDES as f32;
-            let (sin, cos) = polar.sin_cos();
-            push(Vec3::new(-cos, sin * azimuth.cos(), sin * azimuth.sin()));
+            let (sin, cos) = polar.det_sin_cos();
+            push(Vec3::new(
+                -cos,
+                sin * azimuth.det_cos(),
+                sin * azimuth.det_sin(),
+            ));
         }
     }
     push(Vec3::X);

@@ -29,6 +29,7 @@
 
 use crate::image::{Image, srgb_code};
 use crate::leaf::CellImage;
+use arbrume_core::math::DetMath;
 use arbrume_core::species::{LeafAtlas, MAX_TEXTURE_RESOLUTION, MIN_TEXTURE_RESOLUTION, Species};
 use glam::{Vec3, Vec4};
 use std::path::PathBuf;
@@ -197,7 +198,7 @@ pub(crate) fn srgb_to_linear(code: u8) -> f32 {
             if encoded <= 0.040_45 {
                 encoded / 12.92
             } else {
-                ((encoded + 0.055) / 1.055).powf(2.4)
+                ((encoded + 0.055) / 1.055).det_powf(2.4)
             }
         })
     });

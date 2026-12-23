@@ -10,6 +10,7 @@
 //! set, which fits a plant more tightly than its bounding box. Clip space follows `glam`'s
 //! right-handed, zero-to-one depth convention: depth 0 on the near plane, 1 on the far one.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::mesh::TreeMesh;
 use glam::camera::rh::proj::directx;
 use glam::{Mat4, Vec3};
@@ -150,7 +151,11 @@ impl ViewBasis {
 #[must_use]
 pub fn direction(azimuth: f32, elevation: f32) -> Vec3 {
     let (az, el) = (azimuth.to_radians(), elevation.to_radians());
-    Vec3::new(el.cos() * az.sin(), el.sin(), el.cos() * az.cos())
+    Vec3::new(
+        el.det_cos() * az.det_sin(),
+        el.det_sin(),
+        el.det_cos() * az.det_cos(),
+    )
 }
 
 impl Camera {
@@ -204,9 +209,9 @@ impl Camera {
         };
         match self.projection {
             Projection::Perspective { fov } => {
-                let half = (0.5 * fov).tan();
+                let half = (0.5 * fov).det_tan();
                 let half_y = if aspect >= 1.0 { half } else { half / aspect };
-                directx::perspective(2.0 * half_y.atan(), aspect, self.near, self.far)
+                directx::perspective(2.0 * half_y.det_atan(), aspect, self.near, self.far)
             }
             Projection::Orthographic { half_size } => {
                 let (hx, hy) = if aspect >= 1.0 {
@@ -277,7 +282,7 @@ fn fit_perspective(
     fill: f32,
 ) -> Camera {
     let fov = fov.clamp(1e-3, 3.0);
-    let tan_half = (0.5 * fov).tan() * fill;
+    let tan_half = (0.5 * fov).det_tan() * fill;
     let center = bounds.center();
     let mut locals: Vec<Vec3> = points.iter().map(|&p| local(p, center, basis)).collect();
     if locals.is_empty() {

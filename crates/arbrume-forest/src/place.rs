@@ -24,6 +24,7 @@
 //! not depend on the band size nor on the number of threads, and memory is bounded by
 //! the band. Trees are returned in band, row, cell and candidate order.
 
+use arbrume_core::math::DetMath;
 use std::time::{Duration, Instant};
 
 use arbrume_core::rng::{Rng, Stream, mix64};
@@ -242,7 +243,7 @@ impl<'a> Grid<'a> {
                     continue;
                 }
                 let mean = f32::midpoint(a.spacing, b.spacing);
-                areas[s * n + t] = std::f64::consts::PI * f64::from(mean).powi(2);
+                areas[s * n + t] = std::f64::consts::PI * f64::from(mean).det_powi(2);
                 pair_distance2[s * n + t] = mean * mean;
                 let largest = match settings.mode {
                     Mode::Poisson => mean,
@@ -445,7 +446,7 @@ impl<'a> Grid<'a> {
                 if !wins {
                     continue;
                 }
-                let d2 = (other.x - me.x).powi(2) + (other.z - me.z).powi(2);
+                let d2 = (other.x - me.x).det_powi(2) + (other.z - me.z).det_powi(2);
                 if d2 < self.limit2(me, other) {
                     return true;
                 }
@@ -492,7 +493,7 @@ impl<'a> Grid<'a> {
             let factor = shade * (1.0 + rule.tint / 3.0 * rng.signed());
             *channel = (factor * 128.0).round().clamp(0.0, 255.0) as u8;
         }
-        let axis = Vec3::new(heading.cos(), 0.0, heading.sin());
+        let axis = Vec3::new(heading.det_cos(), 0.0, heading.det_sin());
         let rotation = Quat::from_axis_angle(axis, lean) * Quat::from_rotation_y(yaw);
         let base = self.ground(
             candidate.x,
@@ -562,7 +563,7 @@ fn poisson(mean: f64, rng: &mut Rng) -> u32 {
         return draw.round().max(0.0) as u32;
     }
     let uniform = f64::from(rng.f32());
-    let mut probability = (-mean).exp();
+    let mut probability = (-mean).det_exp();
     let mut cumulative = probability;
     let mut k = 0u32;
     while uniform > cumulative && probability > 0.0 {

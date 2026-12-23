@@ -15,6 +15,7 @@
 //! that keep them within the tolerance. A blade without twist nor undulation is built
 //! exactly as before.
 
+use arbrume_core::math::DetMath;
 use arbrume_core::species::Foliage;
 use glam::{Quat, Vec3};
 use std::f32::consts::{FRAC_PI_2, TAU};
@@ -81,7 +82,7 @@ impl Ripple {
         let mut offset = turn * (position - point);
         if edge != 0.0 && self.undulation != 0.0 {
             let phase = if edge > 0.0 { 0.0 } else { FRAC_PI_2 };
-            let wave = (TAU * self.waves * t + phase).sin();
+            let wave = (TAU * self.waves * t + phase).det_sin();
             offset += turn * up * (self.undulation * offset.length() * wave);
         }
         (point + offset, (turn * normal).normalize())
