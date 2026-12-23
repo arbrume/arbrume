@@ -2,9 +2,10 @@
 //!
 //! **Cells.** The *petal* has veins that fan out from its base and a few folds along it, with
 //! the contrast `flower.veins`. The *grain* is made of rounded cells, one per floret of a disc
-//! or scale of a spike, darker between them. The *wisp* is a
-//! bundle of fine strands that spread from its base. The *hair* cell is a midrib with hairs that leave it towards its tip and thin out at
-//! their ends; the alpha cuts out these two, and is 1 everywhere in the others.
+//! or scale of a spike, darker between them. The *wisp* is a bundle of fine strands that
+//! spread from its base. The *hair* cell is a midrib with hairs that leave it towards its tip
+//! and thin out at their ends; the alpha cuts out these two, and is 1 everywhere in the
+//! others.
 //!
 //! **Colour.** Every cell is a grey scaled to the same mean, so the vertex colours give each
 //! part of a flower its own colour. Everything here is chosen by eye.
@@ -178,6 +179,7 @@ pub fn flower_maps(flower: &Flower, resolution: u32, seed: u64) -> FlowerMaps {
 #[cfg(test)]
 mod tests {
     use super::{MEAN, flower_maps};
+    use arbrume_core::math::DetMath;
     use arbrume_core::species::Flower;
 
     #[test]
@@ -192,7 +194,7 @@ mod tests {
                 let texel = maps.albedo.texel(x, y);
                 let cell = (y / 64 * 2 + x / 64) as usize;
                 covered[cell] += texel.w;
-                value[cell] += texel.w * texel.x;
+                value[cell] += texel.w * texel.x.det_powf(2.2);
             }
         }
         for cell in 0..4 {
