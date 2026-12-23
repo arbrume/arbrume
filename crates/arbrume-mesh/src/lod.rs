@@ -19,8 +19,9 @@
 //! counts of the planning pass (no mesh is built): starting from the quality the ratio
 //! predicts, it is corrected by the square root of the budget over the count, a few
 //! times at most, keeping the largest count within the budget and within the count of
-//! the level above. When none fits, the level is the lightest mesh found, that of the
-//! level above included: a small plant soon has no leaf left to spare (`crate::leaves`). Every level shares the graph, the seed and the leaf order, so the
+//! the level above. When none of those tried fits, the level is the lightest mesh found,
+//! that of the level above included: a small plant soon has no leaf left to spare
+//! (`crate::leaves`). Every level shares the graph, the seed and the leaf order, so the
 //! leaves of a level are a prefix of the leaves of the level above.
 //!
 //! **Screen size.** A level is drawn without visible loss while its tolerance projects to
@@ -220,7 +221,8 @@ impl Mesher {
     }
 
     /// The largest quality below that of `above` found whose mesh fits `limit`
-    /// triangles, with its counts; the lightest found, `above` included, when none fits.
+    /// triangles, with its counts; the lightest found, `above` included, when none
+    /// of those tried fits.
     fn search(
         &mut self,
         graph: &PlantGraph,

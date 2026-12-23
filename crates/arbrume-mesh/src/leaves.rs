@@ -22,7 +22,10 @@
 //! long, as a blade of grass is. A single leaf that would grow longer is widened instead,
 //! by at most [`GROWTH_SHARE`] of the size of the plant (the geometric mean of its height
 //! and width, so that a carpet of grass counts as small); when that does not make up the
-//! area, more leaves than the fraction asks for are kept.
+//! area, more leaves than the fraction asks for are kept. With an age cut, the size is
+//! that of the plant at that age. A twig counts with all its leaves, so that how many are
+//! kept does not depend on `twig_leaf_fraction` and a coarser level never has more twigs;
+//! the enlarged leaves of a thinned twig may reach a little farther.
 //!
 //! **Clumps and shade.** A site is also dropped by the clumping of the species, and the
 //! colour of a kept leaf darkened by its inner shade ([`crate::crown`]); the shade is
@@ -115,32 +118,23 @@ struct Room {
 }
 
 impl Room {
-    /// The room of `foliage` on `graph` when its twigs keep `twig_fraction` of their leaves.
-    fn new(graph: &PlantGraph, foliage: &Foliage, twig_fraction: f32) -> Self {
+    /// The room of `foliage` on `graph`, as it was at `max_cycle` if given.
+    fn new(graph: &PlantGraph, foliage: &Foliage, max_cycle: Option<u16>) -> Self {
         let twig = &foliage.twig;
-        let scale = foliage.size_along_axis.bounds().1;
-        let (leaf, stem) = if twig.enabled() {
-            (foliage.length, twig.length)
-        } else {
-            (foliage.length, 0.0)
-        };
-        let reach = scale * (stem + leaf);
-        let spread = graph.bounds().map_or(Vec3::ZERO, Aabb::size);
+        let stem = if twig.enabled() { twig.length } else { 0.0 };
+        let reach = foliage.size_along_axis.bounds().1 * (stem + foliage.length);
+        let bounds = graph.bounds_at_cycle(max_cycle.unwrap_or(u16::MAX));
+        let spread = bounds.map_or(Vec3::ZERO, Aabb::size);
         let (height, width) = (spread.y.max(reach), spread.x.max(spread.z).max(reach));
         let plant = (height * width).sqrt();
         let longest = (REACH_SHARE * plant).max((1.0 + GROWTH_SHARE) * reach);
-        if twig.enabled() {
-            let thinned = scale * twig.leaf_scale(twig_fraction).mul_add(leaf, stem);
-            let factor = (longest / thinned).max(1.0);
-            return Self {
-                length: factor,
-                width: factor,
-            };
-        }
-        Self {
-            length: longest / reach,
-            width: 1.0 + GROWTH_SHARE * plant / (reach * foliage.width_ratio),
-        }
+        let length = longest / reach;
+        let width = if twig.enabled() {
+            length
+        } else {
+            1.0 + GROWTH_SHARE * plant / (reach * foliage.width_ratio)
+        };
+        Self { length, width }
     }
 
     /// Fewest leaves, at least `kept`, that can stand for `all` of them.
@@ -216,7 +210,7 @@ pub(crate) fn select_leaves(
         total
     };
     let wanted = (options.leaf_fraction * total as f32).ceil() as usize;
-    let room = Room::new(graph, foliage, options.twig_leaf_fraction);
+    let room = Room::new(graph, foliage, options.max_cycle);
     let kept = room.fewest(all, wanted).clamp(1, total);
     set.organs.truncate(kept);
     set.shades.truncate(kept);
@@ -568,7 +562,7 @@ mod tests {
     use crate::MeshOptions;
     use crate::synthetic::{SkeletonParams, skeleton};
     use arbrume_core::graph::PlantGraph;
-    use arbrume_core::species::Foliage;
+    use arbrume_core::species::{Foliage, Twig};
 
     fn select_leaves(graph: &PlantGraph, foliage: &Foliage, options: &MeshOptions) -> LeafSet {
         let mut arcs = Vec::new();
@@ -648,6 +642,50 @@ mod tests {
         assert!(few.organs.len() > (1e-4 * all).ceil() as usize);
         assert!(few.enlargement <= 1.151);
         assert!((area(&few) / all - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_coarser_level_never_has_more_twigs() {
+        let graph = skeleton(&SkeletonParams::small(3));
+        let size = graph.bounds().unwrap().size().max_element();
+        let foliage = Foliage {
+            length: 0.05 * size,
+            twig: Twig {
+                leaves: 12,
+                length: 0.1 * size,
+                ..Twig::default()
+            },
+            ..evergreen()
+        };
+        let twigs = |quality: f32| {
+            let options = MeshOptions {
+                leaf_fraction: quality,
+                twig_leaf_fraction: quality.sqrt(),
+                ..MeshOptions::default()
+            };
+            select_leaves(&graph, &foliage, &options).organs.len()
+        };
+        let counts = [1.0, 0.5, 0.2, 0.05, 0.01].map(twigs);
+        assert!(counts.is_sorted_by(|a, b| a >= b), "{counts:?}");
+        assert!(counts[4] > (0.01 * counts[0] as f32).ceil() as usize);
+    }
+
+    #[test]
+    fn a_young_plant_bounds_its_leaves_by_its_own_size() {
+        let graph = skeleton(&SkeletonParams::small(3));
+        let young = graph.bounds_at_cycle(2).unwrap().size().max_element();
+        assert!(young < 0.7 * graph.bounds().unwrap().size().max_element());
+        let foliage = Foliage {
+            length: 0.1 * young,
+            ..evergreen()
+        };
+        let options = MeshOptions {
+            leaf_fraction: 1e-4,
+            max_cycle: Some(2),
+            ..MeshOptions::default()
+        };
+        let set = select_leaves(&graph, &foliage, &options);
+        assert!(set.enlargement * foliage.length <= 0.351 * young);
     }
 
     #[test]

@@ -57,7 +57,9 @@ unchanged (`q = 1`):
   at most 35 % of the size of the plant long (the geometric mean of its height and
   width), or 15 % longer than it was when it already was that long, as a blade of grass is.
   A single leaf that would grow longer is widened instead, by at most 15 % of the size of
-  the plant; when that does not make up the area, the level keeps more leaves. The two
+  the plant; when that does not make up the area, the level keeps more leaves. A twig is
+  measured with all its leaves: those of a thinned twig, enlarged in turn, may reach a
+  little farther. In a growth frame the size is that of the plant at that age. The two
   shares were chosen by eye on the presets.
 - **Twig templates**: a twig keeps `max(1, round(q^twig_exponent n))` of its `n` leaves,
   spread along its stem and enlarged by `sqrt(n / kept)` (`MeshOptions::twig_leaf_fraction`).
@@ -68,11 +70,11 @@ unchanged (`q = 1`):
 mesher (`Mesher::counts`), which builds no buffer: starting from the quality the ratio
 predicts, the quality is multiplied by the square root of the budget over the count,
 times 0.97 so that it lands below, at most six times; the largest count within the budget
-and within the count of the level above is kept. Every level is therefore within its
-budget and smaller than the one above (the tests check both on presets). When no quality
-fits, the budget is missed rather than met by dropping more: the level is the lightest mesh
-found, which can be that of the level above. Grasses, herbs and small shrubs get there after
-one to three levels, since their few leaves cannot be enlarged much.
+and within the count of the level above is kept. When none of the qualities tried fits,
+the level misses its budget: it is the lightest mesh found, which can be that of the level
+above, but never a heavier one. Grasses, herbs and small shrubs get there after
+one to three levels, since their few leaves cannot be enlarged much; a middle-aged
+`spruce_like` at the fourth level, `conifer`, `cypress_like` and the climbers at the fifth.
 
 **Screen size.** A level stays faithful while its tolerance projects to at most
 `pixel_error` pixels. For a plant of height `h` and a level of tolerance `e`, that is

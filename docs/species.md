@@ -23,11 +23,11 @@ Triangles are those of one plant at the stated age and full quality.
 | `willow_like` | broadleaf tree | weeping: arching limbs, long branchlets hanging in curtains of narrow leaves | 30 | 12 m | 12.5 m | 0.35 m | 130 k |
 | `acacia_like` | broadleaf tree | umbrella: bare trunk, limbs that rise then flatten into a wide flat top of feathery leaves | 30 | 11 m | 17 m | 0.55 m | 410 k |
 | `sapling` | broadleaf tree | a young whip with a few short side branches and large leaves | 5 | 2.5 m | 1.6 m | 3 cm | 2 k |
-| `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 16 m | 6.5 m | 0.3 m | 390 k |
-| `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18 m | 8.5 m | 0.35 m | 410 k |
+| `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 17 m | 7 m | 0.3 m | 445 k |
+| `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18.5 m | 9.5 m | 0.35 m | 395 k |
 | `pine_like` | conifer | cleared trunk, open whorls of upturned limbs, tufts of long needles, rounded top | 45 | 18 m | 12 m | 0.4 m | 700 k |
 | `cypress_like` | conifer | columnar: short upright branches and dense dark sprays in a narrow flame | 30 | 12 m | 3 m | 0.25 m | 100 k |
-| `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18 m | 9.5 m | 0.4 m | 555 k |
+| `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18.5 m | 11 m | 0.4 m | 500 k |
 | `palm_like` | palm | unbranched trunk crowned by arching feather fronds, old ones drooping | 20 | 7 m | 5.5 m | 0.2 m | 26 k |
 | `shrub` | shrub | rounded dense bush of many stems, small leaves | 8 | 2 m | 3 m | 4 cm | 175 k |
 | `upright_shrub` | shrub | clump of tall canes rising steeply, broad leaves on short side shoots | 10 | 4.5 m | 3.5 m | 6 cm | 185 k |
@@ -50,7 +50,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `creeper_like` | ground cover, self-organizing, adhesive | stems running out level over the ground and over rocks, small leaves facing up; on open ground | 12 | 5 cm | 4.4 m | 2 cm | 100 k |
 | `oak_like_rooted` | broadleaf tree with roots | `oak_like` over a tap root among long near-horizontal roots ([Roots](roots.md)) | 60 | 13 m | 16.5 m | 0.8 m | 855 k |
 | `maple_like_rooted` | broadleaf tree with roots | `maple_like` over a heart root system: oblique roots in a rounded mass | 45 | 13 m | 12 m | 0.65 m | 1 035 k |
-| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 18 m | 8.5 m | 0.35 m | 550 k |
+| `spruce_like_rooted` | conifer with roots | `spruce_like` over a plate root system with sinkers, the primaries showing at the trunk base | 45 | 20.5 m | 9.5 m | 0.35 m | 585 k |
 | `palm_like_rooted` | palm with roots | `palm_like` over a dense tuft of thin fibrous roots | 25 | 7 m | 5.5 m | 0.2 m | 48 k |
 | `kelp_like` | giant kelp, aquatic | holdfast of branched haptera, a dozen buoyant fronds of ruffled blades each with a float, a canopy spreading on the surface; in 10 m of water | 14 | 10 m | 16 m | 4 cm | 51 k |
 | `bull_kelp_like` | bull kelp, aquatic | one whip-like stipe swelling upwards, a single large float at the surface, a tuft of long ruffled blades trailing on it | 12 | 10 m | 5.6 m | 2 cm | 3.2 k |

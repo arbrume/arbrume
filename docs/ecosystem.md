@@ -426,7 +426,7 @@ A tile holds 21 000 to 69 000 trees and young plants at 2 km (257 to 831 KB), 1 
 the binary table.
 
 Presets that stop growing well under the `hmax` of their species are stretched to
-reach it: `cypress_like` stops at about 10 m and would look sparse as a 25 m tree, where
+reach it: `cypress_like` reaches about 15 m at age 50 and would look sparse as a 25 m tree, where
 `spruce_like` and `excurrent_conifer` reach 23 to 26 m at age 50.
 
 ## From Python
