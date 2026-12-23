@@ -1,0 +1,89 @@
+//! Checks every thing of the floor must pass.
+
+use arbrume_core::mesh::{MeshPart, PartKind};
+use arbrume_gen::LodMesh;
+use glam::{Vec2, Vec3};
+
+/// Smallest and largest corner of the points of a level above the ground.
+pub fn bounds(level: &LodMesh) -> (Vec3, Vec3) {
+    let points = level.mesh.parts.iter().filter(|p| p.kind == PartKind::Bark);
+    let points = points.flat_map(|p| &p.buffers.positions);
+    let points = points.map(|p| Vec3::from(*p)).filter(|p| p.y >= 0.0);
+    points.fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(a, b), p| {
+        (a.min(p), b.max(p))
+    })
+}
+
+fn sane(part: &MeshPart) {
+    let b = &part.buffers;
+    let n = b.positions.len();
+    assert!(n > 0 && b.normals.len() == n && b.uvs.len() == n && b.colors.len() == n);
+    assert!(b.indices.iter().all(|i| (*i as usize) < n));
+    for p in &b.positions {
+        assert!(Vec3::from(*p).is_finite());
+    }
+    for normal in &b.normals {
+        assert!((Vec3::from(*normal).length() - 1.0).abs() < 1e-3);
+    }
+    for c in b.colors.iter().flatten() {
+        assert!((0.0..=1.0).contains(c), "colour {c}");
+    }
+    for t in b.indices.chunks_exact(3) {
+        assert!(t[0] != t[1] && t[1] != t[2] && t[0] != t[2]);
+    }
+}
+
+/// Fails when a triangle of a tiled part is stretched far beyond the others, as one
+/// across a seam of the texture is.
+fn seamless(part: &MeshPart) {
+    let b = &part.buffers;
+    let mut stretch: Vec<f32> = b
+        .indices
+        .chunks_exact(3)
+        .filter_map(|t| {
+            let p = |i: usize| Vec3::from(b.positions[t[i] as usize]);
+            let uv = |i: usize| Vec2::from(b.uvs[t[i] as usize]);
+            let area = (p(1) - p(0)).cross(p(2) - p(0)).length();
+            let longest = (0..3).map(|i| (p((i + 1) % 3) - p(i)).length());
+            let flat = (0..3).map(|i| (uv((i + 1) % 3) - uv(i)).length());
+            let above = (0..3).all(|i| p(i).y > 0.02);
+            let (longest, flat) = (longest.fold(0.0, f32::max), flat.fold(0.0, f32::max));
+            (above && area > 1e-9).then(|| flat / longest)
+        })
+        .collect();
+    stretch.sort_by(f32::total_cmp);
+    let (middle, most) = (stretch[stretch.len() / 2], stretch[stretch.len() - 1]);
+    assert!(
+        most < 6.0 * middle,
+        "{}: stretch {most} against {middle}",
+        part.material.name
+    );
+}
+
+/// Checks the meshes of a chain, and that every level keeps the outline of the first.
+pub fn check(levels: &[LodMesh]) {
+    let (low, high) = bounds(&levels[0]);
+    let size = (high - low).max_element();
+    for (index, level) in levels.iter().enumerate() {
+        for part in &level.mesh.parts {
+            sane(part);
+            if part.material.alpha_cutoff.is_none() && level.triangles > 700 {
+                seamless(part);
+            }
+        }
+        let (a, b) = bounds(level);
+        let off = (a - low).abs().max((b - high).abs()).max_element();
+        assert!(off < 0.12 * size, "level {index} is off by {off} of {size}");
+        assert!(index == 0 || level.triangles < levels[index - 1].triangles);
+    }
+    assert!(low.y >= 0.0 && high.y > 0.0);
+    let deep = levels[0]
+        .mesh
+        .parts
+        .iter()
+        .flat_map(|p| &p.buffers.positions);
+    assert!(
+        deep.map(|p| p[1]).fold(0.0, f32::min) < 0.0,
+        "nothing in the ground"
+    );
+}

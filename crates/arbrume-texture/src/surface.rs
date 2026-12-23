@@ -1,4 +1,4 @@
-//! Steps shared by the bark and leaf synthesizers: normals from a height field and
+//! Steps shared by the texture synthesizers: normals from a height field and
 //! calibration of the mean colour.
 
 use glam::Vec3;
@@ -9,7 +9,8 @@ use rayon::prelude::*;
 /// and `+y` towards the top of the image (decreasing `v`), the glTF convention. `spacing` is the size of a texel along each axis and `heights` the factor that
 /// turns a height value into the same unit. With `wrap` the field tiles; otherwise the
 /// edges are clamped.
-pub(crate) fn height_normals(
+#[must_use]
+pub fn height_normals(
     height: &[f32],
     width: usize,
     spacing: [f32; 2],
@@ -49,7 +50,7 @@ pub(crate) fn height_normals(
 
 /// Divides each channel of `colors` by its mean, weighted by `weights` when given:
 /// the colours become ratios to their mean.
-pub(crate) fn to_ratios(colors: &mut [Vec3], weights: Option<&[f32]>) {
+pub fn to_ratios(colors: &mut [Vec3], weights: Option<&[f32]>) {
     let (mut sum, mut total) = (glam::DVec3::ZERO, 0.0_f64);
     for (index, color) in colors.iter().enumerate() {
         let weight = f64::from(weights.map_or(1.0, |w| w[index]));
@@ -72,6 +73,7 @@ const CLIPPED: f32 = 0.002;
 /// at most 1, that leaves no more than [`CLIPPED`] of the texels whose weight is at
 /// least one half above 1; clamps to `[0, 1]` and returns the level, which is the mean
 /// colour of the result (but for the clipped texels).
+#[must_use]
 pub(crate) fn level(groups: &mut [(&mut [Vec3], Option<&[f32]>)]) -> Vec3 {
     let mut channels: [Vec<f32>; 3] = Default::default();
     for (colors, weights) in groups.iter() {

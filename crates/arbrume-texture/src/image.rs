@@ -54,7 +54,8 @@ pub(crate) fn linear_code(value: f32) -> u8 {
 
 impl Image {
     /// An sRGB albedo image from linear colours, with alpha when `alpha` is given.
-    pub(crate) fn albedo(width: u32, colors: &[Vec3], alpha: Option<&[f32]>) -> Self {
+    #[must_use]
+    pub fn albedo(width: u32, colors: &[Vec3], alpha: Option<&[f32]>) -> Self {
         let channels = if alpha.is_some() { 4 } else { 3 };
         let mut data = Vec::with_capacity(colors.len() * channels);
         for (index, color) in colors.iter().enumerate() {
@@ -73,7 +74,8 @@ impl Image {
     }
 
     /// A tangent-space normal image (RGB, `x y z` mapped from `[-1, 1]` to `[0, 1]`).
-    pub(crate) fn normals(width: u32, normals: &[Vec3]) -> Self {
+    #[must_use]
+    pub fn normals(width: u32, normals: &[Vec3]) -> Self {
         let data = normals
             .iter()
             .flat_map(|n| n.to_array().map(|c| linear_code(0.5 * c + 0.5)))
@@ -88,7 +90,8 @@ impl Image {
     }
 
     /// A linear grey image.
-    pub(crate) fn grey(width: u32, values: &[f32]) -> Self {
+    #[must_use]
+    pub fn grey(width: u32, values: &[f32]) -> Self {
         Self {
             width,
             height: (values.len() / width as usize) as u32,
