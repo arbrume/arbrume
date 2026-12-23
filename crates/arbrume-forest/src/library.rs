@@ -93,8 +93,10 @@ impl SpeciesVariants {
 }
 
 /// Extent of the mesh of `plant` along each axis. With roots (`rooted`) it is that of the
-/// foliage, and the height is taken from the ground.
-fn shoot_size(plant: &Plant, rooted: bool) -> [f32; 3] {
+/// foliage, and the height is taken from the ground, so that they are those of a tree as
+/// it stands.
+#[must_use]
+pub fn shoot_size(plant: &Plant, rooted: bool) -> [f32; 3] {
     let Some(bounds) = plant.stats.bounds else {
         return [0.0; 3];
     };

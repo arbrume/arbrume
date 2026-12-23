@@ -207,6 +207,25 @@ impl Generator {
         })
     }
 
+    /// The plant of the shoot `graph`, which the caller grew from `species` and `params`
+    /// (in a stand, say): its roots and its guests are added and it is meshed. The roots
+    /// grow in the soil of `params`, without the obstacles of its surroundings.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`Generator::generate`].
+    pub fn finish(
+        &mut self,
+        species: &Species,
+        params: &GenParams,
+        graph: PlantGraph,
+    ) -> Result<Plant, GenError> {
+        let mut plant = Plant::default();
+        let graph = crate::rooted::add(species, params, &Surroundings::none(), graph);
+        self.mesh_grown(species, params, &Budget::NONE, graph, &mut plant)?;
+        Ok(plant)
+    }
+
     /// Meshes `graph`, grown from `species` and `params`, into `plant` within `budget`
     /// (see [`Generator::generate_within`]) and fills in the rest of `plant`.
     pub(crate) fn mesh_grown(

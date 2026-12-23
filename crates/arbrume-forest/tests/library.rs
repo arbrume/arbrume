@@ -1,6 +1,8 @@
 //! Variant libraries: sizes of the variants, and species that bear guests.
 
-use arbrume_forest::{LibrarySettings, VariantSpec, build_library};
+use arbrume_forest::{
+    CoupledSettings, Instance, LibrarySettings, VariantSpec, build_library, grow_coupled,
+};
 use arbrume_gen::preset;
 
 fn spec(name: &str, age: u16) -> VariantSpec {
@@ -53,4 +55,30 @@ fn a_textured_library_grows_plants_with_guests() {
         assert!(parts.iter().all(textured));
         assert_ne!(parts[1].material, parts[3].material);
     }
+}
+
+#[test]
+fn trees_grown_in_a_stand_have_their_roots_and_guests() {
+    let mut rooted = spec("excurrent_conifer_broomed", 12);
+    rooted.species.roots = preset("spruce_like_rooted").unwrap().roots;
+    let tree = |x: f32| Instance {
+        position: [x, 0.0, 0.0],
+        rotation: [0.0, 0.0, 0.0, 1.0],
+        scale: 1.0,
+        species: 0,
+        variant: 0,
+        tint: [128; 4],
+    };
+    let settings = CoupledSettings {
+        region: [-1.0, -1.0, 1.0, 1.0],
+        tile: 2.0,
+        halo: 4.0,
+        quality: 0.3,
+    };
+    let grown = grow_coupled(&[tree(0.0), tree(3.0)], &[rooted], &settings).unwrap();
+    assert_eq!(grown.trees.len(), 1);
+    let plant = &grown.trees[0].plant;
+    let is_root = |flags: &arbrume_core::graph::NodeFlags| flags.is_root();
+    assert!(plant.graph.flags().iter().any(is_root));
+    assert_ne!(plant.guests, []);
 }
