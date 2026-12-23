@@ -16,13 +16,14 @@
 //!
 //! Detail below the tolerance is left out: the stalk of a simple leaf when it is thinner
 //! than the tolerance, and the fold and bend of a blade of two segments when both stay
-//! within the tolerance, which leaves a flat diamond of two triangles. A pinnately **compound** leaf is `2 pairs + 1` such blades on a straight
+//! within the tolerance, which leaves a flat diamond of two triangles laid along the chord
+//! of the bent midrib, so that its tip stays in place. A pinnately **compound** leaf is `2 pairs + 1` such blades on a straight
 //! rachis: each leaflet has the length `1 / (1 + pairs / 2)`, the last pair sits at the
 //! base of the terminal leaflet and the others are evenly spaced below it. The petiole
 //! and the rachis are one thin triangle.
 //!
 //! A **card** leaf is a rectangle over the same extent, for an alpha-masked texture:
-//! flat when the fold and bend of the blade stay within the tolerance (two triangles),
+//! flat along that chord when the fold and bend stay within the tolerance (two triangles),
 //! otherwise folded and bent like a blade, in one segment fewer than the blade would
 //! have, which gives it the same triangle count. Both kinds have texture coordinates
 //! over that rectangle (`arbrume_core::species::LeafLayout`), `v` from base to tip, so a
@@ -180,19 +181,23 @@ impl Builder<'_> {
         self.template.indices.extend([right, tip, left]);
     }
 
-    /// Adds a blade of two segments without fold or bend: two triangles.
+    /// Tip and upward normal of a flat blade: the chord of the bent midrib.
+    fn chord(&self) -> (Vec3, Vec3) {
+        let (tip, _) = midrib(1.0, self.foliage.curvature_deg.to_radians());
+        (tip, tip.cross(Vec3::Y).normalize_or(Vec3::Z))
+    }
+
+    /// Adds a blade of two segments drawn flat along its chord: two triangles.
     fn diamond(&mut self, place: &Placement) {
+        let (chord, up) = self.chord();
         let width = 0.5 * self.foliage.width_ratio * self.fill * self.foliage.blade_width(0.5);
         let side = Vec2::new(0.5, width);
-        let base = self.vertex(place, Vec3::ZERO, Vec3::Z, Vec2::ZERO);
-        let right = self.vertex(
-            place,
-            Vec3::new(0.5, -width, 0.0),
-            Vec3::Z,
-            side * Vec2::new(1.0, -1.0),
-        );
-        let tip = self.vertex(place, Vec3::X, Vec3::Z, Vec2::X);
-        let left = self.vertex(place, side.extend(0.0), Vec3::Z, side);
+        let (middle, across) = (0.5 * chord, Vec3::Y * width);
+        let mirrored = side * Vec2::new(1.0, -1.0);
+        let base = self.vertex(place, Vec3::ZERO, up, Vec2::ZERO);
+        let right = self.vertex(place, middle - across, up, mirrored);
+        let tip = self.vertex(place, chord, up, Vec2::X);
+        let left = self.vertex(place, middle + across, up, side);
         self.template
             .indices
             .extend([base, right, tip, base, tip, left]);
@@ -281,10 +286,11 @@ impl Builder<'_> {
         if self.flat_card {
             let whole = Placement::new(0.0, 0.0, 1.0);
             let (length, half) = (self.layout.petiole + 1.0, self.layout.half_width);
+            let (chord, up) = self.chord();
             let corners = [[0.0, -half], [length, -half], [length, half], [0.0, half]];
             for corner in corners {
                 let flat = Vec2::from(corner);
-                self.vertex(&whole, flat.extend(0.0), Vec3::Z, flat);
+                self.vertex(&whole, chord * flat.x + Vec3::Y * flat.y, up, flat);
             }
             self.template.indices.extend([0, 1, 2, 0, 2, 3]);
         } else {
@@ -502,6 +508,21 @@ fold_deg = 40.0",
         );
         let middling = LeafTemplate::new(&folded, 0.008);
         assert_eq!(middling.indices.len(), 3 * 4);
+    }
+
+    #[test]
+    fn a_flat_blade_keeps_the_tip_of_the_bent_one() {
+        for extra in ["", "\ngeometry = \"card\""] {
+            let text = format!("segments = 6\npetiole_length = 0.0\ncurvature_deg = 80.0{extra}");
+            let foliage = foliage(&text);
+            let flat = LeafTemplate::new(&foliage, 1.0);
+            check(&flat);
+            assert_eq!(flat.indices.len(), 3 * 2);
+            let (tip, _) = super::midrib(1.0, 80.0_f32.to_radians());
+            let far = flat.positions.iter().map(|p| p.x).fold(0.0, f32::max);
+            let low = flat.positions.iter().map(|p| p.z).fold(0.0, f32::min);
+            assert!((far - tip.x).abs() < 1e-5 && (low - tip.z).abs() < 1e-5);
+        }
     }
 
     #[test]

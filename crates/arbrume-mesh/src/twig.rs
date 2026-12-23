@@ -381,16 +381,8 @@ impl TemplateSet {
                 stem_vertices: 0,
             };
         }
-        let leaves = if twig.leaves == 0 {
-            0
-        } else {
-            ((fraction * twig.leaves as f32).round() as u32).clamp(1, twig.leaves)
-        };
-        let leaf_scale = if leaves == 0 {
-            1.0
-        } else {
-            (twig.leaves as f32 / leaves as f32).sqrt()
-        };
+        let leaves = twig.kept_leaves(fraction);
+        let leaf_scale = twig.leaf_scale(fraction);
         let stem = bark.color_at(0.0);
         let base_color = if foliage.bare {
             stem
@@ -438,6 +430,23 @@ impl TemplateSet {
             base_color,
             stem_vertices,
             flutter,
+        }
+    }
+
+    /// Makes every variant `factor` times as wide (along `y`).
+    pub(crate) fn widen(&mut self, factor: f32) {
+        if (factor - 1.0).abs() <= f32::EPSILON {
+            return;
+        }
+        for (variant, flutter) in self.variants.iter_mut().zip(&mut self.flutter) {
+            for p in &mut variant.positions {
+                p.y *= factor;
+            }
+            for n in &mut variant.normals {
+                n.y /= factor;
+                *n = n.normalize_or(Vec3::Z);
+            }
+            *flutter = flutter_of(variant);
         }
     }
 

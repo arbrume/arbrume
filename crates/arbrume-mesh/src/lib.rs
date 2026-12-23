@@ -187,6 +187,7 @@ impl Mesher {
         let (tolerance, seed) = (options.tolerance, options.seed);
         let fraction = options.twig_leaf_fraction;
         let mut template = TemplateSet::thinned(foliage, bark, tolerance, seed, fraction);
+        template.widen(self.leaves.widening);
         blade_float::add_blade_floats(&mut template, species);
         let (vertices, _) = leaves::leaf_counts(&template, self.leaves.organs.len());
         if u32::try_from(vertices).is_err() {

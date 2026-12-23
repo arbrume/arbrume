@@ -63,7 +63,7 @@ inclination_deg = 35.0
 retention_cycles = 8
 density = 0.6
 per_node = 2
-color = [0.12, 0.27, 0.05]
+color = [0.145, 0.26, 0.07]
 hue_variation = 0.12
 brightness_variation = 0.3
 twig = { leaves = 9, length = 0.7, inclination_deg = 40.0, bend_deg = 30.0, stem_radius = 0.0015 }

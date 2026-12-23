@@ -81,7 +81,10 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
   `gravitropic_setpoint` for columns, a set-point near 180 on the higher orders for
   weeping forms, and a set-point that rises along the limbs for the flat top of the
   umbrella. The curve starts short at the base: the lowest positions only exist on young
-  trees, whose first branches are small.
+  trees, whose first branches are small. The trunks of the spruce, the larch and
+  `conifer` have an `axis_length` they never reach within their age range, and their
+  branches start slowly (`shoot_length` of order 1): a trunk that stops while the top
+  branches go on growing ends in a flat top.
 - **Foliage** is carried by twigs (`[foliage.twig]`), several leaves on a stem, placed
   at two to four positions around each node of the last few growth units of every
   axis. The graph stops at fine branches; the twigs stand for the leafy shoots. Conifer
@@ -98,6 +101,10 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
   The fronds of the fern and the leaves of the rosette are stems rising from the ground.
 - **Bark** has a `young_color` for thin axes: dark twigs on the white birch, orange
   limbs on the pine, green stalks on the palm.
+- **Leaf colours** are linear reflectances. Over the green presets the red is about 0.48
+  and the blue 0.30 of the green (geometric means), between the pure greens of a paint box
+  and the "foliage" patch of the ColorChecker chart, sRGB (87, 108, 67), whose ratios are
+  0.64 and 0.37. The midpoint was chosen by eye on renders.
 - **Textures** ([Textures](textures.md)) come from `[bark].pattern` and the `venation`
   and `margin` of `[foliage]`: smooth bark with lenticels on the birch, sapling, bamboo,
   beech-like forest-grown broadleaf and the ringed palm (lenticels stretched into bands),
