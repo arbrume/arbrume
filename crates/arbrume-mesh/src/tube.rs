@@ -98,6 +98,8 @@ impl Circles {
 pub(crate) struct Style {
     /// Number of buttress lobes of lobed rings.
     pub lobes: u32,
+    /// Phase of the lobes, in radians.
+    pub lobe_phase: f32,
     /// Texture repeats around the axis.
     pub u_repeats: f32,
     /// Texture repeats per meter along the axis.
@@ -219,14 +221,14 @@ fn slopes(rings: &[Ring], index: usize) -> (f32, f32) {
 ///
 /// Every vertex of a round or lobed ring is computed here, so that a copy of a ring
 /// vertex written elsewhere (the rim of a junction) has exactly the same position. With
-/// the radius `rho(a, s) = radius(s) + lobe(s) sin(lobes a)`, the normal of a lobed ring
+/// the radius `rho(a, s) = radius(s) + lobe(s) sin(lobes a + phase)`, the normal of a lobed ring
 /// is `radial - (rho_a / rho) tangential - rho_s tangent`, normalized.
 fn ring_corner(
     rings: &[Ring],
     index: usize,
     [cos, sin]: [f32; 2],
     corner: usize,
-    lobes: u32,
+    style: &Style,
 ) -> (Vec3, Vec3) {
     let ring = &rings[index];
     let binormal = ring.tangent.cross(ring.normal);
@@ -239,8 +241,9 @@ fn ring_corner(
     }
     let (slope, lobe_slope) = slopes(rings, index);
     if ring.lobe > 0.0 {
-        let count = lobes as f32;
-        let phase = count * TAU * (corner % ring.sides as usize) as f32 / ring.sides as f32;
+        let count = style.lobes as f32;
+        let turn = count * TAU * (corner % ring.sides as usize) as f32 / ring.sides as f32;
+        let phase = turn + style.lobe_phase;
         let (wave_sin, wave_cos) = phase.det_sin_cos();
         let rho = ring.radius + ring.lobe * wave_sin;
         let around = ring.lobe * count * wave_cos / rho;
@@ -273,7 +276,7 @@ impl Writer<'_, '_> {
         let u_step = self.style.u_repeats / ring.sides as f32;
         let v = self.style.v_offset + ring.arc * self.style.v_scale;
         for (corner, &point) in unit.iter().enumerate() {
-            let (position, normal) = ring_corner(rings, index, point, corner, self.style.lobes);
+            let (position, normal) = ring_corner(rings, index, point, corner, self.style);
             let at = self.vertex + corner;
             self.out.positions[at] = position.to_array();
             self.out.normals[at] = normal.to_array();
@@ -417,8 +420,7 @@ impl Writer<'_, '_> {
             let ring = &parent[row as usize];
             let local = (column % hole.sides) as usize;
             let point = self.circles.of(hole.sides)[local];
-            let (position, normal) =
-                ring_corner(parent, row as usize, point, local, parent_style.lobes);
+            let (position, normal) = ring_corner(parent, row as usize, point, local, parent_style);
             let v = parent_style.v_offset + ring.arc * parent_style.v_scale;
             let uv = [column as f32 * u_step, v];
             self.copy(position, normal, uv, parent_style, ring.radius);
@@ -515,6 +517,7 @@ mod tests {
 
     const STYLE: Style = Style {
         lobes: 0,
+        lobe_phase: 0.0,
         u_repeats: 2.0,
         v_scale: 1.0,
         v_offset: 0.0,
@@ -819,7 +822,11 @@ mod tests {
             ring.lobe = 0.03 * (8 - step) as f32 / 8.0;
         }
         rings[8].lobe = 0.0;
-        let style = Style { lobes: 5, ..STYLE };
+        let style = Style {
+            lobes: 5,
+            lobe_phase: 0.7,
+            ..STYLE
+        };
         let tube = tube(&rings, &style);
         outward_and_counter_clockwise(&tube, &rings);
         let radii: Vec<f32> = (0..24)
