@@ -11,12 +11,13 @@
 //! coupling is exact inside a tile and approximate across borders. Each tree is grown at
 //! its scale and standing upright where it stands (its yaw and lean are not applied, as
 //! the shade depends on them), as its variant individual (`Species::varied`) with the
-//! seed of its variant. Tiles run in parallel; the result depends on the trees only.
+//! seed of its variant. Roots grow after the stand, each in flat ground of its own. Tiles
+//! run in parallel; the result depends on the trees only.
 
 use std::time::{Duration, Instant};
 
 use arbrume_core::species::Species;
-use arbrume_gen::{GenParams, Generator, Plant, Stats, Surroundings, settle_guests};
+use arbrume_gen::{GenParams, Generator, Plant, Surroundings};
 use arbrume_grow::{Standing, grow_together};
 use glam::Vec3;
 use rayon::prelude::*;
@@ -182,16 +183,7 @@ fn grow_tile(
         }
         let tree = &instances[index];
         let species = &individuals[tree.species as usize][tree.variant as usize];
-        let tree_params = params(tree);
-        let options = tree_params.mesh;
-        let mut plant = Plant {
-            params: tree_params,
-            graph,
-            ..Plant::default()
-        };
-        plant.guests = settle_guests(species, &plant.params, &mut plant.graph)?;
-        generator.remesh(&mut plant, species, &options)?;
-        plant.stats = Stats::of(&plant.graph, &plant.mesh);
+        let plant = generator.finish(species, &params(tree), graph)?;
         own.push(CoupledTree {
             instance: index,
             plant,
