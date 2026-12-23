@@ -1,0 +1,115 @@
+# Cow-parsley-like plant: the tall lace of roadsides in spring, ferny leaves and flat umbels
+# of tiny white flowers, Anthriscus-like.
+#
+# Typical size at age 2: 0.95 m tall and 0.75 m wide. Every value is a starting point chosen
+# by eye, not a measurement.
+
+schema_version = 0
+name = "Cow-parsley-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 1
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 4
+stem_spread = 0.06
+stem_scatter = 1.0
+stem_angle = 11.0
+axis_length = { by_order = [0.8, 0.36] }
+shoot_length = 1.2
+length_variation = 0.2
+internode_length = { by_order = [0.1, 0.17] }
+branch_probability = { by_order = [[[0.0, 0.0], [0.4, 0.0], [0.45, 0.8], [1.0, 0.8]], 0.0] }
+branching_angle_variation = 6.0
+direction_variation = 3.0
+tropism_weight = 0.0
+branching_angle = 38.0
+apical_dominance = 0.5
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0048
+taper = [[0.0, 1.0], [1.0, 0.4]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.2
+width_ratio = 0.42
+shape = "lanceolate"
+segments = 2
+curvature_deg = 28.0
+petiole_length = 0.45
+inclination_deg = 55.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+per_node = 1
+leaflet_pairs = 6
+leaflet_angle_deg = 58.0
+size_along_axis = [[0.0, 1.2], [0.3, 1.0], [0.9, 0.35], [0.96, 0.0], [1.0, 0.0]]
+color = [0.115, 0.245, 0.06]
+texture_resolution = 256
+venation = { veins = 6 }
+margin = { kind = "lobed", depth = 0.75, irregularity = 0.4 }
+
+[bark]
+color = [0.17, 0.27, 0.09]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 4
+size_variation = 0.2
+orientation_variation_deg = 9.0
+buds = 0.06
+
+[flowers.inflorescence]
+kind = "umbel"
+count = 10
+branches = 9
+length = 0.01
+radius = 0.001
+pedicel_length = 0.036
+pedicel_angle_deg = 56.0
+color = [0.2, 0.3, 0.1]
+
+[flowers.flower]
+size = 0.0038
+petals = 5
+shape = "notched"
+width_ratio = 0.85
+opening_deg = 78.0
+curvature_deg = 0.0
+cup = 0.1
+color = [0.8, 0.8, 0.77]
+color_variation = 0.08
+center = { radius = 0.2, color = [0.6, 0.62, 0.38] }
+sepals = 0
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

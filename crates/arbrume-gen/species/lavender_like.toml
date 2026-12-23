@@ -1,0 +1,109 @@
+# Lavender-like plant: a round grey-green bush of narrow leaves under straight stalks with
+# violet spikes, Lavandula-like.
+#
+# Typical size at age 2: 0.5 m tall and 0.6 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Lavender-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 34
+stem_spread = 0.09
+stem_scatter = 1.0
+stem_angle = 30.0
+axis_length = 0.36
+shoot_length = 0.54
+length_variation = 0.2
+internode_length = [[0.0, 0.018], [0.4, 0.018], [0.5, 0.1], [1.0, 0.1]]
+branch_probability = 0.0
+branching_angle_variation = 8.0
+direction_variation = 0.0
+curvature = -16.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0028
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "ribbon"
+length = 0.052
+width_ratio = 0.1
+shape = "lanceolate"
+segments = 2
+curvature_deg = 15.0
+petiole_length = 0.0
+inclination_deg = 38.0
+retention_cycles = 4
+per_node = 3
+size_along_axis = [[0.0, 0.8], [0.38, 1.0], [0.45, 0.0], [1.0, 0.0]]
+color = [0.2, 0.265, 0.165]
+roughness = 0.7
+hue_variation = 0.08
+brightness_variation = 0.35
+base_shade = 0.6
+size_variation = 0.25
+orientation_variation_deg = 16.0
+texture_resolution = 64
+venation = { kind = "parallel", veins = 1 }
+
+[bark]
+color = [0.22, 0.28, 0.17]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.2
+orientation_variation_deg = 6.0
+buds = 0.2
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 20
+length = 0.052
+radius = 0.0008
+per_node = 4
+divergence_deg = 45.0
+pedicel_length = 0.0
+pedicel_angle_deg = 42.0
+size_along = [[0.0, 0.85], [0.3, 1.0], [1.0, 0.7]]
+color = [0.2, 0.18, 0.24]
+
+[flowers.flower]
+kind = "bell"
+size = 0.0105
+petals = 4
+width_ratio = 0.48
+curvature_deg = 55.0
+color = [0.33, 0.22, 0.68]
+base_color = [0.17, 0.11, 0.33]
+color_variation = 0.28
+veins = 0.0
+center = { radius = 0.0 }
+sepals = 0
+sepal_color = [0.17, 0.11, 0.3]
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

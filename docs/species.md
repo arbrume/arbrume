@@ -39,6 +39,28 @@ Triangles are those of one plant at the stated age and full quality.
 | `meadow_grass_like` | grass | the basic grass of lawns and meadows: a small tuft of fine ribbon blades, no heads; cheap enough for thousands | 2 | 0.17 m | 0.3 m | | 0.3 k |
 | `wood_sedge_like` | sedge | forest-floor clump of broad, soft, dark blades arching to the ground | 2 | 0.4 m | 0.7 m | | 0.8 k |
 | `beach_grass_like` | grass | marram-like tussock of the dunes: stiff, rolled, blue-green blades | 2 | 0.9 m | 1.2 m | | 1.2 k |
+| `fescue_like` | grass | meadow grass in flower: a soft tuft under loose nodding panicles of green and purple spikelets | 2 | 0.9 m | 0.75 m | | 5.8 k |
+| `hair_grass_like` | grass | thread-like blades under a haze of airy, shining, reddish panicles; wavy hair-grass | 2 | 0.6 m | 0.55 m | | 6.5 k |
+| `feather_grass_like` | grass | steppe tussock of wiry blades, heads trailing long silver feathers | 2 | 0.8 m | 0.9 m | | 4.8 k |
+| `reed_like` | grass | a stand of tall canes with broad grey-green blades and purple-brown plumes | 2 | 2.6 m | 1.9 m | | 6 k |
+| `cotton_grass_like` | sedge | bog tussock whose stems each hold a few hanging tufts of white silk | 2 | 0.4 m | 0.4 m | | 5.3 k |
+| `savanna_grass_like` | grass | tall dry-season grass: straw blades, golden awned plumes | 2 | 1.8 m | 1.4 m | | 7.3 k |
+| `wild_barley_like` | grass | low tuft with dense nodding spikes shining with long bristles | 2 | 0.5 m | 0.45 m | | 5.4 k |
+| `wood_anemone_like` | flower | a patch of cut leaves and white stars on the spring forest floor | 2 | 0.2 m | 0.4 m | | 3.4 k |
+| `stitchwort_like` | flower | slender leaning stems, narrow paired leaves, white flowers with split petals | 2 | 0.35 m | 0.45 m | | 4.1 k |
+| `oxeye_daisy_like` | flower | white rays around a yellow disc on wiry stems | 2 | 0.6 m | 0.5 m | | 4.9 k |
+| `dandelion_like` | flower | flat rosette of jagged leaves, yellow heads and clocks of seeds | 2 | 0.35 m | 0.4 m | | 3.3 k |
+| `buttercup_like` | flower | branched stems over cut leaves, small yellow cups | 2 | 0.55 m | 0.6 m | | 4.8 k |
+| `bluebell_like` | flower | strap leaves and nodding one-sided stems of violet-blue bells | 2 | 0.35 m | 0.5 m | | 4.9 k |
+| `foxglove_like` | flower | tall spires of drooping purple-pink bells over a rosette of soft leaves | 2 | 1.25 m | 0.65 m | | 4.6 k |
+| `cow_parsley_like` | flower | ferny leaves and flat umbels of umbels of tiny white flowers | 2 | 0.95 m | 0.7 m | | 6.2 k |
+| `poppy_like` | flower | scarlet bowls with a dark heart on thin stalks, buds and pods | 2 | 0.65 m | 0.65 m | | 4.7 k |
+| `heather_like` | dwarf shrub | low cushion of wiry shoots with scale leaves, purple with tiny bells | 2 | 0.4 m | 0.65 m | | 6.7 k |
+| `fireweed_like` | flower | tall leafy stems ending in long magenta spires, buds above and pods below | 2 | 1.45 m | 0.5 m | | 5.6 k |
+| `lavender_like` | dwarf shrub | round grey-green bush under straight stalks with violet spikes | 2 | 0.5 m | 0.55 m | | 6.2 k |
+| `lantana_like` | shrub | small tropical bush, round heads that open yellow and turn orange and pink from the edge | 2 | 0.65 m | 0.7 m | | 8.2 k |
+| `heliconia_like` | flower | tropical clump of paddle leaves with upright zigzags of scarlet and yellow bracts | 2 | 1.7 m | 2.2 m | | 2.4 k |
+| `lily_of_the_valley_like` | flower | patch of broad paired leaves, arching stalks hung with round white bells | 2 | 0.2 m | 0.45 m | | 5 k |
 | `bed_perennial_like` | herb | flower-bed perennial: a clump of upright leafy stems branching near the top (no flowers drawn) | 3 | 0.65 m | 0.5 m | 1.5 cm | 17 k |
 | `open_grown_broadleaf` | broadleaf tree, self-organizing | full crown on every side that keeps its low limbs and thins out inside | 25 | 14.5 m | 13 m | 0.5 m | 920 k |
 | `forest_grown_broadleaf` | broadleaf tree, self-organizing | tall clean bole under a high narrow crown; shaded limbs are shed | 40 | 27 m | 14 m | 0.85 m | 760 k |
@@ -119,6 +141,19 @@ the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric prese
   spreading decurrent tree, and needles with two opaque variants and the spray of their
   fins on the conifers. Trees use 512 texel bark and leaves, shrubs and needles 256, herbs
   less.
+
+## Grasses and flowers
+
+The grasses, sedges and flowering herbs from `meadow_grass_like` to `lily_of_the_valley_like`
+in the table are clumps or small patches for the ground of a scene, one model each, to be
+scattered at ages 1 to 3 cycles. Their `variation.weight` is 0, so random mixes are
+unchanged. The seven grasses and sedges from `fescue_like` on and the fifteen plants after
+them have a `[flowers]` table ([Flowers and grass heads](flowers.md)); `meadow_grass_like`,
+`wood_sedge_like` and `beach_grass_like` are leaves only. Sizes include the heads.
+
+Leaves of a rosette grow from a very short first growth unit, so a leafy base and a bare
+stalk are one axis. The names say which plant was in mind; the proportions and colours were
+set by eye, not from herbarium data.
 
 ## Aquatic presets
 

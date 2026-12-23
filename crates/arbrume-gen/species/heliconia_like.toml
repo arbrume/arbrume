@@ -1,0 +1,111 @@
+# Heliconia-like plant: a tropical clump of paddle leaves on long stalks with upright zigzags
+# of scarlet and yellow boat-shaped bracts, the lobster claw of rain forests, Heliconia-like.
+#
+# Typical size at age 2: 1.7 m tall and 1.5 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Heliconia-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 180.0 }
+
+[growth]
+stems = 11
+stem_spread = 0.16
+stem_scatter = 1.0
+stem_angle = 11.0
+axis_length = 0.85
+shoot_length = 1.275
+length_variation = 0.35
+internode_length = 0.4
+branch_probability = 0.0
+branching_angle_variation = 8.0
+direction_variation = 0.0
+curvature = 10.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.014
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [4, 6]
+
+[foliage]
+geometry = "outline"
+length = 0.75
+width_ratio = 0.26
+shape = "elliptic"
+segments = 8
+curvature_deg = 55.0
+petiole_length = 0.25
+inclination_deg = 38.0
+retention_cycles = 4
+fold_deg = 22.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 0.0], [0.4, 0.0], [0.45, 0.9], [1.0, 1.0]]
+color = [0.085, 0.215, 0.04]
+roughness = 0.35
+texture_resolution = 256
+venation = { veins = 24, angle_deg = 75.0 }
+
+[bark]
+color = [0.15, 0.25, 0.06]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+share = 0.55
+variants = 4
+size_variation = 0.15
+orientation_variation_deg = 8.0
+roughness = 0.35
+texture_resolution = 256
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 9
+length = 0.42
+radius = 0.0065
+bend_deg = 12.0
+divergence_deg = 180.0
+pedicel_length = 0.0
+pedicel_angle_deg = 58.0
+size_along = [[0.0, 1.0], [1.0, 0.5]]
+color = [0.62, 0.06, 0.02]
+
+[flowers.flower]
+size = 0.18
+petals = 1
+shape = "pointed"
+width_ratio = 0.42
+opening_deg = 0.0
+curvature_deg = -25.0
+cup = 0.95
+color = [0.74, 0.45, 0.03]
+base_color = [0.66, 0.035, 0.015]
+color_variation = 0.1
+veins = 0.1
+center = { radius = 0.0 }
+sepals = 0
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

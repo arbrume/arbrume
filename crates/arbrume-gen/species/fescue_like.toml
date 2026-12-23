@@ -1,0 +1,110 @@
+# Fescue-like plant: a meadow grass in flower, a tuft of soft blades and tall culms that end
+# in loose nodding panicles of green and purple spikelets, Festuca- or Dactylis-like.
+#
+# Typical size at age 2: 0.85 m tall and 0.6 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Fescue-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 13
+stem_spread = 0.04
+stem_scatter = 1.0
+stem_angle = 9.0
+axis_length = 0.66
+shoot_length = 0.99
+length_variation = 0.2
+internode_length = 0.0022
+branch_probability = 0.0
+branching_angle_variation = 6.0
+direction_variation = 0.0
+curvature = 10.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0019
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "ribbon"
+length = 0.36
+width_ratio = 0.016
+shape = "lanceolate"
+segments = 5
+curvature_deg = 65.0
+petiole_length = 0.0
+inclination_deg = 16.0
+retention_cycles = 4
+twist_deg = 25.0
+size_along_axis = [[0.0, 1.0], [0.03133, 1.0], [0.032, 0.0], [0.21827, 0.0], [0.21833, 0.55], [0.22167, 0.55], [0.22173, 0.0], [0.41827, 0.0], [0.41833, 0.45], [0.42167, 0.45], [0.42173, 0.0], [1.0, 0.0]]
+base_shade = 0.5
+tip_tint = [1.0, 0.88, 0.6]
+color = [0.14, 0.255, 0.06]
+roughness = 0.55
+hue_variation = 0.16
+brightness_variation = 0.35
+size_variation = 0.35
+orientation_variation_deg = 14.0
+venation = { kind = "parallel", veins = 5 }
+texture_resolution = 128
+
+[bark]
+color = [0.2, 0.28, 0.09]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 5
+size_variation = 0.2
+orientation_variation_deg = 10.0
+
+[flowers.inflorescence]
+kind = "panicle"
+count = 4
+branches = 12
+length = 0.17
+radius = 0.0007
+bend_deg = 28.0
+per_node = 2
+divergence_deg = 95.0
+branch_length = 0.065
+branch_angle_deg = 32.0
+pedicel_length = 0.004
+pedicel_angle_deg = 22.0
+droop = 0.15
+one_sided = 0.35
+size_along = [[0.0, 1.0], [0.4, 0.75], [1.0, 0.2]]
+color = [0.26, 0.27, 0.1]
+
+[flowers.flower]
+kind = "spikelet"
+size = 0.0125
+width_ratio = 0.3
+color = [0.4, 0.33, 0.19]
+base_color = [0.2, 0.24, 0.09]
+color_variation = 0.4
+awns = { count = 2, length = 0.004, width = 0.0004, color = [0.42, 0.36, 0.16] }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

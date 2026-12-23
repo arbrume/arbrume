@@ -1,0 +1,113 @@
+# Fireweed-like plant: tall leafy stems that end in long spires of magenta flowers, buds above
+# and red pods below, the first flower of burnt and cleared woods, Epilobium angustifolium-
+# like.
+#
+# Typical size at age 2: 1.35 m tall and 0.6 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Fireweed-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 6
+stem_spread = 0.1
+stem_scatter = 1.0
+stem_angle = 6.0
+axis_length = 0.95
+shoot_length = 1.425
+length_variation = 0.2
+internode_length = 0.03
+branch_probability = 0.0
+branching_angle_variation = 6.0
+direction_variation = 1.5
+curvature = 0.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0042
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.115
+width_ratio = 0.15
+shape = "lanceolate"
+segments = 3
+curvature_deg = 30.0
+petiole_length = 0.0
+inclination_deg = 66.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 0.0], [0.08, 0.0], [0.1, 0.6], [0.4, 1.0], [0.8, 0.85], [1.0, 0.4]]
+color = [0.105, 0.215, 0.06]
+venation = { veins = 8 }
+texture_resolution = 128
+
+[bark]
+color = [0.28, 0.17, 0.08]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 5
+size_variation = 0.15
+orientation_variation_deg = 6.0
+buds = 0.34
+faded = 0.2
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 36
+length = 0.36
+radius = 0.0021
+divergence_deg = 137.5
+pedicel_length = 0.016
+pedicel_angle_deg = 72.0
+droop = 0.0
+size_along = [[0.0, 1.0], [0.5, 1.0], [0.75, 0.75], [1.0, 0.3]]
+color = [0.34, 0.1, 0.13]
+
+[flowers.flower]
+size = 0.0155
+petals = 4
+width_ratio = 0.88
+opening_deg = 72.0
+curvature_deg = 8.0
+cup = 0.12
+color = [0.52, 0.075, 0.34]
+base_color = [0.46, 0.05, 0.27]
+color_variation = 0.15
+veins = 0.4
+center = { radius = 0.08, height = 1.0, color = [0.6, 0.4, 0.5], stamens = 7, stamen_length = 0.6, stamen_color = [0.5, 0.3, 0.4] }
+sepals = 4
+sepal_length = 0.95
+sepal_color = [0.4, 0.08, 0.24]
+faded = "pod"
+faded_color = [0.4, 0.13, 0.13]
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1
