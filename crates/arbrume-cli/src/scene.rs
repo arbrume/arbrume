@@ -88,6 +88,48 @@ fn revolution(
     }
 }
 
+/// Appends the sides, top and ends of a [`Shape::Hedge`], in level bands.
+fn prism(buffers: &mut MeshBuffers, shape: &Shape) {
+    const BANDS: u32 = 16;
+    let bounds = shape.bounds();
+    let middle = 0.5 * (bounds.min + bounds.max);
+    let half_width = |y: f32| {
+        let (mut inside, mut outside) = (0.0, bounds.max.z - middle.z);
+        for _ in 0..16 {
+            let half = f32::midpoint(inside, outside);
+            if shape.contains(Vec3::new(middle.x, y, middle.z + half)) {
+                inside = half;
+            } else {
+                outside = half;
+            }
+        }
+        inside
+    };
+    let level = |band: u32| {
+        let share = band as f32 / BANDS as f32;
+        let height = bounds.max.y - bounds.min.y;
+        let y = bounds.min.y + share * height;
+        // Just below the top, which is rounded and may lie above the shape.
+        (y, half_width(y.min(bounds.max.y - 1e-4 * height)))
+    };
+    let corner = |x: f32, (y, half): (f32, f32), side: f32| Vec3::new(x, y, middle.z + side * half);
+    let (left, right) = (bounds.min.x, bounds.max.x);
+    for band in 0..BANDS {
+        let (low, high) = (level(band), level(band + 1));
+        for (start, end, side) in [(left, right, 1.0), (right, left, -1.0)] {
+            let near = [corner(start, low, side), corner(end, low, side)];
+            let far = [corner(end, high, side), corner(start, high, side)];
+            quad(buffers, [near[0], near[1], far[0], far[1]]);
+            let across = [corner(end, low, -side), corner(end, high, -side)];
+            quad(buffers, [near[1], across[0], across[1], far[0]]);
+        }
+    }
+    let top = level(BANDS);
+    let front = [corner(left, top, 1.0), corner(right, top, 1.0)];
+    let back = [corner(right, top, -1.0), corner(left, top, -1.0)];
+    quad(buffers, [front[0], front[1], back[0], back[1]]);
+}
+
 /// Appends the surface of `shape`.
 fn surface(buffers: &mut MeshBuffers, shape: &Shape) {
     let ball = |t: f32| ((PI * t).det_sin(), -(PI * t).det_cos());
@@ -123,6 +165,7 @@ fn surface(buffers: &mut MeshBuffers, shape: &Shape) {
             };
             revolution(buffers, base, Vec3::ONE, 2, wall);
         }
+        Shape::Hedge { .. } => prism(buffers, shape),
         Shape::Voxels(ref mask) => {
             let [nx, ny, nz] = mask.size();
             let bounds = mask.bounds();
@@ -194,5 +237,32 @@ pub fn merge(mesh: &mut TreeMesh, other: &TreeMesh, offset: Vec3) {
         into.uvs.extend_from_slice(&from.uvs);
         into.colors.extend_from_slice(&from.colors);
         into.indices.extend(from.indices.iter().map(|i| i + first));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prism;
+    use arbrume_core::mesh::MeshBuffers;
+    use arbrume_grow::Shape;
+    use glam::Vec3;
+
+    #[test]
+    fn a_hedge_is_drawn_with_a_flat_top_at_any_height() {
+        for tenths in 0..10 {
+            let shape = Shape::Hedge {
+                base: Vec3::new(1.5, 0.1 * tenths as f32, 0.0),
+                length: 1.5,
+                widths: [1.0, 0.7],
+                height: 1.8,
+                shoulder: 0.0,
+            };
+            let mut buffers = MeshBuffers::default();
+            prism(&mut buffers, &shape);
+            let top = shape.bounds().max.y;
+            let edge = buffers.positions.iter().filter(|p| p[1] >= top);
+            let half = edge.map(|p| p[2]).fold(0.0, f32::max);
+            assert!((half - 0.35).abs() < 0.01, "{half} m at base {tenths}");
+        }
     }
 }

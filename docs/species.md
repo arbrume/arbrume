@@ -68,6 +68,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `spreading_decurrent` | broadleaf tree, self-organizing | short trunk dissolving into wide level limbs, low dome twice as wide as tall | 25 | 7 m | 15 m | 0.5 m | 460 k |
 | `thicket_shrub` | shrub, self-organizing | several leaning stems, twigs crowded at the lit surface of a rounded bush | 10 | 1.8 m | 1.9 m | 2.5 cm | 60 k |
 | `hedge_shrub` | shrub, self-organizing | dense small-leaved bush that fills and stops at a clip volume | 10 | 1.4 m | 1.4 m | 2.5 cm | 40 k |
+| `cedar_hedge` | conifer, self-organizing | white cedar for clipped rows: flat sprays of scale leaves, green from the ground up; size in the envelope of `examples/hedges/section.toml`, 0.8 m of hedge | 14 | 1.9 m | 1.1 m | 7 cm | 870 k |
 | `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 7.5 m | 0.27 m | 680 k |
 | `excurrent_conifer_broomed` | conifer with guests, self-organizing | `excurrent_conifer` whose swollen branches bear one to three yellow witches' brooms ([Guests](#guests-mistletoe-and-witches-brooms)) | 30 | 17.5 m | 9 m | 0.25 m | 285 k |
 | `fir_broom` | guest | witches' broom: a dense tuft of erect shoots with short yellowish needles | 8 | 0.85 m | 0.75 m | 1 cm | 51 k |
@@ -99,9 +100,9 @@ fixtures of the growth engine.
 
 ## How the presets are built
 
-Twelve presets grow in the self-organizing mode (the three climbers, `waterweed_like`,
-`staghorn_coral_like` and the seven of the
-next section); the others use the parametric growth mode ([Growth](growth.md)). All use
+The [climbing presets](#climbing-presets), `waterweed_like`, `staghorn_coral_like`,
+`excurrent_conifer_broomed` and the [self-organizing presets](#self-organizing-presets) grow
+in the self-organizing mode; the others use the parametric growth mode ([Growth](growth.md)). All use
 the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric presets a few devices recur:
 
 - **Crown shape** is the `axis_length` curve of order 1 over the height of the trunk,
@@ -237,14 +238,31 @@ parameters of `[growth.self_organization]` rather than from length curves:
 | `spreading_decurrent` | shadow | Borchert-Honda | `axis_bias` 0.42 on the trunk, a set-point near horizontal with a strong `tropism_weight`, a small `environment_weight` |
 | `thicket_shrub` | shadow | Borchert-Honda | seven stems, `axis_bias` 0.47, a light shadow (`shadow_strength` 0.1 over 4 layers) |
 | `hedge_shrub` | shadow | Borchert-Honda | five stems, decussate buds, an even lighter shadow so that buds stay alive inside a clipped volume |
+| `cedar_hedge` | shadow | Borchert-Honda | three stems with level branches from the ground, a very light and shallow shadow (`shadow_strength` 0.008 over 2 layers) so that the base stays green |
 | `envelope_tree` | both | Borchert-Honda | markers in the envelope, `environment_weight` 0.35 |
 
 In these files `axis_length` and `shoot_length` are limits (where an axis stops, how long
 one shoot can be), not what the plant is drawn from. The sizes in the table of presets
 are those of plants on open ground; the same seed in other surroundings gives another
-plant. The crowns of `hedge_shrub` and `envelope_tree` are the ones to give an envelope
+plant. The crowns of `hedge_shrub`, `cedar_hedge` and `envelope_tree` are the ones to give an envelope
 to: in a tight envelope the species with a dense shadow thin out, because light only
 comes from above and their lit surface is the part that is clipped.
+
+**Clipped hedges.** `cedar_hedge` is made for the `hedge` envelope
+([Surroundings](growth.md#surroundings)), wider at the ground than at the top, as cedar
+hedges are trimmed so that light reaches their base. One plant fills one section as long as
+the distance between plants, 0.8 to 1 m, and its two ends are cut flat. A hedge is a few
+sections of different seeds set end to end along its path, each turned by 0 or 180 degrees:
+
+```sh
+arbrume gen --species cedar_hedge --count 4 --age 14 --scale 1 \
+    --surroundings examples/hedges/section.toml --out out/hedge
+```
+
+The plants reach the top of a hedge 1.1 m high at age 8, 1.5 m at 12, 1.8 m at 14, 2.4 m at 20
+and 3 m at 30, and hardly change once they fill it, so a greater age does no harm. Keep `--scale 1`:
+the envelope does not scale with the plant. Its `variation.weight` is 0, so the random
+sampler leaves it out. Without an envelope it is a round bush, 1.5 m high and 2.5 m wide at age 8.
 
 **The parametric presets in the self-organizing mode.** The other presets are
 parametric, and a caller can still grow one in the self-organizing mode with the
@@ -302,7 +320,7 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `forest_grown_broadleaf` | 15 to 45 | `thicket_shrub` | 5 to 11 |
 | `hedge_shrub` | 5 to 10 | `ivy_like` | 8 to 20 |
 | `vine_like` | 6 to 14 | `creeper_like` | 6 to 14 |
-| `wall_creeper_like` | 8 to 20 | | |
+| `wall_creeper_like` | 8 to 20 | `cedar_hedge` | 8 to 30 |
 | `oak_like_rooted` | 30 to 70 | `maple_like_rooted` | 18 to 50 |
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
 

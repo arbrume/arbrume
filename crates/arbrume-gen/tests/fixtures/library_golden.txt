@@ -8,6 +8,7 @@ bluebell_like graph=c21df0fc2ffe68cc mesh=040609e4324546d5
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
 bull_kelp_like graph=15a5e95b8422cb29 mesh=64753a7936f37141
 buttercup_like graph=5efd867d52deef34 mesh=2b0ba0358e4e1d79
+cedar_hedge graph=ef5d6e7a64842590 mesh=11606c07cc74ecdd
 clump_grass_like graph=3a7bc3e7e6dcfedb mesh=3d7b177a64a71411
 conifer graph=52cefc2686a08aaa mesh=c37f31781960a87d
 cotton_grass_like graph=ce40d62094b4974f mesh=83b971611c3835ec

@@ -1,0 +1,97 @@
+# Cedar hedge, self-organizing: white cedar (Thuja occidentalis) as planted in clipped rows,
+# meant to be grown inside a `hedge` envelope, one plant per 0.8 to 1 m of the row
+# (docs/species.md). A leaf is one flat spray of scale-leaved shoots, drawn as a compound
+# leaf whose lobed leaflets are the side shoots. Old wood loses its sprays, so an old hedge is
+# a green shell over bare branches. On open ground it makes a dense round bush.
+#
+# It fills an envelope 1.1 m high at age 8, 1.8 m at 14 and 3 m at 30. Every value is a
+# starting point chosen by eye against photos of hedges, not a measurement.
+
+schema_version = 0
+name = "Cedar hedge"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 5
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 90.0 }
+
+[growth]
+mode = "self_organizing"
+environment_weight = 0.2
+stems = 3
+stem_spread = 0.2
+stem_angle = 6.0
+axis_length = { by_order = [3.5, 1.6, 1.0, 0.6, 0.4, 0.3] }
+shoot_length = { by_order = [0.3, 0.25, 0.2, 0.16] }
+length_variation = 0.15
+internode_length = { by_order = [0.05, 0.07, 0.07, 0.06] }
+branch_probability = { by_order = [1.0, 0.5] }
+branching_angle = { by_order = [6.0, 75.0, 50.0, 50.0] }
+branching_angle_variation = 12.0
+direction_variation = { by_order = [4.0, 7.0, 8.0] }
+gnarl = { by_order = [8.0, 12.0, 12.0] }
+gravitropic_setpoint = { by_order = [5.0, 75.0, 80.0] }
+tropism_weight = { by_order = [0.06, 0.04, 0.03] }
+
+[growth.self_organization]
+sensing = "shadow"
+allocation = "borchert_honda"
+axis_bias = 0.48
+resource_coefficient = 2.3
+shadow_cell = 2.0
+shadow_strength = 0.008
+shadow_depth = 2
+
+[geometry]
+radius_model = "pipe"
+pipe_exponent = 2.3
+tip_radius = 0.0015
+flare = 0.2
+
+[foliage]
+length = 0.17
+width_ratio = 0.36
+shape = "lanceolate"
+segments = 2
+leaflet_pairs = 6
+leaflet_angle_deg = 46.0
+petiole_length = 0.12
+fold_deg = 0.0
+curvature_deg = 14.0
+inclination_deg = 40.0
+orientation_variation_deg = 22.0
+retention_cycles = 8
+per_node = 4
+color = [0.06, 0.103, 0.02]
+roughness = 0.85
+hue_variation = 0.1
+brightness_variation = 0.35
+texture_resolution = 1024
+texture_variants = 4
+venation = { kind = "pinnate", veins = 6, contrast = 0.3 }
+margin = { kind = "lobed", teeth = 8, depth = 0.75 }
+inner_shade = 0.4
+
+[bark]
+color = [0.11, 0.075, 0.05]
+young_color = [0.13, 0.08, 0.04]
+young_radius = 0.008
+color_variation = 0.12
+texture_resolution = 256
+pattern = { kind = "fibrous", feature_size = 0.008, stretch = 6.0, relief = 0.4, coverage = 0.4 }
+
+[variation]
+age = [8, 30]
+weight = 0.0
+scale = [0.9, 1.1]
+
+[variation.jitter]
+"growth.internode_length" = 0.06
+"growth.branching_angle" = 0.1
+"growth.gnarl" = 0.3
+"foliage.length" = 0.1
+"foliage.color" = 0.06
+"bark.color" = 0.08

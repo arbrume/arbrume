@@ -1,10 +1,12 @@
 //! Stands generated with `Generator::generate_group`: determinism, order and thread
 //! independence, neighbours shading each other, and a stand of one plant.
 
+use arbrume_core::mesh::PartKind;
 use arbrume_core::species::Species;
 use arbrume_gen::{GenError, GenParams, Generator, GroupEntry, Plant, Surroundings, generate};
 use arbrume_gen::{Occluder, Shape, preset};
 use glam::Vec3;
+use std::collections::HashSet;
 
 /// FNV-1a over the bits of the graph node positions and of the mesh vertices.
 fn hash(plant: &Plant) -> u64 {
@@ -111,6 +113,54 @@ fn a_stand_of_one_plant_at_the_origin_is_the_plant_generated_alone() {
         let stand = group(&[(&species, params.clone(), [0.0; 3])]);
         assert_eq!(stand.len(), 1);
         assert_eq!(stand[0], alone, "{name}");
+    }
+}
+
+#[test]
+fn a_cedar_fills_its_section_of_hedge() {
+    let (length, height) = (0.8, 1.8);
+    let envelope = Shape::Hedge {
+        base: Vec3::ZERO,
+        length,
+        widths: [1.0, 0.7],
+        height,
+        shoulder: 0.25,
+    };
+    let species = preset("cedar_hedge").unwrap();
+    let surroundings = Surroundings {
+        envelope: Some(envelope.clone()),
+        ..Surroundings::default()
+    };
+    for seed in 1..4 {
+        let params = GenParams::new(seed, 14)
+            .with_scale(1.0)
+            .with_surroundings(surroundings.clone());
+        let plant = generate(&species, &params).unwrap();
+        let nodes = plant.graph.positions();
+        assert!(nodes.iter().all(|&node| envelope.distance(node) < 1e-3));
+        let leaves = plant
+            .mesh
+            .parts
+            .iter()
+            .find(|part| part.kind == PartKind::Leaf);
+        let leaves = &leaves.unwrap().buffers.positions;
+        // Every cell of 20 cm of both long faces has foliage within 15 cm of the surface.
+        for side in [-1.0, 1.0] {
+            let covered: HashSet<[i32; 2]> = leaves
+                .iter()
+                .map(|&leaf| Vec3::from(leaf))
+                .filter(|leaf| leaf.z * side > 0.0 && envelope.distance(*leaf) > -0.15)
+                .map(|leaf| [(leaf.x / 0.2).floor() as i32, (leaf.y / 0.2).floor() as i32])
+                .collect();
+            let empty = (-2..2)
+                .flat_map(|x| (0..9).map(move |y| [x, y]))
+                .filter(|cell| !covered.contains(cell));
+            assert_eq!(
+                empty.collect::<Vec<_>>(),
+                Vec::<[i32; 2]>::new(),
+                "seed {seed}"
+            );
+        }
     }
 }
 

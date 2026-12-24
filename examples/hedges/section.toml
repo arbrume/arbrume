@@ -1,0 +1,5 @@
+# One section of a clipped hedge along X, 0.8 m long: the envelope of one `cedar_hedge`.
+# Sections grown from different seeds and set end to end make a hedge of any length:
+#   arbrume gen --species cedar_hedge --count 4 --age 14 --scale 1 \
+#       --surroundings examples/hedges/section.toml --out out/hedge
+envelope = { shape = "hedge", base = [0.0, 0.0, 0.0], length = 0.8, widths = [1.0, 0.7], height = 1.8, shoulder = 0.25 }
