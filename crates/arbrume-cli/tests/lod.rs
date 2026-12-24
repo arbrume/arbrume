@@ -127,3 +127,26 @@ fn the_lod_table_of_a_config_file_is_read() {
     assert!(attributes.get("_WIND_X").is_some(), "{attributes}");
     assert_eq!(json["meshes"].as_array().unwrap().len(), 3);
 }
+
+#[test]
+fn guests_of_a_leafless_plant_keep_their_leaves_with_instances() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut species = arbrume_gen::preset("broadleaf").unwrap();
+    species.foliage.enabled = false;
+    species.guests = vec![arbrume_core::species::Guest {
+        species: "mistletoe_like".to_owned(),
+        count: [1, 1],
+        ..Default::default()
+    }];
+    let file = dir.path().join("host.toml");
+    fs::write(&file, species.to_toml_string().unwrap()).unwrap();
+    let (file, out) = (file.to_str().unwrap(), dir.path().to_str().unwrap());
+    let args = ["gen", "--species", file, "--age", "12", "--lods", "2"];
+    let flags = ["--lod-file", "--instance-leaves", "--out", out, "--quiet"];
+    ok(&[&args[..], &flags].concat());
+    let written = fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().path());
+    let glb = |path: &std::path::PathBuf| path.extension().is_some_and(|e| e == "glb");
+    let json = json_of(&written.into_iter().find(glb).unwrap());
+    let parts = json["meshes"][0]["primitives"].as_array().unwrap();
+    assert_eq!(parts.len(), 3, "bark, and the bark and leaves of the guest");
+}

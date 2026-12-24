@@ -77,6 +77,7 @@ color = [0.15, 0.125, 0.105]
 young_color = [0.13, 0.085, 0.05]
 young_radius = 0.04
 color_variation = 0.15
+texture_size = [0.5, 1.5]
 pattern = { kind = "furrowed", feature_size = 0.035, stretch = 2.5, coverage = 0.3, relief = 0.5 }
 
 [variation]

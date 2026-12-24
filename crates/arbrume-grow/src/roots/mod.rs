@@ -148,6 +148,9 @@ pub fn add_roots(
     let sums = graft::collar_pipes(&system, graph, &collars, roots.pipe_exponent);
     graft::flare(&mut system, roots, params.scale);
     graft::cover(&mut system, soil, roots, params.scale);
+    if let Some(depth) = roots.shown_depth {
+        graft::hide(&mut system, soil, depth);
+    }
     let seat = graft::Seat {
         flare: species.geometry.flare,
         collar_flare: species.geometry.collar_flare,

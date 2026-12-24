@@ -27,7 +27,8 @@ pub struct LodSettings {
     /// Bake the wind data into every level.
     pub wind: bool,
     /// Also give the foliage of every mesh level as instances of its templates
-    /// ([`LodMesh::leaves`]), for exporters that instance it.
+    /// ([`LodMesh::leaves`]), for exporters that instance it. The foliage of guests is
+    /// only in the mesh.
     pub leaf_instances: bool,
 }
 
@@ -67,7 +68,7 @@ pub struct LodMesh {
     pub options: MeshOptions,
     /// Quality of the level (`arbrume_mesh::LodLevel::quality`); 0 for a billboard.
     pub quality: f32,
-    /// Triangle budget of the level; the triangle count for a billboard.
+    /// Triangle budget of the level, guests left out; the triangle count for a billboard.
     pub budget: usize,
     /// Triangles of the level.
     pub triangles: usize,
@@ -109,6 +110,7 @@ impl Generator {
             let start = Instant::now();
             let mut mesh = self.mesher.mesh(&plant.graph, species, &level.options)?;
             self.texture(textured, &mut mesh)?;
+            self.mesh_guests(&plant.graph, &plant.guests, &level.options, &mut mesh)?;
             let mut leaves = settings
                 .leaf_instances
                 .then(|| {

@@ -6,7 +6,7 @@ use arbrume_core::species::Species;
 use arbrume_grow::{EngineOptions, Standing, Surroundings, grow_together_to};
 use glam::Vec3;
 
-use crate::batch::{Budget, Generator};
+use crate::batch::Generator;
 use crate::params::{GenError, GenParams};
 use crate::plant::Plant;
 
@@ -67,14 +67,11 @@ impl Generator {
         let graphs = grow_together_to(&standing, shared, options, targets);
         let mut plants = Vec::with_capacity(entries.len());
         for ((species, params, _), (graph, age)) in entries.iter().zip(graphs) {
-            let mut plant = Plant::default();
             let params = GenParams {
                 age,
                 ..params.clone()
             };
-            let graph = crate::rooted::add(species, &params, &open, graph);
-            self.mesh_grown(species, &params, &Budget::NONE, graph, &mut plant)?;
-            plants.push(plant);
+            plants.push(self.finish(species, &params, graph)?);
         }
         Ok(plants)
     }

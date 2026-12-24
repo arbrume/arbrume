@@ -21,7 +21,10 @@
 //!   near the surface are raised instead, close to the collar, so that the part
 //!   `exposed` of their diameter shows above the ground; the raise fades with the arc
 //!   length from the collar over `exposed_length`, and only acts on roots whose path
-//!   from the collar is closer to horizontal than to vertical.
+//!   from the collar is closer to horizontal than to vertical. With `exposed_wave` the
+//!   roots near the surface also rise out of it and sink back along their way.
+//! * **Hiding.** With `shown_depth`, the part of each root that stays deeper than that is
+//!   shed, so that it is not meshed.
 //! * **Seat.** The base of each stem is moved up to one and a half radii under its
 //!   collar.
 
@@ -306,8 +309,50 @@ pub(crate) fn cover(graph: &mut PlantGraph, soil: &Soil, roots: &Roots, scale: f
             0.0
         };
         let raised = ground + radius * 2.0f32.mul_add(roots.exposed, -1.0);
-        graph.positions_mut()[index].y = buried + (raised - buried) * weight;
+        let mut height = buried + (raised - buried) * weight;
+        if roots.exposed_wave > 0.0 {
+            let chain = graph.chain_of(NodeId(index as u32));
+            let lift = wave(paths[index].arc, reach, chain.0);
+            // Only a root that lies near the surface comes out of it.
+            let near = (1.0 - (ground - height - radius) / (3.0 * radius)).clamp(0.0, 1.0);
+            height += 2.0 * radius * roots.exposed_wave * lift * near;
+        }
+        graph.positions_mut()[index].y = height;
     }
+}
+
+/// Rise of a root at `arc` from the collar, in `[0, 1]`: crests about `0.4 reach` apart, at
+/// places of their own for each root `chain`, lower with the distance and gone at `3 reach`.
+fn wave(arc: f32, reach: f32, chain: u32) -> f32 {
+    if reach <= 0.0 || arc >= 3.0 * reach {
+        return 0.0;
+    }
+    let start = (chain as f32 * 0.618_034).fract();
+    let away = (arc / (0.35 * reach)).min(1.0);
+    let turn = (arc / (0.4 * reach) + start) * std::f32::consts::TAU;
+    (0.6 * turn.det_sin() + 0.4 * (0.43 * turn).det_sin()).max(0.0)
+        * away
+        * (1.0 - arc / (3.0 * reach))
+}
+
+/// Sheds the part of every root from which its top stays deeper than `depth` under the
+/// ground, with all it bears. Shed, it is not meshed but keeps its part in the radii.
+pub(crate) fn hide(graph: &mut PlantGraph, soil: &Soil, depth: f32) {
+    let deep = |node: NodeId| {
+        let point = graph.positions()[node.index()];
+        let top = point.y + graph.radii()[node.index()];
+        top < soil.ground.height(point.x, point.z) - depth
+    };
+    let hidden: Vec<NodeId> = graph
+        .chain_ids()
+        .filter_map(|chain| {
+            graph
+                .chain_nodes_rev(chain)
+                .take_while(|node| deep(*node))
+                .last()
+        })
+        .collect();
+    graph.shed_subtrees(&hidden, 0);
 }
 
 /// Weight of the exposure of a root node `offset` from its collar and `arc` from it

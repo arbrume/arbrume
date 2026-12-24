@@ -282,6 +282,8 @@ GPU instances of their few templates (`EXT_mesh_gpu_instancing`): the file of an
 `excurrent_conifer` of age 15 with three mesh levels and a billboard goes from 7.9 MB to
 3.0 MB, a `broadleaf` of age 20 from 9.4 MB to 3.8 MB. The colour of each leaf, its wind
 data and the flutter of its vertices are then lost ([Wind](wind.md)).
+The leaves of guests (mistletoe, witches' brooms) are not instanced: they stay in the mesh
+of each level.
 
 ## In forests
 

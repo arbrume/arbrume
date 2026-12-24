@@ -212,7 +212,9 @@ impl SemanticClass {
 ///
 /// `instance` is the chain id of the axis for [`SemanticClass::Trunk`] and
 /// [`SemanticClass::Branch`], and the organ index of the site for
-/// [`SemanticClass::Twig`] and [`SemanticClass::Leaf`].
+/// [`SemanticClass::Twig`] and [`SemanticClass::Leaf`]. In the parts of guests, which
+/// follow those of the host, the ids go on from the chain and organ counts of the host
+/// graph and are not ids of that graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VertexRun {
     /// Index of the first vertex in the buffers of the part.

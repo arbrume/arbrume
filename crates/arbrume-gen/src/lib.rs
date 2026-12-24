@@ -28,6 +28,8 @@
 //!   or under neighbours ([`Surroundings`]); species in the self-organizing mode respond.
 //! * [`GenParams::with_guides`] steers the growth with painted strokes ([`Guides`]):
 //!   crown markers, limbs that axes follow, erased volumes and freezes.
+//! * [`settle_guests`] places the plants that live on another, the `[[guests]]` of its
+//!   species: mistletoe, witches' brooms. Every generating method does it.
 //! * [`size`] and [`sizes`] grow a plant without meshing it and measure its height,
 //!   spread and crown base, at one age or several.
 //! * [`Generator::timeline`] and [`Generator::frame`] mesh one grown plant at several
@@ -48,6 +50,7 @@
 
 mod batch;
 mod group;
+mod guests;
 mod guided;
 mod lods;
 mod metadata;
@@ -71,6 +74,7 @@ pub use arbrume_mesh::{Junctions, LeafInstance, LeafInstances, LodOptions};
 pub use arbrume_texture::{SpeciesTextures, TextureCache, TextureOptions, textured_species};
 pub use batch::{Budget, Generator, generate, generate_many, run_batch};
 pub use group::GroupEntry;
+pub use guests::{PlantGuest, guest_species, settle_guests};
 pub use lods::{ImpostorLayout, LodKind, LodMesh, LodSettings};
 pub use metadata::{GENERATOR, VERSION, metadata};
 pub use overrides::species_with_overrides;
