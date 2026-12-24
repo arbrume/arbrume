@@ -44,7 +44,7 @@ pub fn metadata(species: &Species, plant: &Plant) -> Value {
             "tolerance": mesh.tolerance,
             "min_radius": mesh.min_radius,
             "leaf_fraction": mesh.leaf_fraction,
-            "max_cycle": mesh.max_cycle,
+            "max_cycle": plant.shown_cycle(),
             "seed": mesh.seed,
             "junctions": match mesh.junctions {
                 Junctions::TierA => "tier-a",

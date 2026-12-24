@@ -32,11 +32,11 @@ use arbrume_core::graph::{NodeId, PlantGraph};
 use arbrume_core::species::Species;
 use arbrume_forest::{
     CoupledSettings, Exclusions, Forest, Instance, LibrarySettings, PlaceReport, SpeciesCounts,
-    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, grow_coupled,
+    SpeciesRule, SpeciesVariants, Terrain, Variant, VariantSpec, grow_coupled, shoot_size,
 };
 use arbrume_gen::{
-    GenParams, Generator, ImpostorOptions, Surroundings, TextureCache, TextureOptions, plant_seed,
-    preset,
+    GenParams, Generator, ImpostorOptions, Surroundings, TextureCache, TextureOptions,
+    guest_species, plant_seed, preset,
 };
 use rayon::prelude::*;
 
@@ -400,13 +400,13 @@ impl StandInputs<'_> {
         let levels = generator
             .lod_chain(&plant, &individual, &self.settings.library.lod)
             .map_err(|e| fail(&e))?;
-        let size = plant.stats.bounds.map_or([0.0; 3], |b| b.size());
+        let size = shoot_size(&plant, individual.roots.is_some());
         let stand_trees = stand.len();
         let variant = Variant {
             seed: plant_seed(spec.seed, u32::from(k)),
             crown_radius: 0.25 * (size[0] + size[2]),
             trunk_radius: trunk_radius(&plant.graph),
-            height: plant.stats.height.max(f32::EPSILON),
+            height: size[1].max(f32::EPSILON),
             levels,
             individual,
             plant,
@@ -521,6 +521,9 @@ pub fn grouped_forest(
         // the cache from the thread that synthesizes them.
         for s in &species {
             drop(cache.get(s));
+            for guest in guest_species(s).map_err(|e| EcosystemError::Preset(e.to_string()))? {
+                drop(cache.get(&guest));
+            }
         }
     }
     let library_start = Instant::now();

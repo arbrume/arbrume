@@ -25,6 +25,7 @@ packs
 raster
 cli
 forest
+floor
 ecosystem
 annotations
 fitting

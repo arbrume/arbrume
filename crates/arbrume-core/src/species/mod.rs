@@ -16,6 +16,7 @@
 //! | `[roots]` | [`Roots`] | optional: the root system below the collar |
 //! | `[flowers]` | [`Flowers`] | optional: flowers, and the spikes and plumes of grasses |
 //! | `[aquatic]` | [`Aquatic`] | optional: growth under water, up to and along its surface |
+//! | `[[guests]]` | [`Guest`] | optional: other plants living on the branches |
 //!
 //! `bark.texture`, `bark.normal_texture`, `foliage.texture` and `foliage.normal_texture`
 //! name image files that replace the synthesized textures; relative paths are resolved
@@ -54,6 +55,7 @@ mod flowers;
 mod foliage;
 mod geometry;
 mod growth;
+mod guest;
 mod leaf_texture;
 mod roots;
 mod variation;
@@ -78,6 +80,7 @@ pub use foliage::{
 };
 pub use geometry::{Geometry, RadiusModel, Tip, TipShape};
 pub use growth::{Allocation, GravimorphismEllipse, Growth, GrowthMode, SelfOrganization, Sensing};
+pub use guest::{Guest, MAX_GUESTS};
 pub use leaf_texture::{
     BladePlacement, LeafAtlas, LeafLayout, MAX_TEXTURE_VARIANTS, MAX_VEINS, Margin, MarginKind,
     Venation, VenationKind,
@@ -156,6 +159,9 @@ pub struct Species {
     /// Growth under water; `None` for a land plant.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub aquatic: Option<Aquatic>,
+    /// The plants that live on the branches of the plant; none by default.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub guests: Vec<Guest>,
     /// Directory against which relative texture paths are resolved: the directory of
     /// the species pack or file the species was loaded from. Not read from nor written
     /// to the file; `None` resolves them against the current directory.
@@ -178,6 +184,7 @@ impl Default for Species {
             roots: None,
             flowers: None,
             aquatic: None,
+            guests: Vec::new(),
             asset_dir: None,
         }
     }
@@ -276,6 +283,7 @@ impl Species {
             }
             aquatic.validate()?;
         }
+        self.guests.iter().try_for_each(Guest::validate)?;
         self.variation.validate()
     }
 }
@@ -409,6 +417,11 @@ mod tests {
             (
                 "[growth.self_organization]\ngravimorphism_ellipse = { vertical = 0.5, parallel = 1.5 }",
                 "growth.self_organization.gravimorphism_ellipse",
+            ),
+            ("[[guests]]\ncount = [1, 2]", "guests.species"),
+            (
+                "[[guests]]\nspecies = \"mistletoe_like\"\nheight = [0.8, 0.2]",
+                "guests.height",
             ),
             ("[geometry]\npipe_exponent = 0.0", "geometry.pipe_exponent"),
             ("[foliage]\nwidth_ratio = -1.0", "foliage.width_ratio"),

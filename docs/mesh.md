@@ -152,6 +152,11 @@ With `geometry.buttress_lobes > 0` the widening varies around the trunk: at the 
 so they fade out with it. A lobed ring has at least four sides per lobe. Lobes whose
 amplitude is below the tolerance are left out.
 
+On a stem with roots ([Roots](roots.md)) the lobes are turned so that their crests point
+towards the roots that leave the collar. With as many lobes as `roots.primaries` the trunk
+spreads into its roots; the fit is that of the mean direction, so roots that wander from an
+even spacing leave the trunk a little beside their crest.
+
 ## Bark texture coordinates
 
 `u` runs around the axis and `v` along it, in units of one texture repeat.

@@ -48,7 +48,11 @@ default.
    surface are raised instead, close to the collar, so that the part `exposed` of their
    diameter shows above the ground, a weight fading with the square of the arc length
    over `exposed_length`; only roots whose path from the collar is closer to horizontal
-   than to vertical are raised.
+   than to vertical are raised. With `exposed_wave = w` the roots lying near the surface
+   also rise and sink along their way, by up to `2 w` radii: crests about
+   `0.4 exposed_length` apart, at places of their own for each root, that fade out at
+   `3 exposed_length`. With `shown_depth = d` the part of each root from which its top
+   stays deeper than `d` is then shed: it is not meshed, and still counts in the radii.
 5. **Graft.** The root graph is copied into the graph of the shoot, every node flagged
    `NodeFlags::ROOT`. A primary root becomes a lateral axis of the collar, so the mesher
    joins it to the stem as it joins any branch. The first internode of the stem carries
@@ -187,6 +191,8 @@ Every value is a starting point chosen by eye, not a measurement.
 | `flare_length` | 1.2 m | length over which that widening fades |
 | `exposed` | 0 | part of the diameter of the primaries above the ground at the collar, in `[0, 1]` |
 | `exposed_length` | 1.5 m | length over which the exposure fades |
+| `exposed_wave` | 0 | rise of the roots near the surface out of it and back along their way, in `[0, 1]` |
+| `shown_depth` | none | depth in meters below which a root is not meshed; for scenes that never show the soil |
 | `self_organization` | | `resource_coefficient` 2, `axis_bias` 0.5, `occupancy_radius` 1.5, `perception_distance` 5, `perception_angle_deg` 120, `marker_density` 0.15, `marker_limit` 200000 (lengths in internode units, the `internode_length` of order 1) |
 
 ## Meshing and labels
@@ -291,7 +297,9 @@ does not prevent.
 - The base of the stem under the collar is a short cone; in a cutaway it shows as a
   root crown with a flat foot.
 - Exposed roots are raised toward the surface but keep a round section: buttresses are
-  the widened bases of the primaries merging with the trunk flare, not planks.
+  the widened bases of the primaries merging with the trunk flare, not planks. Set
+  `geometry.buttress_lobes` to `primaries` to make the trunk spread into them: its lobes
+  turn towards the roots ([Meshing](mesh.md)).
 - Billboard levels of detail render the whole mesh, roots included.
 - Shed laterals near the collar stay in the skeleton annotations (`node_shed = 1`).
 

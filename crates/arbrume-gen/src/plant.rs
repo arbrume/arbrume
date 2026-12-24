@@ -7,6 +7,7 @@ use arbrume_core::mesh::TreeMesh;
 use arbrume_grow::GuideReport;
 use serde::Serialize;
 
+use crate::guests::PlantGuest;
 use crate::params::GenParams;
 
 /// Axis-aligned bounding box, in meters, Y up.
@@ -29,7 +30,7 @@ impl Bounds {
 /// Summary of a generated plant.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
 pub struct Stats {
-    /// Nodes (metamers) of the graph.
+    /// Nodes (metamers) of the graph, those of guests left out.
     pub nodes: usize,
     /// Chains (axes) of the graph.
     pub chains: usize,
@@ -106,8 +107,21 @@ pub struct Plant {
     pub mesh: TreeMesh,
     /// Statistics of the graph and of the mesh.
     pub stats: Stats,
+    /// The plants living on its branches; their meshes are the last parts of `mesh`.
+    pub guests: Vec<PlantGuest>,
     /// What the guides of the parameters did, when there are some.
     pub guides: Option<GuideReport>,
+    /// For a frame of a growth sequence, the growth cycle it stands at the end of.
+    pub frame_cycle: Option<u16>,
+}
+
+impl Plant {
+    /// The last growth cycle shown: that of a frame, or `max_cycle` of the mesh options;
+    /// `None` for a whole plant.
+    #[must_use]
+    pub fn shown_cycle(&self) -> Option<u16> {
+        self.frame_cycle.or(self.params.mesh.max_cycle)
+    }
 }
 
 /// Wall-clock time of the stages of one generation.

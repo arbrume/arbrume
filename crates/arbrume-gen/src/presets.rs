@@ -65,11 +65,16 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/excurrent_conifer.toml"),
     ),
     (
+        "excurrent_conifer_broomed",
+        include_str!("../species/excurrent_conifer_broomed.toml"),
+    ),
+    (
         "feather_grass_like",
         include_str!("../species/feather_grass_like.toml"),
     ),
     ("fern_like", include_str!("../species/fern_like.toml")),
     ("fescue_like", include_str!("../species/fescue_like.toml")),
+    ("fir_broom", include_str!("../species/fir_broom.toml")),
     (
         "fireweed_like",
         include_str!("../species/fireweed_like.toml"),
@@ -112,6 +117,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "meadow_grass_like",
         include_str!("../species/meadow_grass_like.toml"),
+    ),
+    (
+        "mistletoe_like",
+        include_str!("../species/mistletoe_like.toml"),
     ),
     ("oak_like", include_str!("../species/oak_like.toml")),
     (

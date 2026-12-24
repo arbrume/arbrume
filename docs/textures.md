@@ -151,7 +151,10 @@ triangle. Bark geometry is unchanged.
 | `pattern.roughness_variation` | 0.3 | how much rougher furrows and cracks are, in `[0, 1]` |
 
 `texture_size` (the repeat in meters, default `[0.5, 0.5]`) sets the scale of the
-pattern, `color` its main colour and `roughness` its mean roughness.
+pattern, `color` its main colour and `roughness` its mean roughness. A whole number of
+features fits in the repeat, so a furrow much longer than the repeat along the axis closes
+on itself and shows as a straight line from the ground to the crown: the furrowed and
+fibrous tree presets repeat every 1.5 m along the axis.
 
 ### `[foliage]`
 

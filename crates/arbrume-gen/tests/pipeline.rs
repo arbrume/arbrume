@@ -185,8 +185,13 @@ fn every_preset_grows_soundly_over_its_range_of_ages() {
             assert!(graph.is_contiguous(), "{name} at {age}");
             if species.foliage.enabled {
                 assert!(plant.stats.leaf_sites > 0, "{name} at {age} has no foliage");
-                let parts =
+                let own =
                     1 + usize::from(species.bark.drawn) + usize::from(species.flowers.is_some());
+                let parts = if plant.guests.is_empty() {
+                    own
+                } else {
+                    own + 2
+                };
                 assert_eq!(plant.mesh.parts.len(), parts, "{name} at {age}");
             } else {
                 assert_eq!(plant.stats.leaf_sites, 0, "{name} at {age} has foliage");

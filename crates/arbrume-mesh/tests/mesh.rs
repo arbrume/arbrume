@@ -3,7 +3,7 @@
 
 mod common;
 
-use arbrume_core::graph::{ChainKind, Metamer, OrganKind, OrganSite, PlantGraph};
+use arbrume_core::graph::{ChainKind, Metamer, NodeFlags, OrganKind, OrganSite, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{PartKind, TreeMesh};
 use arbrume_core::rng::{Rng, Stream};
@@ -517,6 +517,43 @@ fn bark_texture_coordinates_follow_circumference_and_arc_length() {
     }
     assert_eq!(mesh.parts[0].material.base_color[..3], species.bark.color);
     assert_eq!(buffers.colors, [[0.0_f32; 4]; 0]);
+}
+
+#[test]
+fn buttress_lobes_turn_towards_the_roots() {
+    let species = species(
+        "[foliage]\nenabled = false\n[geometry]\nflare = 1.0\nbuttress_lobes = 5\n\
+         buttress_depth = 0.6\nradial_segments = [3, 40]",
+    );
+    for turn in [0.0_f32, 0.4, 0.9] {
+        let mut graph = PlantGraph::new();
+        let collar = graph.add_root_chain(Vec3::NEG_Y * 0.45, Metamer::new(Vec3::ZERO, 0.3, 0));
+        graph.extend_chain(graph.chain_of(collar), Metamer::new(Vec3::Y * 8.0, 0.2, 0));
+        let ways: Vec<Vec3> = (0..5)
+            .map(|root| turn + std::f32::consts::TAU * root as f32 / 5.0)
+            .map(|angle| Vec3::new(angle.det_cos(), 0.0, angle.det_sin()))
+            .collect();
+        for way in &ways {
+            let mut metamer = Metamer::new(*way * 2.0, 0.02, 0);
+            metamer.flags = metamer.flags.with(NodeFlags::ROOT);
+            graph.add_chain(collar, ChainKind::Lateral, metamer);
+        }
+        let mesh = checked(&graph, &species, &MeshOptions::default());
+        let bark = &mesh.parts[0].buffers.positions;
+        // Points of the stem just above the roots, by how well they face a root.
+        let low = bark.iter().filter(|p| p[1] > 0.05 && p[1] < 0.4);
+        let (mut towards, mut between) = (0.0_f32, f32::MAX);
+        for point in low.map(|p| Vec3::new(p[0], 0.0, p[2])) {
+            let facing = ways.iter().map(|way| way.dot(point.normalize()));
+            let facing = facing.fold(-1.0, f32::max);
+            if facing > 0.99 {
+                towards = towards.max(point.length());
+            } else if facing < 0.84 {
+                between = between.min(point.length());
+            }
+        }
+        assert!(towards > 1.5 * between, "{turn}: {towards} and {between}");
+    }
 }
 
 #[test]

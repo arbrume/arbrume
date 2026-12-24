@@ -298,7 +298,7 @@ pub fn write(
         "seed": params.seed,
         "age": params.age,
         "scale": params.scale,
-        "max_cycle": params.mesh.max_cycle,
+        "max_cycle": plant.shown_cycle(),
     });
     let annotations = sidecar(set, plant, labels, extras);
     if let Some(name) = &files.sidecar {
