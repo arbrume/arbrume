@@ -45,6 +45,9 @@ Triangles are those of one plant at the stated age and full quality.
 | `hedge_shrub` | shrub, self-organizing | dense small-leaved bush that fills and stops at a clip volume | 10 | 1.4 m | 1.4 m | 2.5 cm | 40 k |
 | `cedar_hedge` | conifer, self-organizing | white cedar for clipped rows: flat sprays of scale leaves, green from the ground up; size in the envelope of `examples/hedges/section.toml`, 0.8 m of hedge | 14 | 1.9 m | 1.1 m | 7 cm | 870 k |
 | `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 7.5 m | 0.27 m | 680 k |
+| `excurrent_conifer_broomed` | conifer with guests, self-organizing | `excurrent_conifer` whose swollen branches bear one to three yellow witches' brooms ([Guests](#guests-mistletoe-and-witches-brooms)) | 30 | 17.5 m | 9 m | 0.25 m | 285 k |
+| `fir_broom` | guest | witches' broom: a dense tuft of erect shoots with short yellowish needles | 8 | 0.85 m | 0.75 m | 1 cm | 51 k |
+| `mistletoe_like` | guest | globe of forking green stems with pairs of strap leaves | 8 | 1 m | 1.1 m | 1 cm | 36 k |
 | `ivy_like` | climber, self-organizing, adhesive | climbs a wall and fans out over it, wraps over its top and around a window; creeps on open ground. Size on the wall of `examples/climbing/window_wall.toml` | 16 | 4.1 m | 5.8 m | 6 cm | 65 k |
 | `vine_like` | climber, self-organizing, tendril | climbs a post with coiled tendrils, runs along the beams of a pergola; size on `examples/climbing/pergola.toml` | 10 | 2.9 m | 3 m | 3.5 cm | 18 k |
 | `wall_creeper_like` | climber, self-organizing, adhesive | climbs a wall fast in long fanning shoots with broad lobed leaves, Boston-ivy-like; size on the wall of `examples/climbing/window_wall.toml` | 10 | 4.1 m | 5.3 m | 6 cm | 55 k |
@@ -133,6 +136,36 @@ random mix is unchanged; scenes that provide water draw them by name
 (`examples/underwater/`). Their ages: `kelp_like` 8 to 20, `bull_kelp_like` 6 to 16,
 `seagrass_like` 6 to 14, `ribbon_grass_like` 5 to 12, `waterweed_like` 8 to 16,
 `water_lily_like` 4 to 9; those of the others are in [Underwater plants](underwater.md#presets).
+
+## Guests: mistletoe and witches' brooms
+
+A species can list plants that live on its branches, one `[[guests]]` table per kind:
+
+```toml
+[[guests]]
+species = "fir_broom"    # a preset
+probability = 0.2        # one plant in five bears some
+count = [1, 3]
+height = [0.25, 0.75]    # of the height of the host
+along = [0.25, 0.75]     # of its branch, from base to tip
+branch_radius = 0.008    # thinnest branch that bears one, in meters
+age = [5, 10]
+scale = [0.7, 1.5]
+upright = 0.9            # 1 stands up, 0 points away from the trunk
+swelling = 0.9           # widening of the branch, as a fraction of its radius
+```
+
+`fir_broom` is the broom that the rust fungus *Melampsorella caryophyllacearum* makes
+silver fir grow: a swollen branch with an upright bush of short, thick, yellowish needles
+all around the shoots, lost every year. `mistletoe_like` is for broadleaves. The seed of
+the plant places the guests. Each is grown alone from its own preset, takes nothing from
+its host, and is meshed after it at the same quality as parts of its own; baked wind moves
+it with its branch. Guests are on the last frame of a growth sequence only, and a guest's
+own `[[guests]]` are not read. A species without the table is generated as before. The
+default is one guest on every plant, `height = [0.3, 0.9]`, `along = [0.2, 0.9]`,
+`age = [6, 10]`, `scale = [0.8, 1.2]`, `upright = 0.7` and `swelling = 0.5`.
+
+The three presets have a weight of 0, so that random mixes do not draw them.
 
 ## Climbing presets
 

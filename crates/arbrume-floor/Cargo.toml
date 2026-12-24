@@ -1,0 +1,25 @@
+[package]
+name = "arbrume-floor"
+description = "Rocks, moss, stumps, fallen trunks and mushrooms of the forest floor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+arbrume-core.workspace = true
+arbrume-gen.workspace = true
+arbrume-lod.workspace = true
+arbrume-mesh.workspace = true
+arbrume-texture.workspace = true
+glam = "0.34.3"
+rayon = "1.10"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
+serde_json = "1.0"

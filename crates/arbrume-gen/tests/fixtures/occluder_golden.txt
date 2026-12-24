@@ -7,6 +7,9 @@ envelope_tree/seed3 graph=cf0e435613366bc3 mesh=19830f8c130aebe2
 excurrent_conifer/seed1 graph=20a9e98b1b3c4de5 mesh=c5e6ccb20f203c83
 excurrent_conifer/seed2 graph=e6a43d4ff041d405 mesh=0b4c359d5bbb45cc
 excurrent_conifer/seed3 graph=605b544ebcfe97a7 mesh=227b2a91a1afe12b
+excurrent_conifer_broomed/seed1 graph=20a9e98b1b3c4de5 mesh=f2cb3c756cf80497
+excurrent_conifer_broomed/seed2 graph=e6a43d4ff041d405 mesh=7fa40bd43759139e
+excurrent_conifer_broomed/seed3 graph=605b544ebcfe97a7 mesh=11cc7b409d892062
 forest_grown_broadleaf/seed1 graph=5788ae9bb4261b21 mesh=27f6fbc03ba1ccff
 forest_grown_broadleaf/seed2 graph=edeafb1005764ca8 mesh=65747dc3476b7ea5
 forest_grown_broadleaf/seed3 graph=1882dbc48973e39f mesh=e9d3d000c7a563ef

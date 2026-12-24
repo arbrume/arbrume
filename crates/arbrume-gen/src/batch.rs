@@ -12,6 +12,7 @@ use arbrume_grow::Surroundings;
 use arbrume_mesh::{DEFAULT_TOLERANCE, MeshCounts, MeshOptions, Mesher};
 use arbrume_texture::{SpeciesTextures, TextureCache, textured_species};
 
+use crate::guests::settle_guests;
 use crate::params::{GenError, GenParams, quality_options};
 use crate::plant::{Plant, Stats, Timings};
 
@@ -206,6 +207,25 @@ impl Generator {
         })
     }
 
+    /// The plant of the shoot `graph`, which the caller grew from `species` and `params`
+    /// (in a stand, say): its roots and its guests are added and it is meshed. The roots
+    /// grow in the soil of `params`, without the obstacles of its surroundings.
+    ///
+    /// # Errors
+    ///
+    /// The errors of [`Generator::generate`].
+    pub fn finish(
+        &mut self,
+        species: &Species,
+        params: &GenParams,
+        graph: PlantGraph,
+    ) -> Result<Plant, GenError> {
+        let mut plant = Plant::default();
+        let graph = crate::rooted::add(species, params, &Surroundings::none(), graph);
+        self.mesh_grown(species, params, &Budget::NONE, graph, &mut plant)?;
+        Ok(plant)
+    }
+
     /// Meshes `graph`, grown from `species` and `params`, into `plant` within `budget`
     /// (see [`Generator::generate_within`]) and fills in the rest of `plant`.
     pub(crate) fn mesh_grown(
@@ -213,9 +233,10 @@ impl Generator {
         species: &Species,
         params: &GenParams,
         budget: &Budget,
-        graph: PlantGraph,
+        mut graph: PlantGraph,
         plant: &mut Plant,
     ) -> Result<(), GenError> {
+        let guests = settle_guests(species, params, &mut graph)?;
         let meshed = self.meshed(species);
         let (textured, species) = (species, meshed.as_ref());
         let textures = self.texture_set(textured)?;
@@ -223,7 +244,9 @@ impl Generator {
         if *budget != Budget::NONE {
             let mut quality = (DEFAULT_TOLERANCE / options.tolerance).sqrt();
             for _ in 0..BUDGET_STEPS {
-                let ratio = budget.ratio(&self.mesher.counts(&graph, species, &options)?);
+                let mut counts = self.mesher.counts(&graph, species, &options)?;
+                self.count_guests(&guests, &options, &mut counts)?;
+                let ratio = budget.ratio(&counts);
                 if ratio >= 1.0 || quality <= BUDGET_MIN_QUALITY {
                     break;
                 }
@@ -236,17 +259,20 @@ impl Generator {
         if let Some(textures) = textures {
             textures.apply(&mut plant.mesh, textured);
         }
+        self.mesh_guests(&graph, &guests, &options, &mut plant.mesh)?;
         plant.graph = graph;
+        plant.guests = guests;
         plant.params = GenParams {
             mesh: options,
             ..params.clone()
         };
         plant.stats = Stats::of(&plant.graph, &plant.mesh);
+        plant.frame_cycle = None;
         plant.guides = None;
         Ok(())
     }
 
-    /// Meshes `graph` into the mesh of `plant` with `options`.
+    /// Meshes `graph` and the guests of `plant` into the mesh of `plant` with `options`.
     pub(crate) fn mesh_graph(
         &mut self,
         graph: &PlantGraph,
@@ -257,7 +283,8 @@ impl Generator {
         let meshed = self.meshed(species);
         self.mesher
             .mesh_into(graph, &meshed, options, &mut plant.mesh)?;
-        self.texture(species, &mut plant.mesh)
+        self.texture(species, &mut plant.mesh)?;
+        self.mesh_guests(graph, &plant.guests, options, &mut plant.mesh)
     }
 
     /// Meshes the graph of `plant` again with `options`, for another level of detail.
@@ -282,6 +309,7 @@ impl Generator {
         if let Some(textures) = textures {
             textures.apply(&mut plant.mesh, species);
         }
+        self.mesh_guests(&plant.graph, &plant.guests, options, &mut plant.mesh)?;
         let elapsed = start.elapsed();
         plant.params.mesh = *options;
         plant.stats.set_mesh(&plant.mesh);
@@ -303,7 +331,9 @@ impl Generator {
     ) -> Result<arbrume_core::mesh::MeshProvenance, GenError> {
         let options = &plant.params.mesh;
         let meshed = self.meshed(species);
-        Ok(self.mesher.provenance(&plant.graph, &meshed, options)?)
+        let mut own = self.mesher.provenance(&plant.graph, &meshed, options)?;
+        self.guest_provenance(&plant.graph, &plant.guests, options, &mut own)?;
+        Ok(own)
     }
 }
 

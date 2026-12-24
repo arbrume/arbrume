@@ -130,8 +130,15 @@ fn coarse_levels_of_small_plants_keep_their_size() {
 
 #[test]
 fn a_young_conifer_keeps_the_branches_of_its_last_twigs() {
-    for (name, age) in [("spruce_like", 12), ("conifer", 10)] {
-        let (species, plant) = grow(name, age);
+    let plants = [
+        ("spruce_like", 12, 1.0),
+        ("conifer", 10, 1.0),
+        ("spruce_like", 12, 0.3),
+    ];
+    for (name, age, quality) in plants {
+        let species = preset(name).unwrap();
+        let params = GenParams::new(3, age).with_quality(quality);
+        let plant = Generator::new().generate(&species, &params).unwrap();
         let levels = chain(&species, &plant, None);
         let [top, reach] = extent(&levels[0].mesh);
         for (k, level) in levels.iter().enumerate().skip(1) {

@@ -60,10 +60,10 @@ mod bark;
 mod image;
 mod leaf;
 pub mod mips;
-mod noise;
+pub mod noise;
 mod open;
 mod spray;
-mod surface;
+pub mod surface;
 mod venation;
 
 pub use asset::{TextureError, TextureImages, check_texture_size, decode_image, read_images};

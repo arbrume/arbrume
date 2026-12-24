@@ -1,0 +1,84 @@
+# Witches' broom of a fir: the dense tuft of upright shoots that the rust fungus
+# Melampsorella caryophyllacearum makes a branch of Abies grow. The shoots stand erect
+# on the branch like a small bush; their needles are short, thick, all around the shoot
+# and yellowish, and fall each year.
+#
+# Meant as a guest of a conifer ([[guests]]). Typical size at age 8: about 0.8 m tall and
+# wide. Every value is a starting point chosen by eye, not a measurement.
+
+schema_version = 0
+name = "Fir broom"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 2
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 12
+stem_spread = 0.05
+stem_angle = 42.0
+axis_length = { by_order = [0.62, [[0.0, 0.42], [1.0, 0.2]], 0.2] }
+shoot_length = { by_order = [0.1, 0.08, 0.06] }
+length_variation = 0.25
+internode_length = { by_order = [0.035, 0.035, 0.035] }
+branch_probability = { by_order = [[[0.0, 0.3], [0.2, 0.75], [1.0, 0.6]], 0.45] }
+branching_angle = { by_order = [20.0, 38.0, 35.0] }
+branching_angle_variation = 12.0
+direction_variation = { by_order = [5.0, 7.0, 7.0] }
+gnarl = { by_order = [10.0, 12.0, 10.0] }
+# Every shoot turns up, whatever its order.
+gravitropic_setpoint = 5.0
+tropism_weight = { by_order = [0.22, 0.3, 0.3] }
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.012
+child_radius_exponent = 1.0
+taper = [[0.0, 1.0], [1.0, 0.3]]
+flare = 0.3
+
+[foliage]
+length = 0.021
+width_ratio = 0.25
+shape = "needle"
+segments = 1
+petiole_length = 0.0
+inclination_deg = 28.0
+retention_cycles = 2
+per_node = 1
+density = 0.95
+color = [0.4, 0.38, 0.08]
+hue_variation = 0.12
+brightness_variation = 0.2
+size_variation = 0.25
+orientation_variation_deg = 14.0
+twig = { leaves = 12, length = 0.12, inclination_deg = 28.0, bend_deg = 10.0, stem_radius = 0.002, terminal_leaf = false, radial = true, fins = 3, fin_width = 0.024, fin_shade = 0.9, variants = 4 }
+texture_variants = 2
+texture_resolution = 256
+venation = { kind = "none" }
+
+[bark]
+color = [0.17, 0.12, 0.08]
+young_color = [0.24, 0.17, 0.07]
+young_radius = 0.006
+color_variation = 0.15
+texture_resolution = 256
+pattern = { kind = "plated", feature_size = 0.02, stretch = 2.0, coverage = 0.3, contrast = 0.4, relief = 0.5 }
+
+[variation]
+age = [5, 10]
+scale = [0.6, 1.5]
+weight = 0.0
+
+[variation.jitter]
+"growth.internode_length" = 0.08
+"growth.branching_angle" = 0.1
+"growth.gnarl" = 0.3
+"growth.stems" = 0.3
+"foliage.length" = 0.1
+"foliage.color" = 0.1
+"bark.color" = 0.08
