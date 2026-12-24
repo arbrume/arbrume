@@ -15,6 +15,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
+use arbrume_core::mesh::PartKind;
 use arbrume_core::species::Species;
 use arbrume_gen::plant_seed;
 use arbrume_gen::{Budget, GenParams, Generator, Plant, RandomSampler, Stats, Surroundings};
@@ -329,7 +330,8 @@ fn render(cell: &Cell, args: &SheetArgs) -> Result<(Image, String), CliError> {
 /// site counts, time.
 fn report(cell: &Cell, plant: &Plant, elapsed: std::time::Duration) -> String {
     let stats = plant.stats;
-    let bark = plant.mesh.parts.first();
+    let mut parts = plant.mesh.parts.iter();
+    let bark = parts.find(|part| part.kind == PartKind::Bark);
     let bark = bark.map_or(0, |part| part.buffers.triangle_count());
     let full = GenParams::default().mesh.tolerance;
     let quality = (full / plant.params.mesh.tolerance).sqrt();

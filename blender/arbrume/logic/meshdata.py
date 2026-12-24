@@ -1,7 +1,7 @@
 """Mesh arrays of a tree in the layout Blender's ``foreach_set`` reads, without Blender.
 
 All parts of the tree go into one mesh: their vertices are concatenated, their triangle
-indices offset, and each face gets the material index of its part. Arbrume is Y up and
+indices offset, and each face gets the slot of the material of its part. Arbrume is Y up and
 Blender Z up, so positions and normals are turned by +90 degrees about X,
 ``(x, y, z) -> (x, -z, y)``: a rotation, which keeps the triangle winding.
 """
@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 PART_ORDER = ("bark", "leaf")
-"""Material slot of each part kind; other kinds take the slots after these."""
+"""Order of the material slots by part kind; other kinds take the slots after these."""
 
 
 def y_up_to_z_up(points: np.ndarray, out: np.ndarray | None = None) -> np.ndarray:
@@ -55,10 +55,16 @@ class MeshArrays:
         return len(self.face_starts)
 
 
-def slot_order(kinds: Sequence[str]) -> list[str]:
-    """Distinct part kinds in material slot order: bark, leaf, then any other kind."""
-    known = [k for k in PART_ORDER if k in kinds]
-    return known + [k for k in dict.fromkeys(kinds) if k not in PART_ORDER]
+def material_slots(parts: Sequence[Any]) -> list[tuple[str, dict]]:
+    """Kind and material of each slot: one per different material, those of bark first,
+    then those of leaves (flowers are a second leaf part), then those of any other kind."""
+    slots: list[tuple[str, dict]] = []
+    for part in parts:
+        slot = (part.kind, dict(part.material))
+        if slot not in slots:
+            slots.append(slot)
+    ranks = {kind: rank for rank, kind in enumerate(PART_ORDER)}
+    return sorted(slots, key=lambda slot: ranks.get(slot[0], len(ranks)))
 
 
 def _rows(array: Any, count: int, width: int) -> np.ndarray | None:
@@ -70,7 +76,7 @@ def _rows(array: Any, count: int, width: int) -> np.ndarray | None:
 
 def build_arrays(parts: Sequence[Any]) -> MeshArrays:
     """Concatenated mesh arrays of the tree ``parts`` (``tree.parts``)."""
-    kinds = slot_order([part.kind for part in parts])
+    slots = material_slots(parts)
     counts = [part.vertices.shape[0] for part in parts]
     tris = [part.indices.shape[0] for part in parts]
     total_v, total_t = sum(counts), sum(tris)
@@ -100,11 +106,10 @@ def build_arrays(parts: Sequence[Any]) -> MeshArrays:
             colors[v0 : v0 + nv] = part_colors
             has_colors = True
         np.add(part.indices, v0, out=corners[t0 : t0 + nt], casting="unsafe")
-        material_indices[t0 : t0 + nt] = kinds.index(part.kind)
+        material_indices[t0 : t0 + nt] = slots.index((part.kind, dict(part.material)))
         v0 += nv
         t0 += nt
     flat_corners = corners.reshape(-1)
-    by_kind = {part.kind: dict(part.material) for part in parts}
     return MeshArrays(
         positions=positions.reshape(-1),
         normals=normals if has_normals else None,
@@ -113,8 +118,8 @@ def build_arrays(parts: Sequence[Any]) -> MeshArrays:
         material_indices=material_indices,
         corner_uvs=uvs[flat_corners].reshape(-1) if has_uvs else None,
         colors=colors.reshape(-1) if has_colors else None,
-        kinds=kinds,
-        materials=[by_kind[k] for k in kinds],
+        kinds=[kind for kind, _ in slots],
+        materials=[material for _, material in slots],
     )
 
 

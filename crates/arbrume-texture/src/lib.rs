@@ -7,7 +7,9 @@
 //!   the leaf, drawn over the rectangle of the leaf template with veins
 //!   (`foliage.venation`) and a margin (`foliage.margin`), and for a conifer twig the
 //!   needle spray of its fins (modules `atlas`, `leaf`, `venation`, `open`, `spray`).
-//! * [`synthesize`] makes both and encodes them as PNG ([`SpeciesTextures`]);
+//! * [`flower_maps`]: the petals, discs, stalks and hairs of the flowers of a species that
+//!   has any (module `flower`).
+//! * [`synthesize`] makes them all and encodes them as PNG ([`SpeciesTextures`]);
 //!   [`SpeciesTextures::apply`] puts them on the materials of a mesh.
 //! * [`load_textures`] does the same for a species that names image files
 //!   (`bark.texture`, `foliage.texture`, module `asset`), using them in place of the
@@ -57,6 +59,7 @@
 mod asset;
 mod atlas;
 mod bark;
+mod flower;
 mod image;
 mod leaf;
 pub mod mips;
@@ -69,6 +72,7 @@ mod venation;
 pub use asset::{TextureError, TextureImages, check_texture_size, decode_image, read_images};
 pub use atlas::{LeafMaps, leaf_maps};
 pub use bark::{BarkMaps, bark_maps};
+pub use flower::{FlowerMaps, flower_maps};
 pub use image::Image;
 
 use arbrume_core::mesh::{PartKind, TreeMesh};
@@ -133,6 +137,8 @@ pub struct SynthesisTimings {
     pub bark: Duration,
     /// Synthesis of the leaf atlas.
     pub leaf: Duration,
+    /// Synthesis of the flower texture.
+    pub flower: Duration,
     /// PNG encoding of every map.
     pub encode: Duration,
 }
@@ -141,7 +147,7 @@ impl SynthesisTimings {
     /// Sum of the steps.
     #[must_use]
     pub fn total(&self) -> Duration {
-        self.bark + self.leaf + self.encode
+        self.bark + self.leaf + self.flower + self.encode
     }
 }
 
@@ -152,6 +158,8 @@ pub struct SpeciesTextures {
     pub bark: Option<MaterialTextures>,
     /// Leaf atlas; `None` for a species without leaves.
     pub leaf: Option<MaterialTextures>,
+    /// Flower texture; `None` for a species without flowers.
+    pub flower: Option<MaterialTextures>,
     /// Layout of the leaf atlas.
     pub atlas: Option<LeafAtlas>,
     /// How long the synthesis took.
@@ -275,9 +283,26 @@ pub fn textures_with_images(
         timings.encode += start.elapsed();
         encoded
     });
+    let flower = species.flowers.as_ref().map(|flowers| {
+        let start = Instant::now();
+        let size = resolution(flowers.texture_resolution, options);
+        let maps = flower_maps(&flowers.flower, size, mix64(seed ^ 0xF10));
+        timings.flower = start.elapsed();
+        let start = Instant::now();
+        let encoded = MaterialTextures {
+            base_color: maps.albedo.to_png(),
+            normal: maps.normal.to_png(),
+            roughness: None,
+            resolution: size,
+            mean: maps.mean,
+        };
+        timings.encode += start.elapsed();
+        encoded
+    });
     SpeciesTextures {
         bark: Some(bark),
         leaf,
+        flower,
         atlas,
         timings,
     }
@@ -289,9 +314,10 @@ impl SpeciesTextures {
     pub fn bytes(&self) -> usize {
         self.bark.as_ref().map_or(0, MaterialTextures::bytes)
             + self.leaf.as_ref().map_or(0, MaterialTextures::bytes)
+            + self.flower.as_ref().map_or(0, MaterialTextures::bytes)
     }
 
-    /// Puts the textures on the bark and leaf parts of `mesh`, meshed from
+    /// Puts the textures on the bark, leaf and flower parts of `mesh`, meshed from
     /// [`textured_species`] of `species`: the species the textures were made for or an
     /// individual varied from it. The base colour factor of each material becomes its
     /// colour divided by the mean of its texture (at most 1), the roughness factor of the
@@ -301,7 +327,9 @@ impl SpeciesTextures {
     /// and the bare twigs of a species with `foliage.bare`, are left as they are.
     pub fn apply(&self, mesh: &mut TreeMesh, species: &Species) {
         for part in &mut mesh.parts {
+            let flowers = part.is_flowers();
             let textures = match part.kind {
+                PartKind::Leaf if flowers => self.flower.as_ref(),
                 PartKind::Bark => self.bark.as_ref(),
                 PartKind::Leaf => self.leaf.as_ref(),
                 PartKind::Billboard => None,
@@ -310,10 +338,10 @@ impl SpeciesTextures {
                 continue;
             };
             // Bare twigs keep the plain colour of young bark that their vertices carry.
-            if part.kind == PartKind::Leaf && species.foliage.bare {
+            if part.kind == PartKind::Leaf && !flowers && species.foliage.bare {
                 continue;
             }
-            if part.kind == PartKind::Leaf {
+            if part.kind == PartKind::Leaf && !flowers {
                 self.remap(species, &mut part.buffers.uvs);
             }
             let material = &mut part.material;
@@ -391,7 +419,7 @@ type CacheEntry = Result<Arc<SpeciesTextures>, TextureError>;
 /// Textures of each species, synthesized once and shared between the threads of a
 /// batch.
 ///
-/// Species are told apart by their name, their bark and foliage parameters and their
+/// Species are told apart by their name, their bark, foliage and flower parameters and their
 /// asset directory, so a species changed by overrides gets its own textures. A species
 /// whose image files cannot be read keeps its error, which every later call returns. When several threads ask for
 /// the same species at once, each may synthesize it and the first result is kept.
@@ -429,8 +457,8 @@ impl TextureCache {
     /// The error of [`load_textures`] for this species.
     pub fn get(&self, species: &Species) -> Result<Arc<SpeciesTextures>, TextureError> {
         let key = format!(
-            "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
-            species.name, species.bark, species.foliage, species.asset_dir
+            "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
+            species.name, species.bark, species.foliage, species.flowers, species.asset_dir
         );
         let slot = {
             let mut entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);

@@ -342,6 +342,10 @@ pub struct Growth {
     pub stems: u8,
     /// Radius in meters of the circle on the ground from which several stems rise.
     pub stem_spread: f32,
+    /// How evenly several stems fill that circle, in `[0, 1]`: 0 puts them all on its
+    /// edge, 1 spreads them over the whole disc, the inner ones leaning less. A patch of
+    /// small plants or a tuft of grass has no hole in its middle.
+    pub stem_scatter: f32,
     /// Outward lean of each of several stems, in degrees from the vertical. Its random
     /// variation is `branching_angle_variation` of order 0.
     pub stem_angle: f32,
@@ -383,6 +387,7 @@ impl Default for Growth {
             relay_angle: OrderCurve::constant(20.0),
             stems: 1,
             stem_spread: 0.0,
+            stem_scatter: 0.0,
             stem_angle: 0.0,
             weight_bending: 0.0,
             self_organization: SelfOrganization::default(),
@@ -480,6 +485,7 @@ impl Growth {
         check_curve("growth.relay_angle", &self.relay_angle, 0.0, 180.0)?;
         check_range("growth.stems", f32::from(self.stems), 1.0, 255.0)?;
         check_range("growth.stem_spread", self.stem_spread, 0.0, max)?;
+        check_range("growth.stem_scatter", self.stem_scatter, 0.0, 1.0)?;
         check_range("growth.stem_angle", self.stem_angle, 0.0, 180.0)?;
         check_range("growth.weight_bending", self.weight_bending, 0.0, max)
     }

@@ -1,0 +1,110 @@
+# Lily-of-the-valley-like plant: a patch of broad paired leaves and arching stalks hung with
+# small round white bells, the ground of shady woods, Convallaria-like.
+#
+# Typical size at age 2: 0.2 m tall and 0.35 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Lily-of-the-valley-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 10
+stem_spread = 0.12
+stem_scatter = 1.0
+stem_angle = 9.0
+axis_length = 0.12
+shoot_length = 0.18
+length_variation = 0.2
+internode_length = 0.0036
+branch_probability = 0.0
+branching_angle_variation = 8.0
+direction_variation = 0.0
+curvature = 6.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0095
+taper = [[0.0, 1.0], [1.0, 0.8]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.17
+width_ratio = 0.34
+shape = "elliptic"
+segments = 6
+curvature_deg = 40.0
+petiole_length = 0.12
+inclination_deg = 24.0
+retention_cycles = 4
+fold_deg = 24.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 1.0], [0.072, 1.0], [0.078, 0.0], [1.0, 0.0]]
+color = [0.09, 0.225, 0.045]
+roughness = 0.42
+texture_resolution = 256
+venation = { kind = "parallel", veins = 13 }
+
+[bark]
+color = [0.16, 0.28, 0.08]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 5
+size_variation = 0.12
+orientation_variation_deg = 7.0
+buds = 0.15
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 9
+length = 0.085
+radius = 0.0009
+bend_deg = 62.0
+divergence_deg = 137.5
+pedicel_length = 0.011
+pedicel_angle_deg = 80.0
+droop = 0.9
+one_sided = 0.7
+size_along = [[0.0, 1.0], [0.6, 0.9], [1.0, 0.55]]
+color = [0.2, 0.32, 0.09]
+
+[flowers.flower]
+kind = "bell"
+size = 0.0085
+petals = 6
+width_ratio = 1.0
+curvature_deg = 85.0
+color = [0.8, 0.8, 0.77]
+base_color = [0.74, 0.77, 0.66]
+color_variation = 0.04
+veins = 0.0
+center = { radius = 0.2, color = [0.45, 0.48, 0.32] }
+sepals = 0
+sepal_color = [0.5, 0.6, 0.35]
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

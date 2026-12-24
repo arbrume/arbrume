@@ -51,7 +51,7 @@
 use crate::leaf::{LeafTemplate, midrib};
 use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
-use arbrume_core::species::{Bark, Foliage, LeafAtlas};
+use arbrume_core::species::{Bark, Foliage, LeafAtlas, LeafGeometry};
 use glam::Vec3;
 use std::f32::consts::TAU;
 
@@ -364,6 +364,9 @@ impl TemplateSet {
         fraction: f32,
         widening: f32,
     ) -> Self {
+        if foliage.geometry == LeafGeometry::Ribbon && !foliage.twig.enabled() {
+            return Self::ribbons(foliage, tolerance, widening);
+        }
         let leaf = LeafTemplate::widened(foliage, tolerance, widening);
         let twig = &foliage.twig;
         let atlas = foliage.atlas();
@@ -431,6 +434,29 @@ impl TemplateSet {
             base_color,
             stem_vertices,
             flutter,
+        }
+    }
+
+    /// One ribbon per leaf cell of the atlas, from nearly straight to bent half as much again
+    /// as the species asks, so that the blades of a tuft do not all droop alike.
+    fn ribbons(foliage: &Foliage, tolerance: f32, widening: f32) -> Self {
+        let atlas = foliage.atlas();
+        let most = atlas.leaf_cells.max(2) - 1;
+        let variants: Vec<LeafTemplate> = (0..atlas.leaf_cells)
+            .map(|cell| {
+                let bend = 0.4 + 1.1 * cell as f32 / most as f32;
+                let mut leaf = crate::ribbon::template(foliage, tolerance, widening, bend);
+                leaf.uvs
+                    .iter_mut()
+                    .for_each(|uv| *uv = atlas.map(cell, *uv));
+                leaf
+            })
+            .collect();
+        Self {
+            flutter: variants.iter().map(flutter_of).collect(),
+            variants,
+            base_color: foliage.color,
+            stem_vertices: 0,
         }
     }
 

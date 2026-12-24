@@ -14,6 +14,7 @@
 //! | `[variation]` | [`Variation`] | how individuals differ: age and scale ranges, jitter |
 //! | `[climbing]` | [`Climbing`] | optional: how a climbing plant finds and holds a support |
 //! | `[roots]` | [`Roots`] | optional: the root system below the collar |
+//! | `[flowers]` | [`Flowers`] | optional: flowers, and the spikes and plumes of grasses |
 //! | `[aquatic]` | [`Aquatic`] | optional: growth under water, up to and along its surface |
 //! | `[[guests]]` | [`Guest`] | optional: other plants living on the branches |
 //!
@@ -50,6 +51,7 @@ mod aquatic;
 mod architecture;
 mod bark;
 mod climbing;
+mod flowers;
 mod foliage;
 mod geometry;
 mod growth;
@@ -68,6 +70,10 @@ pub use architecture::{
 };
 pub use bark::{Bark, BarkKind, BarkPattern, MAX_TEXTURE_RESOLUTION, MIN_TEXTURE_RESOLUTION};
 pub use climbing::{Attachment, Climbing};
+pub use flowers::{
+    Arrangement, Awns, Center, FadedForm, Flower, FlowerCell, FlowerKind, Flowers, Inflorescence,
+    MAX_FLOWER_VARIANTS, MAX_FLOWERS, MAX_PETALS, PetalShape,
+};
 pub use foliage::{
     BladeShape, Foliage, LeafGeometry, MAX_BLADE_SEGMENTS, MAX_LEAFLET_PAIRS, MAX_TWIG_FINS,
     MAX_TWIG_LEAVES, MAX_TWIG_VARIANTS, PAD_NOTCH_HALF_ANGLE, Twig,
@@ -147,6 +153,9 @@ pub struct Species {
         skip_serializing_if = "Option::is_none"
     )]
     pub roots: Option<Roots>,
+    /// Flowers at the tips of the axes; `None` for a plant without.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flowers: Option<Flowers>,
     /// Growth under water; `None` for a land plant.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub aquatic: Option<Aquatic>,
@@ -173,6 +182,7 @@ impl Default for Species {
             variation: Variation::default(),
             climbing: None,
             roots: None,
+            flowers: None,
             aquatic: None,
             guests: Vec::new(),
             asset_dir: None,
@@ -261,11 +271,21 @@ impl Species {
         if let Some(roots) = &self.roots {
             roots.validate()?;
         }
+        if let Some(flowers) = &self.flowers {
+            flowers.validate()?;
+        }
         if let Some(aquatic) = &self.aquatic {
             if self.climbing.is_some() {
                 return Err(SpeciesError::Invalid {
                     field: "aquatic",
                     reason: "a species cannot both climb and grow under water".to_owned(),
+                });
+            }
+            if self.flowers.is_some() && (aquatic.pads || aquatic.tip_float.is_some()) {
+                return Err(SpeciesError::Invalid {
+                    field: "flowers",
+                    reason: "a species with `aquatic.pads` or `aquatic.tip_float` bears no flowers"
+                        .to_owned(),
                 });
             }
             aquatic.validate()?;

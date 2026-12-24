@@ -170,7 +170,7 @@ fn check_instance(
             let order = skeleton.chain_order[row.expect("chain exists")];
             assert_eq!(order == 0, class == SemanticClass::Trunk);
         }
-        SemanticClass::Twig | SemanticClass::Leaf => {
+        SemanticClass::Twig | SemanticClass::Leaf | SemanticClass::Flower => {
             assert_eq!(kind, PartKind::Leaf);
             assert!((instance as usize) < graph.organs().len());
         }

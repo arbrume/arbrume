@@ -66,6 +66,8 @@ unchanged (`q = 1`):
 - **Twig templates**: a twig keeps `max(1, round(q^twig_exponent n))` of its `n` leaves,
   spread along its stem and enlarged by `sqrt(n / kept)` (`MeshOptions::twig_leaf_fraction`).
   The twigs of a bare plant (`foliage.bare`) keep all their side shoots.
+- **Flowers** get fewer petals, then fewer flowers, then one body for a whole inflorescence
+  ([Flowers](flowers.md#level-of-detail)).
 
 **Budgets.** Level 0 has the triangles of the base options; level `k` has the budget
 `triangle_ratio^k` times that. Its quality is searched with the planning pass of the

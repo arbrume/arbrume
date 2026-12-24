@@ -36,9 +36,10 @@ Everything is a pure function of the plant: the files are byte-identical whateve
 | 2 | `twig` | the stem of a twig template (`foliage.twig.stem_radius > 0`) | organ index |
 | 3 | `leaf` | leaves, needles, and the fins that stand for needles on a twig | organ index |
 | 4 | `root` | axes of the root system, below the collar ([Roots](roots.md)) | chain id |
+| 5 | `flower` | an inflorescence with its stalks ([Flowers](flowers.md)) | organ index |
 
 Classes follow the structure of the plant graph ([Plant graph](core.md)). The bark part
-of the mesh holds the axes, the leaf part the instances of the foliage template at the
+of the mesh holds the axes, the flower part the inflorescences, the leaf part the instances of the foliage template at the
 organ sites; a twig template is a stem followed by its fins and leaves, so the leading
 vertices of each instance are `twig` and the rest `leaf`; on a bare plant (`foliage.bare`)
 all of them are `twig`. A species without twig
@@ -62,7 +63,7 @@ section 3.7.2.1), one value per vertex:
 
 | Attribute | Accessor | Value |
 |---|---|---|
-| `_SEMANTIC` | `SCALAR`, `FLOAT` | class value, 0 to 4 |
+| `_SEMANTIC` | `SCALAR`, `FLOAT` | class value, 0 to 5 |
 | `_INSTANCE` | `SCALAR`, `FLOAT` | instance id |
 
 Floats are what glTF allows here: `UNSIGNED_INT` is reserved for indices, and the Khronos
@@ -85,7 +86,7 @@ JSON object:
 | Key of `meta` | Value |
 |---|---|
 | `format`, `version` | `"arbrume-annotations"`, 1; the version rises on any incompatible change |
-| `semantic_classes` | `["trunk", "branch", "twig", "leaf", "root"]` |
+| `semantic_classes` | `["trunk", "branch", "twig", "leaf", "root", "flower"]` |
 | `organ_kinds`, `part_kinds` | `["leaf", "twig", "flower", "fruit"]`, `["bark", "leaf", "billboard"]` |
 | `branch_samples` | `K`, or null without the branch table |
 | `arrays` | for each array present: `dtype`, symbolic `shape`, `meaning` |
@@ -192,7 +193,7 @@ The file is binary little-endian PLY, 29 bytes per point:
 ply
 format binary_little_endian 1.0
 comment arbrume annotations 1
-comment semantic 0 trunk 1 branch 2 twig 3 leaf
+comment semantic 0 trunk 1 branch 2 twig 3 leaf 4 root 5 flower
 element vertex N
 property float x
 property float y
@@ -406,7 +407,8 @@ needed, and a few thousand per plant are enough for skeleton extraction methods.
 ## Limits
 
 * Classes are structural: a palm frond is a branch with leaves, a fern frond likewise.
-  Flowers and fruits are not meshed yet, so no class exists for them.
+  Petals, stalks and stamens share the class `flower`. Fruits are not meshed, so no class
+  exists for them.
 * The bark of an axis dropped by `min_radius` is absent from the mesh, but the axis stays
   in the skeleton and the branch table (they describe the graph, not the mesh).
 * The point sampler models no scanner: no occlusion, noise or density fall-off.

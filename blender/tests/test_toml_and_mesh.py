@@ -75,4 +75,20 @@ def test_material_key_is_stable():
     key = meshdata.material_key("Generic broadleaf", "leaf", mat)
     assert key == meshdata.material_key("Generic broadleaf", "leaf", dict(mat))
     assert key != meshdata.material_key("Generic broadleaf", "bark", mat)
-    assert meshdata.slot_order(["leaf", "bark", "flower"]) == ["bark", "leaf", "flower"]
+
+
+def test_flowers_have_a_material_slot_of_their_own():
+    tree = arbrume.generate("bluebell_like", seed=1, age=2)
+    names = [part.material["name"] for part in tree.parts]
+    assert names[-1] == "flower"
+    arrays = meshdata.build_arrays(tree.parts)
+    assert arrays.kinds == ["bark", "leaf", "leaf"]
+    assert [material["name"] for material in arrays.materials] == names
+    faces = [part.indices.shape[0] for part in tree.parts]
+    assert np.bincount(arrays.material_indices).tolist() == faces
+
+
+def test_parts_of_one_material_share_a_slot():
+    [bark, leaf] = arbrume.generate("shrub", seed=1, age=3, quality=0.3).parts
+    slots = meshdata.material_slots([leaf, bark, leaf])
+    assert [kind for kind, _ in slots] == ["bark", "leaf"]

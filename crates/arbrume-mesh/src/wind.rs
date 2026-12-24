@@ -108,6 +108,8 @@ pub(crate) struct WindPlan {
     lengths: Vec<f32>,
     /// Wind data of each kept leaf in buffer order, flutter 0.
     pub leaves: Vec<WindVertex>,
+    /// Wind data of each inflorescence in buffer order, flutter 0.
+    pub flowers: Vec<WindVertex>,
     /// Wind data of every vertex of each root chain, by chain id: that of the stem
     /// where the root system leaves it. `None` for a chain above the collar.
     anchor_of: Vec<Option<WindVertex>>,
@@ -348,27 +350,26 @@ impl WindPlan {
         }
     }
 
-    /// Computes the wind data of the leaves `organs` of `graph`, attached at `mounts`
-    /// (or at their nodes when `mounts` is empty).
-    pub(crate) fn fill_leaves(
-        &mut self,
+    /// The wind data of the organs `organs` of `graph`, attached at `mounts` (or at their
+    /// nodes when `mounts` is empty).
+    pub(crate) fn organs(
+        &self,
         graph: &PlantGraph,
         organs: &[u32],
         mounts: &[Mount],
         arcs: &[f32],
-    ) {
-        self.leaves.clear();
+    ) -> Vec<WindVertex> {
         let sites = graph.organs();
-        for (slot, &organ) in organs.iter().enumerate() {
-            let value = mounts.get(slot).map_or_else(
+        let value = |(slot, &organ): (usize, &u32)| {
+            mounts.get(slot).map_or_else(
                 || {
                     let node = sites[organ as usize].node;
                     self.at(graph.chain_of(node).index(), arcs[node.index()])
                 },
                 |mount| self.at(ChainId(mount.chain).index(), mount.arc),
-            );
-            self.leaves.push(value);
-        }
+            )
+        };
+        organs.iter().enumerate().map(value).collect()
     }
 }
 
