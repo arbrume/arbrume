@@ -93,8 +93,8 @@ impl SpeciesVariants {
 }
 
 /// Extent of the mesh of `plant` along each axis. With roots (`rooted`) it is that of the
-/// foliage, and the height is taken from the ground, so that they are those of a tree as
-/// it stands.
+/// foliage and of the axes above the collar, and the height is taken from the ground, so
+/// that they are those of a tree as it stands.
 #[must_use]
 pub fn shoot_size(plant: &Plant, rooted: bool) -> [f32; 3] {
     let Some(bounds) = plant.stats.bounds else {
@@ -105,9 +105,12 @@ pub fn shoot_size(plant: &Plant, rooted: bool) -> [f32; 3] {
     }
     let points = || {
         let parts = plant.mesh.parts.iter();
-        parts
+        let leaves = parts
             .filter(|part| part.kind == PartKind::Leaf)
-            .flat_map(|part| &part.buffers.positions)
+            .flat_map(|part| part.buffers.positions.iter().copied());
+        let nodes = plant.graph.positions().iter().zip(plant.graph.flags());
+        let shoot = nodes.filter(|(_, flags)| !flags.is_root());
+        leaves.chain(shoot.map(|(position, _)| position.to_array()))
     };
     let across = |axis: usize| {
         let low = points().map(|p| p[axis]).fold(f32::INFINITY, f32::min);

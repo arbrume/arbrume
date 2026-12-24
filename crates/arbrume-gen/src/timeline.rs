@@ -81,9 +81,10 @@ impl Generator {
     }
 
     /// Writes into `plant` the plant of `timeline` as it stood at the end of growth
-    /// cycle `cycle`, meshed with the options of the timeline. `plant.params.mesh`
-    /// records `max_cycle`. At the last cycle the plant is that of
-    /// [`Generator::generate`]; its guests are on that plant only. Returns the time taken.
+    /// cycle `cycle`, meshed with the options of the timeline and, before the last
+    /// cycle, `max_cycle`. `plant.frame_cycle` records `cycle`. At the last cycle the plant
+    /// is that of [`Generator::generate`]; its guests are on that plant only. Returns the
+    /// time taken.
     ///
     /// # Errors
     ///
@@ -100,27 +101,24 @@ impl Generator {
         let scale = timeline.params.scale;
         let graph = timeline.record.at_cycle(species, scale, cycle);
         let mut graph = crate::rooted::add_at_cycle(species, &timeline.params, cycle, graph);
-        let options = MeshOptions {
-            max_cycle: Some(cycle),
-            ..timeline.params.mesh
-        };
         let last = timeline.record.is_last_cycle(cycle);
-        let meshed = MeshOptions {
-            max_cycle: options.max_cycle.filter(|_| !last),
-            ..options
+        let options = MeshOptions {
+            max_cycle: (!last).then_some(cycle),
+            ..timeline.params.mesh
         };
         plant.guests = if last {
             settle_guests(species, &timeline.params, &mut graph)?
         } else {
             Vec::new()
         };
-        self.mesh_graph(&graph, species, &meshed, plant)?;
+        self.mesh_graph(&graph, species, &options, plant)?;
         plant.graph = graph;
         plant.params = GenParams {
             mesh: options,
             ..timeline.params.clone()
         };
         plant.stats = Stats::of(&plant.graph, &plant.mesh);
+        plant.frame_cycle = Some(cycle);
         plant.guides.clone_from(&timeline.guides);
         Ok(start.elapsed())
     }
@@ -158,7 +156,7 @@ mod tests {
                 generator
                     .frame(&species, &timeline, cycle, &mut plant)
                     .unwrap();
-                assert_eq!(plant.params.mesh.max_cycle, Some(cycle));
+                assert_eq!(plant.shown_cycle(), Some(cycle));
                 assert!(plant.stats.triangles > 0, "{name} {cycle}");
                 heights.push(plant.stats.height);
             }
@@ -183,6 +181,8 @@ mod tests {
             assert_eq!(plant.graph, full.graph, "{name}");
             assert_eq!(plant.mesh, full.mesh, "{name}");
             assert_eq!(plant.stats, full.stats, "{name}");
+            let labels = generator.provenance(&plant, &species).unwrap();
+            assert_eq!(labels, generator.provenance(&full, &species).unwrap());
         }
     }
 }

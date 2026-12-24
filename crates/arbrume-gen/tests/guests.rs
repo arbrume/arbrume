@@ -123,6 +123,23 @@ fn every_way_to_mesh_a_plant_has_its_guests() {
     let mut last = Plant::default();
     generator.frame(&species, &timeline, 13, &mut last).unwrap();
     assert_eq!(last.mesh, plant.mesh);
+    let labels = generator.provenance(&last, &species).unwrap();
+    assert_eq!(labels, generator.provenance(&plant, &species).unwrap());
+}
+
+#[test]
+fn the_last_cycle_of_the_host_does_not_bound_its_guests() {
+    let species = host(2);
+    let mut generator = Generator::new();
+    let plant = generator.generate(&species, &params()).unwrap();
+    let mut cut = plant.clone();
+    let mut options = plant.params.mesh;
+    options.max_cycle = Some(13);
+    generator.remesh(&mut cut, &species, &options).unwrap();
+    assert_eq!(cut.mesh.parts[2..], plant.mesh.parts[2..]);
+    let labels = generator.provenance(&cut, &species).unwrap();
+    let whole = generator.provenance(&plant, &species).unwrap();
+    assert_eq!(labels.parts[2..], whole.parts[2..]);
 }
 
 #[test]

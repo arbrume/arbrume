@@ -111,6 +111,17 @@ pub struct Plant {
     pub guests: Vec<PlantGuest>,
     /// What the guides of the parameters did, when there are some.
     pub guides: Option<GuideReport>,
+    /// For a frame of a growth sequence, the growth cycle it stands at the end of.
+    pub frame_cycle: Option<u16>,
+}
+
+impl Plant {
+    /// The last growth cycle shown: that of a frame, or `max_cycle` of the mesh options;
+    /// `None` for a whole plant.
+    #[must_use]
+    pub fn shown_cycle(&self) -> Option<u16> {
+        self.frame_cycle.or(self.params.mesh.max_cycle)
+    }
 }
 
 /// Wall-clock time of the stages of one generation.

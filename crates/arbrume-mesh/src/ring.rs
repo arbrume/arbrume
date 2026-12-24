@@ -60,7 +60,8 @@ pub(crate) struct Ring {
     /// Mean radius.
     pub radius: f32,
     /// Amplitude of the buttress lobes: the radius at the angle `a` around the ring is
-    /// `radius + lobe * sin(lobes * a)`. Zero when the lobes are below the tolerance.
+    /// `radius + lobe * sin(lobes * a + phase)`, `phase` being `Style::lobe_phase`. Zero
+    /// when the lobes are below the tolerance.
     pub lobe: f32,
     /// Number of sides.
     pub sides: u32,

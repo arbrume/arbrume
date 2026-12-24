@@ -50,6 +50,11 @@ through `chain_id` in the skeleton; that of a foliage vertex is the index of its
 site (`organ_*` arrays). Two id spaces, told apart by the class. Every triangle has the
 three labels of its vertices equal.
 
+Guests (witches' brooms, mistletoe) are parts of their own, after those of the host. Their
+ids go on from the chain count and the organ count of the host, guest after guest, and have
+no row in the skeleton nor in the branch table: an id not below the host's count is that of
+a guest. The axes of order 0 of a guest are labelled `trunk`, like those of the host.
+
 ## `.glb` attributes
 
 With `labels`, each primitive gets two application-specific attributes (glTF 2.0,

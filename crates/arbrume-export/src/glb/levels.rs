@@ -80,8 +80,8 @@ pub struct GlbLevel<'a> {
     pub extras: Option<Value>,
     /// Application-specific vertex attributes of its parts.
     pub extra: &'a [ExtraAttribute<'a>],
-    /// The foliage as instances: when given, the leaf part of `mesh` is not written and
-    /// the templates are instanced under the node of the level instead.
+    /// The foliage as instances: when there are some, the first leaf part of `mesh` is not
+    /// written and the templates are instanced under the node of the level instead.
     pub leaves: Option<LeafInstancing<'a>>,
     /// When given, each alpha-masked base colour texture of the level also gets its whole
     /// mip chain, made this way, as a KTX2 file in a buffer view of the binary chunk
@@ -121,14 +121,13 @@ pub fn write_glb_levels(
         builder.mesh = Some(level.mesh);
         builder.mips = level.base_color_mips;
         let skin = builder.begin_skin(level.mesh, &name);
-        // The instances stand for the first leaf part; the others are those of guests.
-        let first = level
-            .mesh
-            .parts
-            .iter()
-            .position(|p| p.kind == PartKind::Leaf);
+        // The instances stand for the leaf part of the plant, the first one when it has
+        // leaves; the others are those of guests.
+        let parts = &level.mesh.parts;
+        let own_leaves = level.leaves.filter(|leaves| !leaves.instances.is_empty());
+        let replaced = own_leaves.and(parts.iter().position(|p| p.kind == PartKind::Leaf));
         for (part_index, part) in level.mesh.parts.iter().enumerate() {
-            if level.leaves.is_some() && first == Some(part_index) {
+            if replaced == Some(part_index) {
                 continue;
             }
             let own = level.extra.iter().filter(|a| a.part == part_index);

@@ -223,7 +223,8 @@ impl Mesher {
         let counts = self.counts(graph, species, base)?;
         let fewest = self.leaves.fewest;
         if fewest > 0.0 {
-            let needed = level_options(base, fewest, lod, self.caps);
+            // `fewest` is a share of all the leaves, a quality one of those of `base`.
+            let needed = level_options(base, fewest / base.leaf_fraction, lod, self.caps);
             self.caps = DropCaps {
                 radius: needed.min_radius,
                 reach: needed.max_drop_reach,

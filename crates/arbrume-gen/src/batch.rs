@@ -267,6 +267,7 @@ impl Generator {
             ..params.clone()
         };
         plant.stats = Stats::of(&plant.graph, &plant.mesh);
+        plant.frame_cycle = None;
         plant.guides = None;
         Ok(())
     }

@@ -233,6 +233,15 @@ fn continue_runs(before: &mut Vec<VertexRun>, runs: Vec<VertexRun>) {
     }));
 }
 
+/// The options guests are meshed with on a plant meshed with `options`: a guest has its own
+/// age, which the last cycle of its host does not bound.
+const fn guest_options(options: &MeshOptions) -> MeshOptions {
+    MeshOptions {
+        max_cycle: None,
+        ..*options
+    }
+}
+
 /// Appends the vertices and triangles of `from` to `to`.
 fn append(to: &mut MeshBuffers, from: MeshBuffers) {
     let first = to.positions.len() as u32;
@@ -255,10 +264,11 @@ impl Generator {
         options: &MeshOptions,
         mesh: &mut TreeMesh,
     ) -> Result<(), GenError> {
+        let options = guest_options(options);
         let mut added: Vec<(usize, MeshPart)> = Vec::new();
         for guest in guests {
             let meshed = self.meshed(&guest.species);
-            let mut own = self.mesher.mesh(&guest.graph, &meshed, options)?;
+            let mut own = self.mesher.mesh(&guest.graph, &meshed, &options)?;
             if let Some(cache) = self.textures() {
                 cache.get(&guest.species)?.apply(&mut own, &guest.species);
             }
@@ -291,9 +301,10 @@ impl Generator {
         options: &MeshOptions,
         counts: &mut MeshCounts,
     ) -> Result<(), GenError> {
+        let options = guest_options(options);
         for guest in guests {
             let meshed = self.meshed(&guest.species);
-            let own = self.mesher.counts(&guest.graph, &meshed, options)?;
+            let own = self.mesher.counts(&guest.graph, &meshed, &options)?;
             counts.bark_vertices += own.bark_vertices;
             counts.bark_triangles += own.bark_triangles;
             counts.leaves += own.leaves;
@@ -312,11 +323,12 @@ impl Generator {
         options: &MeshOptions,
         provenance: &mut MeshProvenance,
     ) -> Result<(), GenError> {
+        let options = guest_options(options);
         let mut added: Vec<(usize, PartKind, Vec<VertexRun>)> = Vec::new();
         let (mut chains, mut organs) = (graph.chain_count() as u32, graph.organs().len() as u32);
         for guest in guests {
             let meshed = self.meshed(&guest.species);
-            let own = self.mesher.provenance(&guest.graph, &meshed, options)?;
+            let own = self.mesher.provenance(&guest.graph, &meshed, &options)?;
             for (kind, mut runs) in own.parts {
                 let shift = if kind == PartKind::Bark {
                     chains

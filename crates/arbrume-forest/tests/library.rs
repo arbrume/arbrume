@@ -35,6 +35,18 @@ fn the_roots_do_not_count_in_the_size_of_a_variant() {
 }
 
 #[test]
+fn a_rooted_variant_without_foliage_has_a_width() {
+    let mut specs = [spec("spruce_like", 12), spec("spruce_like_rooted", 12)];
+    for spec in &mut specs {
+        spec.species.foliage.enabled = false;
+    }
+    let library = build_library(&specs, &LibrarySettings::default()).unwrap();
+    let [bare, rooted] = [library[0].crown_radius(), library[1].crown_radius()];
+    assert!(bare > 0.5);
+    assert!((rooted - bare).abs() < 0.2, "{rooted} m, {bare} m bare");
+}
+
+#[test]
 fn a_textured_library_grows_plants_with_guests() {
     let settings = LibrarySettings {
         quality: 0.3,
