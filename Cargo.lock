@@ -96,6 +96,7 @@ dependencies = [
  "arbrume-ecosystem",
  "arbrume-export",
  "arbrume-fit",
+ "arbrume-floor",
  "arbrume-forest",
  "arbrume-gen",
  "arbrume-grow",
@@ -178,6 +179,22 @@ dependencies = [
  "serde_json",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "arbrume-floor"
+version = "0.1.0"
+dependencies = [
+ "arbrume-core",
+ "arbrume-gen",
+ "arbrume-lod",
+ "arbrume-mesh",
+ "arbrume-texture",
+ "glam",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

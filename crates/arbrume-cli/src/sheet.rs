@@ -357,7 +357,7 @@ fn report(cell: &Cell, plant: &Plant, elapsed: std::time::Duration) -> String {
 }
 
 /// Copies `tile` into `sheet` with its top left corner at `(left, top)`.
-fn paste(sheet: &mut Image, tile: &Image, left: u32, top: u32) {
+pub fn paste(sheet: &mut Image, tile: &Image, left: u32, top: u32) {
     let row_bytes = 4 * tile.width as usize;
     for y in 0..tile.height {
         let from = y as usize * row_bytes;

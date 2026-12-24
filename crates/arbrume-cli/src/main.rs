@@ -15,6 +15,7 @@
 //!   plant in an image;
 //! * `forest`: place a forest of a config file over a terrain and write its variant
 //!   library, an instanced file and instance tables;
+//! * `floor`: make rocks, stumps, fallen trunks and mushrooms of the forest floor;
 //! * `ecosystem`: simulate years of forest succession over a terrain, on the graphics
 //!   card or the processor, and write the trees as tables;
 //! * `pack`: author, validate, build, install and list species packs; their species
@@ -33,6 +34,7 @@ mod ecosystem_cmd;
 mod error;
 mod fit_cmd;
 mod fit_image_cmd;
+mod floor_cmd;
 mod forest_cmd;
 mod lods;
 mod metrics_cmd;
@@ -95,6 +97,8 @@ enum Command {
     Sheet(sheet::SheetArgs),
     /// Place a forest over a terrain and write its variants, instances and tables.
     Forest(Box<forest_cmd::ForestArgs>),
+    /// Make rocks, stumps, fallen trunks and mushrooms of the forest floor.
+    Floor(floor_cmd::FloorArgs),
     /// Simulate years of forest succession over a terrain and write its trees.
     Ecosystem(Box<ecosystem_cmd::EcosystemArgs>),
 }
@@ -135,6 +139,7 @@ fn run(cli: Cli) -> Result<(), CliError> {
         Command::Pack(command) => pack_cmd::run(&command),
         Command::Sheet(args) => sheet::run(&args),
         Command::Forest(args) => forest_cmd::run(&args),
+        Command::Floor(args) => floor_cmd::run(&args),
         Command::Ecosystem(args) => ecosystem_cmd::run(&args),
     }
 }
