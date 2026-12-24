@@ -1,7 +1,7 @@
 # Larch-like deciduous conifer: a straight trunk, level limbs with thin hanging
 # branchlets, and soft light-green needles in small tufts, in an airy cone.
 #
-# Typical size at age 40: about 18 m tall, crown 8 m wide, trunk 0.4 m across at the
+# Typical size at age 40: about 18.5 m tall, crown 11 m wide, trunk 0.4 m across at the
 # base. Every value is a starting point chosen by eye, not a measurement. A twig is one
 # hanging branchlet set with tufts of needles, with fins for their bulk.
 
@@ -17,9 +17,9 @@ max_order = 1
 phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
 
 [growth]
-axis_length = { by_order = [20.0, 5.2] }
+axis_length = { by_order = [44.0, [[0.0, 5.2], [1.0, 3.0]]] }
 apical_dominance = 0.85
-shoot_length = { by_order = [[[0.0, 0.6], [1.0, 0.3]], [[0.0, 0.4], [1.0, 0.2]]] }
+shoot_length = { by_order = [[[0.0, 0.49], [1.0, 0.40]], [[0.0, 0.18], [0.1, 0.29], [1.0, 0.18]]] }
 length_variation = { by_order = [0.05, 0.15] }
 internode_length = { by_order = [0.3, 0.108] }
 branch_probability = 0.9
@@ -56,12 +56,12 @@ shape = "needle"
 segments = 1
 petiole_length = 0.0
 inclination_deg = 65.0
-size_along_axis = [[0.0, 0.5], [0.3, 1.0], [0.7, 0.8], [1.0, 0.35]]
+size_along_axis = [[0.0, 0.25], [0.12, 0.65], [0.3, 1.0], [0.7, 0.8], [1.0, 0.35]]
 retention_cycles = 14
 density = 1.0
 per_node = 4
 min_order = 1
-color = [0.14, 0.31, 0.06]
+color = [0.169, 0.299, 0.082]
 hue_variation = 0.12
 brightness_variation = 0.3
 size_variation = 0.25

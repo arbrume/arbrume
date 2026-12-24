@@ -48,7 +48,9 @@ pub struct MeshOptions {
     pub min_radius: f32,
     /// Fraction of the leaves to keep, in `[0, 1]`. Leaves are stored in a random order
     /// and the first `ceil(fraction * count)` are kept, each enlarged by
-    /// `sqrt(count / kept)` so that the total area is preserved. 0 gives no leaves.
+    /// `sqrt(count / kept)` so that the total area is preserved. On a small plant more
+    /// leaves are kept, so that none is drawn longer than the plant allows. 0 gives no
+    /// leaves.
     pub leaf_fraction: f32,
     /// When set, the plant is meshed as it was at the end of this growth cycle: nodes and
     /// leaves born later are left out, and leaves older than the retention of the species

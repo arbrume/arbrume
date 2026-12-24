@@ -28,7 +28,7 @@ From the command line, `arbrume gen --lods 3 --billboard --wind` writes the chai
 | Entry point | Use |
 |---|---|
 | `Mesher::lod_chain(graph, species, base, &LodOptions)` (`arbrume-mesh`) | plans the mesh levels: options, counts, budget and screen size of each; builds nothing |
-| `arbrume_mesh::lod::level_options(base, quality, lod, radius_cap)` | the mesh options of one quality |
+| `arbrume_mesh::lod::level_options(base, quality, lod, caps)` | the mesh options of one quality |
 | `Generator::lod_chain(&plant, species, &LodSettings)` (`arbrume-gen`) | meshes every level and bakes the billboard; returns `LodMesh` values |
 | `bake_billboard(mesh, &BillboardOptions)` (`arbrume-lod`) | the billboard part of any mesh |
 | `write_glb_levels(&[GlbLevel], options, &ExportOptions, out)` (`arbrume-export`) | all levels in one `.glb` |
@@ -48,12 +48,21 @@ unchanged (`q = 1`):
   reattached to the nearest point of its nearest kept ancestor, on the surface of that
   axis (`OrphanLeaves::Reattach`), so no leaf floats, and the reach limit bounds how far a
   leaf moves, which keeps the outline of the crown. The cut never reaches half the base
-  radius of the thinnest root axis, so a level keeps its trunk.
+  radius of the thinnest root axis, so a level keeps its trunk. Under the quality at which
+  no more leaves can be left out (below), no larger axis is dropped either: the few leaves
+  or twigs that stay need the branches that hold them out.
 - **Leaf prefix**: the leaf buffer keeps its first fraction `q` of leaves, each enlarged
   so that the total leaf area is preserved. Leaves are stored in a random order that
   depends only on the seed and the organ index, so the leaves of a level are exactly the
   first leaves of every level above (the stochastic simplification of Cook et al. 2007,
-  used for foliage by Livny et al. 2011 and Pirk et al. 2012).
+  used for foliage by Livny et al. 2011 and Pirk et al. 2012). An enlarged leaf or twig is
+  at most 35 % of the size of the plant long (the geometric mean of its height and
+  width), or 15 % longer than it was when it already was that long, as a blade of grass is.
+  A single leaf that would grow longer is widened instead, by at most 15 % of the size of
+  the plant; when that does not make up the area, the level keeps more leaves. A twig is
+  measured with all its leaves: those of a thinned twig, enlarged in turn, may reach a
+  little farther. In a growth frame the size is that of the plant at that age. The two
+  shares were chosen by eye on the presets.
 - **Twig templates**: a twig keeps `max(1, round(q^twig_exponent n))` of its `n` leaves,
   spread along its stem and enlarged by `sqrt(n / kept)` (`MeshOptions::twig_leaf_fraction`).
   The twigs of a bare plant (`foliage.bare`) keep all their side shoots.
@@ -63,9 +72,14 @@ unchanged (`q = 1`):
 mesher (`Mesher::counts`), which builds no buffer: starting from the quality the ratio
 predicts, the quality is multiplied by the square root of the budget over the count,
 times 0.97 so that it lands below, at most six times; the largest count within the budget
-and within the count of the level above is kept. Every level is therefore within its
-budget and smaller than the one above (the tests check both on presets). The budget of a
-plant whose coarsest mesh still exceeds it is missed rather than met by dropping more.
+and within the count of the level above is kept. When none of the qualities tried fits,
+the level misses its budget: it is the lightest mesh found, which can be that of the level
+above, but never a heavier one. Grasses, herbs and small shrubs get there after
+one to three levels, since their few leaves cannot be enlarged much. Conifers do too,
+sooner when young: `spruce_like` misses the budget of the third level at age 12 (1.8 times
+the triangles) and 15 (1.2 times), and `conifer` at age 10 (1.2 times); a middle-aged
+`spruce_like` misses that of the fourth, and `conifer`, `cypress_like` and the climbers that
+of the fifth.
 
 **Screen size.** A level stays faithful while its tolerance projects to at most
 `pixel_error` pixels. For a plant of height `h` and a level of tolerance `e`, that is

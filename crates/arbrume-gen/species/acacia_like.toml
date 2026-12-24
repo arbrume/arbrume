@@ -74,7 +74,7 @@ inclination_deg = 70.0
 retention_cycles = 4
 density = 1.0
 per_node = 1
-color = [0.11, 0.24, 0.05]
+color = [0.132, 0.232, 0.066]
 hue_variation = 0.1
 brightness_variation = 0.3
 # A twig is one feathery compound leaf: two ranks of small leaflets.

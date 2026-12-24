@@ -59,7 +59,7 @@ inclination_deg = 65.0
 retention_cycles = 5
 density = 0.9
 per_node = 1
-color = [0.07, 0.17, 0.035]
+color = [0.086, 0.164, 0.046]
 hue_variation = 0.1
 brightness_variation = 0.3
 venation = { kind = "palmate", veins = 2, angle_deg = 60.0 }

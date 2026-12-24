@@ -88,6 +88,63 @@ fn triangle_counts_fall_within_their_budgets() {
     }
 }
 
+/// Height above the ground and largest horizontal reach of `mesh`.
+fn extent(mesh: &TreeMesh) -> [f32; 2] {
+    let points = mesh.parts.iter().flat_map(|part| &part.buffers.positions);
+    points.fold([0.0; 2], |[top, reach], p| {
+        [
+            top.max(p[1]),
+            reach.max(Vec3::new(p[0], 0.0, p[2]).length()),
+        ]
+    })
+}
+
+#[test]
+fn coarse_levels_of_small_plants_keep_their_size() {
+    let plants = [
+        ("clump_grass_like", 5),
+        ("seagrass_like", 10),
+        ("ribbon_grass_like", 8),
+        ("rosette_herb", 4),
+        ("fern_like", 6),
+        ("hedge_shrub", 6),
+    ];
+    for (name, age) in plants {
+        let (species, plant) = grow(name, age);
+        let levels = chain(&species, &plant, None);
+        let [top, reach] = extent(&levels[0].mesh);
+        for (k, level) in levels.iter().enumerate().skip(1) {
+            let [t, r] = extent(&level.mesh);
+            assert!(t < 1.35 * top, "{name} level {k}: {t} m tall, not {top} m");
+            assert!(
+                r < 1.5 * reach,
+                "{name} level {k}: {r} m wide, not {reach} m"
+            );
+            assert!(
+                level.triangles <= levels[k - 1].triangles,
+                "{name} level {k}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_young_conifer_keeps_the_branches_of_its_last_twigs() {
+    for (name, age) in [("spruce_like", 12), ("conifer", 10)] {
+        let (species, plant) = grow(name, age);
+        let levels = chain(&species, &plant, None);
+        let [top, reach] = extent(&levels[0].mesh);
+        for (k, level) in levels.iter().enumerate().skip(1) {
+            let [t, r] = extent(&level.mesh);
+            assert!(t > 0.9 * top, "{name} level {k}: {t} m tall, not {top} m");
+            assert!(
+                r > 0.95 * reach && r < 1.5 * reach,
+                "{name} level {k}: {r} m wide, not {reach} m"
+            );
+        }
+    }
+}
+
 /// Distance from `point` to the surface of chain `chain` of `graph`: to its centerline
 /// minus the radius there, over its nodes born by `max_cycle`.
 fn distance_to_axis(graph: &PlantGraph, chain: u32, point: Vec3) -> f32 {

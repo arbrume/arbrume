@@ -203,7 +203,7 @@ from base to tip, `y` across, `z` towards the upper side.
   `3 n - 1` vertices and `4 (n - 1)` triangles; `n` is `segments` at most, fewer when the
   tolerance is coarse. Whatever `n`, the polygon is widened so that its area is that of
   the smooth outline. A blade of two segments whose fold and bend both stay within the
-  tolerance is drawn flat, as a diamond of two triangles. With `segments = 1` a blade is
+  tolerance is drawn flat, as a diamond of two triangles along the chord of its bend. With `segments = 1` a blade is
   a single flat triangle, widest at its base: a needle.
 - `leaflet_pairs > 0`: a pinnately compound leaf, `2 pairs + 1` blades on a straight
   rachis, the lateral ones at `leaflet_angle_deg` from it.
@@ -313,7 +313,9 @@ Detail is reduced from the graph, not by decimating a mesh.
   is an unbiased sample of the crown (the stochastic simplification of Cook et al. 2007,
   used for foliage by Livny et al. 2011 and Pirk et al. 2012). `leaf_fraction = f` keeps
   the first `ceil(f n)` leaves and multiplies their size by `sqrt(n / kept)`, which
-  preserves the total leaf area. The order of a leaf depends on the seed and on its organ
+  preserves the total leaf area; on a small plant it keeps more of them, and widens narrow
+  blades, so that no leaf reaches far out of the plant ([Levels of detail](lod.md#mesh-levels)).
+  The order of a leaf depends on the seed and on its organ
   index only: the leaves of a lower level are exactly the first leaves of a higher one,
   and the order does not change when the plant is cut at an earlier age.
 

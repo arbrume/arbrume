@@ -158,11 +158,25 @@ impl PlantGraph {
     /// nodes included, radii and organs not included. `None` for an empty graph.
     #[must_use]
     pub fn bounds(&self) -> Option<Aabb> {
-        let (&first, rest) = self.position.split_first()?;
-        let nodes = rest
+        self.bounds_at_cycle(u16::MAX)
+    }
+
+    /// [`PlantGraph::bounds`] of the plant as it was at `cycle`: only the nodes born by
+    /// then count. `None` when there is none.
+    #[must_use]
+    pub fn bounds_at_cycle(&self, cycle: u16) -> Option<Aabb> {
+        let mut nodes = self
+            .position
             .iter()
-            .fold(Aabb::from_point(first), |aabb, &p| aabb.including(p));
-        let roots = self.chains.iter().filter(|chain| chain.attach.is_none());
+            .zip(&self.birth)
+            .filter(|&(_, &birth)| birth <= cycle)
+            .map(|(&position, _)| position);
+        let first = Aabb::from_point(nodes.next()?);
+        let nodes = nodes.fold(first, Aabb::including);
+        let roots = self
+            .chains
+            .iter()
+            .filter(|chain| chain.attach.is_none() && self.birth[chain.first.index()] <= cycle);
         Some(roots.fold(nodes, |aabb, chain| aabb.including(chain.origin)))
     }
 }

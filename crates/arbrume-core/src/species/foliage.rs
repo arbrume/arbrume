@@ -167,6 +167,21 @@ impl Twig {
         self.leaves > 0 || self.fins > 0
     }
 
+    /// Leaves a twig keeps when thinned to `fraction` of them: at least one of those it has.
+    #[must_use]
+    pub fn kept_leaves(&self, fraction: f32) -> u32 {
+        let kept = (fraction * self.leaves as f32).round() as u32;
+        kept.clamp(self.leaves.min(1), self.leaves)
+    }
+
+    /// Factor on the size of the leaves kept by [`Self::kept_leaves`] that preserves the
+    /// leaf area of the twig.
+    #[must_use]
+    pub fn leaf_scale(&self, fraction: f32) -> f32 {
+        let kept = self.kept_leaves(fraction).max(1);
+        (self.leaves.max(1) as f32 / kept as f32).sqrt()
+    }
+
     fn validate(&self) -> Result<(), SpeciesError> {
         let max = f32::MAX;
         let leaves = self.leaves as f32;

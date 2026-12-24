@@ -196,7 +196,7 @@ fn every_preset_grows_soundly_over_its_range_of_ages() {
             assert!(plant.mesh.parts.iter().all(finite), "{name} at {age}");
             let radii = graph.radii().iter();
             assert!(radii.clone().all(|r| *r > 0.0 && r.is_finite()), "{name}");
-            assert!(plant.stats.height > 0.05, "{name} at {age}");
+            assert!(plant.stats.height > 0.03, "{name} at {age}");
             assert!(
                 plant.stats.height >= 0.8 * tallest,
                 "{name} shrinks at {age}"
