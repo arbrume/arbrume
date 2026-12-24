@@ -1,0 +1,103 @@
+# Feather-grass-like plant: a steppe tussock of wiry blades whose heads trail long silver
+# feathers that all lean one way, Stipa pennata-like.
+#
+# Typical size at age 2: 0.75 m tall and 0.7 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Feather-grass-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 15
+stem_spread = 0.04
+stem_scatter = 1.0
+stem_angle = 10.0
+axis_length = 0.42
+shoot_length = 0.63
+length_variation = 0.2
+internode_length = 0.0014
+branch_probability = 0.0
+branching_angle_variation = 6.0
+direction_variation = 0.0
+curvature = 8.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0024
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "ribbon"
+length = 0.38
+width_ratio = 0.0085
+shape = "lanceolate"
+segments = 5
+curvature_deg = 50.0
+petiole_length = 0.0
+inclination_deg = 17.0
+retention_cycles = 4
+twist_deg = 40.0
+size_along_axis = [[0.0, 1.0], [0.04133, 1.0], [0.042, 0.0], [1.0, 0.0]]
+base_shade = 0.5
+tip_tint = [1.0, 0.85, 0.55]
+color = [0.2, 0.255, 0.105]
+roughness = 0.55
+hue_variation = 0.16
+brightness_variation = 0.35
+size_variation = 0.35
+orientation_variation_deg = 12.0
+texture_resolution = 64
+venation = { kind = "parallel", veins = 3 }
+
+[bark]
+color = [0.3, 0.3, 0.13]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.2
+orientation_variation_deg = 9.0
+texture_resolution = 256
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 6
+length = 0.09
+radius = 0.0007
+bend_deg = 20.0
+divergence_deg = 137.5
+pedicel_length = 0.012
+pedicel_angle_deg = 16.0
+color = [0.32, 0.3, 0.13]
+
+[flowers.flower]
+kind = "spikelet"
+size = 0.018
+width_ratio = 0.13
+color = [0.48, 0.42, 0.2]
+color_variation = 0.15
+awns = { count = 1, length = 0.27, width = 0.015, bend_deg = 75.0, feathery = true, color = [0.78, 0.76, 0.68] }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

@@ -76,6 +76,8 @@ impl Stream {
     pub const BARK: Self = Self(10);
     /// Mesh-level variation that is neither foliage nor bark.
     pub const MESH: Self = Self(11);
+    /// Which axes flower, and the shape of their flowers.
+    pub const FLOWER: Self = Self(12);
 
     /// First id of the range reserved for callers outside this list.
     pub const CUSTOM_BASE: u32 = 0x1_0000;

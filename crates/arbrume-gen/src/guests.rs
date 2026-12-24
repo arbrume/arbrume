@@ -12,7 +12,8 @@ use std::sync::Arc;
 use arbrume_core::graph::{ChainId, NodeId, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{
-    MeshBuffers, MeshPart, MeshProvenance, PartKind, TreeMesh, VertexRun, WindTable, WindVertex,
+    MeshBuffers, MeshPart, MeshProvenance, PartKind, SemanticClass, TreeMesh, VertexRun, WindTable,
+    WindVertex,
 };
 use arbrume_core::rng::{Rng, Stream};
 use arbrume_core::species::{Guest, Species, SpeciesError};
@@ -233,6 +234,17 @@ fn continue_runs(before: &mut Vec<VertexRun>, runs: Vec<VertexRun>) {
     }));
 }
 
+/// Whether two parts are the same part of two guests of one species.
+fn same_part(a: &MeshPart, b: &MeshPart) -> bool {
+    a.kind == b.kind && a.is_flowers() == b.is_flowers()
+}
+
+/// Whether `runs` are those of a flower part.
+fn of_flowers(runs: &[VertexRun]) -> bool {
+    let first = runs.first();
+    first.is_some_and(|run| run.class == SemanticClass::Flower)
+}
+
 /// The options guests are meshed with on a plant meshed with `options`: a guest has its own
 /// age, which the last cycle of its host does not bound.
 const fn guest_options(options: &MeshOptions) -> MeshOptions {
@@ -283,7 +295,7 @@ impl Generator {
                 }
                 let same = added
                     .iter_mut()
-                    .find(|(entry, other)| *entry == guest.entry && other.kind == part.kind);
+                    .find(|(entry, other)| *entry == guest.entry && same_part(other, &part));
                 match same {
                     Some((_, other)) => append(&mut other.buffers, part.buffers),
                     None => added.push((guest.entry, part)),
@@ -310,6 +322,8 @@ impl Generator {
             counts.leaves += own.leaves;
             counts.leaf_vertices += own.leaf_vertices;
             counts.leaf_triangles += own.leaf_triangles;
+            counts.flower_vertices += own.flower_vertices;
+            counts.flower_triangles += own.flower_triangles;
         }
         Ok(())
     }
@@ -338,9 +352,11 @@ impl Generator {
                 for run in &mut runs {
                     run.instance += shift;
                 }
-                let same = added
-                    .iter_mut()
-                    .find(|(entry, other, _)| *entry == guest.entry && *other == kind);
+                let same = added.iter_mut().find(|(entry, other, before)| {
+                    *entry == guest.entry
+                        && *other == kind
+                        && of_flowers(before) == of_flowers(&runs)
+                });
                 if let Some((_, _, before)) = same {
                     continue_runs(before, runs);
                 } else {

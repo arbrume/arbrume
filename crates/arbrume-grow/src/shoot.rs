@@ -40,6 +40,9 @@ const FORK: Stream = Stream::custom(0);
 /// Stream of the placement of basal stems.
 const STEM: Stream = Stream::custom(2);
 
+/// Turn between successive stems of a sunflower spiral, in radians.
+const GOLDEN_ANGLE: f32 = 2.399_963_2;
+
 /// The shoot being built.
 #[derive(Debug, Clone, Copy)]
 struct Unit {
@@ -91,11 +94,22 @@ fn node_frame(cx: &Context, meristem: &Meristem) -> NodeFrame {
     }
 }
 
+/// Azimuth and relative distance from the centre of stem `stem` of `stems`, spread over a
+/// disc by `scatter`: a sunflower spiral, which leaves neither gap nor crowd, jittered by
+/// draws of `key` so that the spiral does not show.
+fn scattered(key: u64, (stem, stems): (u32, u32), scatter: f32) -> (f32, f32) {
+    let mut rng = Rng::at(key, 0, STEM, 1 << 32);
+    let share = (stem as f32 + 0.5 + 0.4 * rng.signed()) / stems as f32;
+    let azimuth = GOLDEN_ANGLE * stem as f32 + 0.5 * rng.signed();
+    (azimuth, 1.0 + scatter * (share.max(0.0).sqrt() - 1.0))
+}
+
 /// Creates the resting meristems of the stems that rise from the ground.
 ///
 /// A single stem starts at the origin and points up. Several stems start evenly spaced
 /// on a circle of radius `stem_spread`, the circle being turned by a random angle, and
-/// lean outwards by `stem_angle`.
+/// lean outwards by `stem_angle`. With `stem_scatter` they spread over the disc
+/// ([`scattered`]).
 pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mut F) {
     let growth = &cx.species.growth;
     let stems = u32::from(growth.stems);
@@ -120,12 +134,17 @@ pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mu
         };
         let mut rng = Rng::new(key, 0, STEM);
         let (tip, heading) = if stems > 1 {
-            let azimuth = turn + TAU * stem as f32 / stems as f32;
+            let (azimuth, reach) = if growth.stem_scatter > 0.0 {
+                scattered(key, (stem, stems), growth.stem_scatter)
+            } else {
+                (TAU * stem as f32 / stems as f32, 1.0)
+            };
+            let azimuth = turn + azimuth;
             let outward = Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin());
             let variation = growth.branching_angle_variation.eval(0, 0.0);
-            let lean = (growth.stem_angle + variation * rng.signed()).max(0.0);
+            let lean = (growth.stem_angle * reach + variation * rng.signed()).max(0.0);
             (
-                outward * growth.stem_spread * cx.scale,
+                outward * (growth.stem_spread * reach) * cx.scale,
                 tilt(UP, outward, lean.to_radians()),
             )
         } else {

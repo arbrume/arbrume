@@ -163,7 +163,8 @@ def test_presets(ext) -> None:
         obj.location.x = index * 3.0
         check_counts(ext, obj, f"preset {preset}")
         mesh = obj.data
-        check(len(mesh.materials) == 2, f"{preset}: two material slots")
+        used = {polygon.material_index for polygon in mesh.polygons}
+        check(used == set(range(len(mesh.materials))), f"{preset}: every material slot is used")
         check(mesh.color_attributes.get("Col") is not None, f"{preset}: colour attribute")
         check(mesh.uv_layers.active is not None, f"{preset}: active UV map")
         if index == 0:

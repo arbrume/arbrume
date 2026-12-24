@@ -215,7 +215,7 @@ through the generic attribute API (`position`, `.corner_vert`, `material_index`,
 map, the colour attribute `Col`, and the generator normals as the `custom_normal`
 attribute where Blender reads it as free normals, else
 `normals_split_custom_set_from_vertices`). The attribute API copies each buffer in one
-call. Bark and leaves are two material slots of one mesh, which keeps a regeneration to
+call. Bark, leaves and flowers are material slots of one mesh, which keeps a regeneration to
 one upload and lets scattered copies share one datablock. Materials are created once per
 species, material values and textures: a Principled BSDF whose base colour is the
 material colour multiplied by the colour attribute. A textured part adds Image Texture

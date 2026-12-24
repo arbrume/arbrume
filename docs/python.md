@@ -39,10 +39,10 @@ tree = arbrume.generate(arbrume.preset_toml("shrub"), seed=1)  # TOML text
 tree = arbrume.generate("broadleaf", seed=1, **{"foliage.length": 0.2})
 tree = arbrume.generate("broadleaf", seed=1, overrides={"growth.gnarl": 5.0})
 
-for part in tree.parts:  # bark first, then foliage
+for part in tree.parts:  # bark, leaves, flowers: those the species has; then guests
     print(part.kind, part.material["name"], part.vertices.shape, part.indices.shape)
 
-bark = tree.parts[0]
+bark = next(part for part in tree.parts if part.kind == "bark")
 positions = bark.vertices  # (n, 3) float32, meters, Y up
 triangles = bark.indices  # (m, 3) uint32
 area = (
@@ -98,7 +98,9 @@ too, and `crown_base` is then measured on them.
 the whole mesh, and:
 
 - `parts`: one dict per mesh part, its `kind` (`"bark"`, `"leaf"`), `material` name and
-  `bounds` (`None` for an empty part);
+  `bounds` (`None` for an empty part). Flowers are a second part of kind `"leaf"`, whose
+  material is named `flower`; a grass drawn as ribbons (`bark.drawn = false`) has no bark
+  part;
 - `crown_base`: the height of the lowest leaf vertex above the base, a clearance under
   the foliage rather than a forestry crown base (one low shoot sets it, and it is
   negative for leaves that hang below the base), `None` without leaves;

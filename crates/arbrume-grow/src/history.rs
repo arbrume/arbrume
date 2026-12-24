@@ -20,13 +20,14 @@
 //! throughout.
 //!
 //! The leaf sites the grown plant keeps come first in the record, in the order the grown
-//! plant has them, so a site has the same index in every frame and in the grown plant:
+//! plant has them, so a leaf site has the same index in every frame and in the grown plant:
 //! the random order of the leaves, drawn from that index, does not change from one frame
 //! to the next. At the last cycle of the growth [`GrowthRecord::at_cycle`] gives the
 //! grown plant itself, bit for bit: its radii, and only the leaf sites it keeps, with
-//! their own births ([`GrowthRecord::is_last_cycle`]).
+//! their own births ([`GrowthRecord::is_last_cycle`]). Flower sites follow all the leaf
+//! sites, so their index can differ at the last cycle.
 
-use arbrume_core::graph::{ChainId, PlantGraph};
+use arbrume_core::graph::{ChainId, OrganKind, OrganSite, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::species::{RadiusModel, Species};
 
@@ -37,10 +38,11 @@ pub struct GrowthRecord {
     /// The grown graph, with the leaf sites of every metamer of the leaf-bearing
     /// orders: more than the grown plant shows.
     pub graph: PlantGraph,
-    /// For each organ site of `graph`, the cycle from which it stays leafy for good;
-    /// `u16::MAX` for a site that drops its leaves at the retention of the species.
+    /// For each leaf site of `graph`, the cycle from which it stays leafy for good;
+    /// `u16::MAX` for a site that drops its leaves at the retention of the species. The
+    /// flower sites after them have no entry.
     pub(crate) lasting: Vec<u16>,
-    /// Number of organ sites of the grown plant, the first of `graph`.
+    /// Number of leaf sites of the grown plant, the first of `graph`.
     pub(crate) shown: usize,
     /// Number of growth cycles of the plant.
     pub(crate) age: u16,
@@ -61,7 +63,9 @@ impl GrowthRecord {
     pub fn at_cycle(&self, species: &Species, scale: f32, cycle: u16) -> PlantGraph {
         if self.is_last_cycle(cycle) {
             let mut grown = self.graph.clone();
-            let sites = self.graph.organs()[..self.shown].to_vec();
+            let (leaves, rest) = self.graph.organs().split_at(self.shown);
+            let flowers = rest.iter().filter(|site| site.kind == OrganKind::Flower);
+            let sites: Vec<OrganSite> = leaves.iter().chain(flowers).copied().collect();
             grown.clear_organs();
             for site in sites {
                 grown.add_organ(site);

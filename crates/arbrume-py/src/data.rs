@@ -321,7 +321,7 @@ fn part_stats(plant: &Plant) -> serde_json::Map<String, serde_json::Value> {
         .mesh
         .parts
         .iter()
-        .filter(|part| part.kind == PartKind::Leaf)
+        .filter(|part| part.kind == PartKind::Leaf && !part.is_flowers())
         .flat_map(|part| part.buffers.positions.iter().map(|p| p[1]))
         .reduce(f32::min);
     let mut map = serde_json::Map::new();

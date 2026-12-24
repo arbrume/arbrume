@@ -14,6 +14,7 @@ roots
 brush
 mesh
 junctions
+flowers
 lod
 textures
 wind

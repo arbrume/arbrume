@@ -69,6 +69,7 @@ pub mod competition;
 pub mod confine;
 mod cycle;
 mod distance_field;
+mod flower_sites;
 pub mod guides;
 pub mod history;
 pub mod leaf_fit;
@@ -278,8 +279,8 @@ where
 }
 
 /// Turns a grown plant into its final graph: contiguous chains, the leaf sites that are
-/// retained, radii from the radius model of the species, then bending under weight when
-/// the species asks for it.
+/// retained, radii from the radius model of the species, then bending under weight and
+/// flower sites when the species asks for them.
 #[must_use]
 pub fn finish(plant: Plant, cx: &Context) -> PlantGraph {
     finish_with(plant, cx, None).0
@@ -297,5 +298,8 @@ pub(crate) fn finish_with(
     let shown = shoot::retain_leaves(&mut plant, cx, remap.as_deref(), lasting);
     radii::assign_radii(&mut plant, cx.species, cx.scale);
     bend::bend_under_weight(&mut plant.graph, cx.species.growth.weight_bending);
+    if let Some(flowers) = &cx.species.flowers {
+        flower_sites::add(&mut plant.graph, flowers, cx.seed);
+    }
     (plant.graph, shown)
 }

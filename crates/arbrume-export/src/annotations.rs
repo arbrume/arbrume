@@ -247,7 +247,11 @@ const ARRAYS: [(&str, &str, &str); 34] = [
         "P+1",
         "first vertex of each primitive, then the total",
     ),
-    ("vertex_semantic", "V", "0 trunk, 1 branch, 2 twig, 3 leaf"),
+    (
+        "vertex_semantic",
+        "V",
+        "0 trunk, 1 branch, 2 twig, 3 leaf, 4 root, 5 flower",
+    ),
     (
         "vertex_instance",
         "V",

@@ -136,7 +136,7 @@ impl PointCloud {
         let header = format!(
             "ply\nformat binary_little_endian 1.0\n\
              comment arbrume annotations {}\n\
-             comment semantic 0 trunk 1 branch 2 twig 3 leaf\n\
+             comment semantic 0 trunk 1 branch 2 twig 3 leaf 4 root 5 flower\n\
              element vertex {}\n\
              property float x\nproperty float y\nproperty float z\n\
              property float nx\nproperty float ny\nproperty float nz\n\

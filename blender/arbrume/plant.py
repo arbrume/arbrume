@@ -321,7 +321,7 @@ def material_for(species_name: str, kind: str, data: dict) -> bpy.types.Material
 
 
 def assign_materials(mesh: bpy.types.Mesh, species_name: str, arrays: meshdata.MeshArrays):
-    """Puts one material per part kind in the material slots of ``mesh``."""
+    """Puts the materials of ``arrays`` in the material slots of ``mesh``."""
     for index, (kind, data) in enumerate(zip(arrays.kinds, arrays.materials, strict=True)):
         material = material_for(species_name, kind, data)
         if index < len(mesh.materials):

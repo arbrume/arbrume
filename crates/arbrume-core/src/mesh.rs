@@ -9,7 +9,8 @@
 pub enum PartKind {
     /// Trunk and branches.
     Bark,
-    /// Leaves, needles and other foliage.
+    /// Leaves, needles and other foliage. The flowers of a species are a second part of
+    /// this kind, told apart by [`MeshPart::is_flowers`]: a renderer draws them as leaves.
     Leaf,
     /// Textured planes standing for the whole plant at a distance (billboards or
     /// impostors), with an alpha-masked atlas.
@@ -133,6 +134,17 @@ pub struct WindBranch {
     pub shape: [f32; 2],
 }
 
+/// Name of the material of the flowers of a plant.
+pub const FLOWER_MATERIAL: &str = "flower";
+
+impl MeshPart {
+    /// Whether the part holds the flowers of the plant rather than its leaves.
+    #[must_use]
+    pub fn is_flowers(&self) -> bool {
+        self.kind == PartKind::Leaf && self.material.name == FLOWER_MATERIAL
+    }
+}
+
 /// The complete mesh of one plant.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TreeMesh {
@@ -170,19 +182,22 @@ pub enum SemanticClass {
     Leaf = 3,
     /// An axis of the root system, below the collar.
     Root = 4,
+    /// A flower or a head of flowers with its stalks, instanced at the tip of an axis.
+    Flower = 5,
 }
 
 impl SemanticClass {
     /// Every class, in the order of their numeric values.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Trunk,
         Self::Branch,
         Self::Twig,
         Self::Leaf,
         Self::Root,
+        Self::Flower,
     ];
 
-    /// Lower-case name written to files: `trunk`, `branch`, `twig`, `leaf` or `root`.
+    /// Lower-case name written to files: `trunk`, `branch`, `twig`, `leaf`, `root` or `flower`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -191,6 +206,7 @@ impl SemanticClass {
             Self::Twig => "twig",
             Self::Leaf => "leaf",
             Self::Root => "root",
+            Self::Flower => "flower",
         }
     }
 
@@ -203,6 +219,7 @@ impl SemanticClass {
             2 => Some(Self::Twig),
             3 => Some(Self::Leaf),
             4 => Some(Self::Root),
+            5 => Some(Self::Flower),
             _ => None,
         }
     }
@@ -212,9 +229,9 @@ impl SemanticClass {
 ///
 /// `instance` is the chain id of the axis for [`SemanticClass::Trunk`] and
 /// [`SemanticClass::Branch`], and the organ index of the site for
-/// [`SemanticClass::Twig`] and [`SemanticClass::Leaf`]. In the parts of guests, which
-/// follow those of the host, the ids go on from the chain and organ counts of the host
-/// graph and are not ids of that graph.
+/// [`SemanticClass::Twig`], [`SemanticClass::Leaf`] and [`SemanticClass::Flower`]. In the
+/// parts of guests, which follow those of the host, the ids go on from the chain and organ
+/// counts of the host graph and are not ids of that graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VertexRun {
     /// Index of the first vertex in the buffers of the part.

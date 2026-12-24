@@ -1,0 +1,111 @@
+# Buttercup-like plant: branched stems over deeply cut leaves, with glossy yellow cups held up
+# in the grass, Ranunculus acris-like.
+#
+# Typical size at age 2: 0.5 m tall and 0.4 m wide. Every value is a starting point chosen by
+# eye, not a measurement.
+
+schema_version = 0
+name = "Buttercup-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 9
+stem_spread = 0.045
+stem_scatter = 1.0
+stem_angle = 13.0
+axis_length = 0.36
+shoot_length = 0.54
+length_variation = 0.25
+internode_length = 0.0036
+branch_probability = 0.0
+branching_angle_variation = 6.0
+direction_variation = 5.0
+curvature = -5.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0038
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.07
+width_ratio = 0.95
+shape = "elliptic"
+segments = 4
+curvature_deg = 22.0
+petiole_length = 1.1
+inclination_deg = 42.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.3
+size_variation = 0.25
+orientation_variation_deg = 14.0
+size_along_axis = [[0.0, 1.0], [0.034, 1.0], [0.036, 0.0], [0.2948, 0.0], [0.295, 0.8], [0.305, 0.8], [0.3052, 0.0], [0.5448, 0.0], [0.545, 0.6], [0.555, 0.6], [0.5552, 0.0], [0.7948, 0.0], [0.795, 0.45], [0.805, 0.45], [0.8052, 0.0], [0.9748, 0.0], [0.975, 0.35], [0.985, 0.35], [0.9852, 0.0], [1.0, 0.0]]
+color = [0.105, 0.23, 0.055]
+texture_resolution = 256
+venation = { kind = "palmate", veins = 2 }
+margin = { kind = "lobed", depth = 0.75, irregularity = 0.4 }
+
+[bark]
+color = [0.16, 0.27, 0.08]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.15
+orientation_variation_deg = 16.0
+buds = 0.2
+faded = 0.05
+roughness = 0.28
+
+[flowers.inflorescence]
+kind = "umbel"
+count = 3
+length = 0.012
+radius = 0.0009
+pedicel_length = 0.085
+pedicel_angle_deg = 30.0
+color = [0.16, 0.27, 0.08]
+
+[flowers.flower]
+size = 0.0135
+petals = 5
+width_ratio = 1.02
+opening_deg = 58.0
+curvature_deg = -12.0
+cup = 0.35
+color = [0.8, 0.56, 0.012]
+base_color = [0.74, 0.44, 0.01]
+color_variation = 0.06
+veins = 0.15
+center = { radius = 0.17, height = 1.0, color = [0.36, 0.42, 0.05], stamens = 22, stamen_length = 0.36, stamen_color = [0.78, 0.5, 0.02] }
+sepals = 5
+sepal_length = 0.55
+sepal_color = [0.3, 0.34, 0.08]
+faded = "pod"
+faded_color = [0.2, 0.3, 0.08]
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1

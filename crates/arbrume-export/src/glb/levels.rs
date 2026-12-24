@@ -121,11 +121,15 @@ pub fn write_glb_levels(
         builder.mesh = Some(level.mesh);
         builder.mips = level.base_color_mips;
         let skin = builder.begin_skin(level.mesh, &name);
-        // The instances stand for the leaf part of the plant, the first one when it has
-        // leaves; the others are those of guests.
+        // The instances stand for the leaves of the plant, the first such part when it has
+        // some; the others are those of guests.
         let parts = &level.mesh.parts;
         let own_leaves = level.leaves.filter(|leaves| !leaves.instances.is_empty());
-        let replaced = own_leaves.and(parts.iter().position(|p| p.kind == PartKind::Leaf));
+        let replaced = own_leaves.and(
+            parts
+                .iter()
+                .position(|p| p.kind == PartKind::Leaf && !p.is_flowers()),
+        );
         for (part_index, part) in level.mesh.parts.iter().enumerate() {
             if replaced == Some(part_index) {
                 continue;

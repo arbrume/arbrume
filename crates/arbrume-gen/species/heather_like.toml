@@ -1,0 +1,102 @@
+# Heather-like plant: a low springy cushion of wiry shoots with scale leaves, purple with tiny
+# bells, the cover of moors and of pine woods on sand, Calluna-like.
+#
+# Typical size at age 2: 0.35 m tall and 0.55 m wide. Every value is a starting point chosen
+# by eye, not a measurement.
+
+schema_version = 0
+name = "Heather-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 50
+stem_spread = 0.14
+stem_scatter = 1.0
+stem_angle = 30.0
+axis_length = 0.24
+shoot_length = 0.36
+length_variation = 0.3
+internode_length = 0.022
+branch_probability = 0.0
+branching_angle_variation = 12.0
+direction_variation = 6.0
+curvature = -18.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0055
+taper = [[0.0, 1.0], [1.0, 0.6]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "ribbon"
+length = 0.013
+width_ratio = 0.24
+shape = "lanceolate"
+segments = 2
+curvature_deg = 10.0
+petiole_length = 0.0
+inclination_deg = 42.0
+retention_cycles = 4
+fold_deg = 15.0
+hue_variation = 0.1
+brightness_variation = 0.4
+size_variation = 0.25
+orientation_variation_deg = 14.0
+per_node = 3
+color = [0.1, 0.17, 0.05]
+texture_resolution = 64
+venation = { kind = "parallel", veins = 1 }
+base_shade = 0.7
+
+[bark]
+color = [0.16, 0.1, 0.055]
+texture_resolution = 16
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 6
+size_variation = 0.25
+orientation_variation_deg = 8.0
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 26
+length = 0.1
+radius = 0.0007
+bend_deg = 14.0
+divergence_deg = 137.5
+pedicel_length = 0.0
+pedicel_angle_deg = 70.0
+size_along = [[0.0, 0.9], [0.3, 1.0], [1.0, 0.6]]
+color = [0.16, 0.13, 0.06]
+
+[flowers.flower]
+kind = "spikelet"
+size = 0.0085
+width_ratio = 0.75
+color = [0.5, 0.17, 0.4]
+base_color = [0.36, 0.08, 0.25]
+color_variation = 0.4
+veins = 0.0
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.15
+"foliage.color" = 0.1
