@@ -281,6 +281,13 @@ impl Species {
                     reason: "a species cannot both climb and grow under water".to_owned(),
                 });
             }
+            if self.flowers.is_some() && (aquatic.pads || aquatic.tip_float.is_some()) {
+                return Err(SpeciesError::Invalid {
+                    field: "flowers",
+                    reason: "a species with `aquatic.pads` or `aquatic.tip_float` bears no flowers"
+                        .to_owned(),
+                });
+            }
             aquatic.validate()?;
         }
         self.guests.iter().try_for_each(Guest::validate)?;

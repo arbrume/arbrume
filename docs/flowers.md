@@ -2,7 +2,7 @@
 
 The optional `[flowers]` table of a species puts an inflorescence at the tip of its axes:
 the flowers of herbs and shrubs, and the spikes and plumes of grasses, which are described
-by the same fields. A species without the table is grown and meshed bit for bit as before.
+by the same fields. A species without the table is has no flower sites and no flower part.
 The presets that have it are listed in the [species library](species.md#grasses-and-flowers).
 
 ```toml
@@ -46,8 +46,9 @@ and budgets were chosen by eye on renders; none is a measurement.
 | `panicle` | `branches` along the axis with `count` flowers on the outer part of each | those of the raceme, `branch_length`, `branch_angle_deg` |
 
 `length`, `radius` and `bend_deg` shape the axis, `droop` bends stalks and branches towards
-the ground, `size_along` scales the flowers (the branches too in a panicle) from the base to
-the tip, or from the edge to the middle of an umbel, and `color` is that of the stalks.
+the ground, `size_along` scales the flowers of a raceme from the base to the tip and those of
+an umbel from the edge to the middle; in a panicle, the length of the branches instead.
+`color` is that of the stalks.
 
 `[flowers.flower]`:
 
@@ -99,7 +100,10 @@ quality. With its share, an inflorescence is drawn in the best of these ways tha
 All inflorescences are kept at every level up to 300 per plant; beyond, `leaf_fraction`
 thins them and enlarges the others. The tests require the outline of the flowers to stay
 within 22 % of their extent and each linear colour channel within 0.18 over the two levels
-below the finest, at a triangle ratio of 0.3.
+below the finest, at a triangle ratio of 0.3, on one plant of each preset. Three
+presets drift more over 24 seeds: the outline of `wild_barley_like` by up to 27 % (the tests
+allow it 28 %), the colour of `dandelion_like`, whose yellow heads and grey clocks do not
+thin out alike, by up to 0.35 (0.36), and that of `stitchwort_like` by up to 0.22.
 
 These plants are small already: use quality 1 for level 0. A lower one starts from fewer
 petals.
@@ -115,6 +119,8 @@ below them a small field of the plant.
 
 ## Limits
 
+- An aquatic species with `pads` or a `tip_float` cannot have the table: its axes end in a
+  pad or a float. The other [aquatic species](underwater.md) can.
 - A stalk that carries an inflorescence is an axis like any other: culms have no swollen
   nodes or leaf sheaths.
 - Every axis flowers at every age; there is no calendar. Set `share`, `buds` and `faded`.

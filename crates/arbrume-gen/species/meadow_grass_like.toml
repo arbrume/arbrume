@@ -1,7 +1,7 @@
 # Meadow-grass-like plant: the basic grass of lawns and meadows, a small tuft of fine blades
 # without flower heads, Poa- or Agrostis-like.
 #
-# Typical size at age 2: 0.17 m tall and 0.25 m wide. Every value is a starting point
+# Typical size at age 2: 0.2 m tall and 0.25 m wide. Every value is a starting point
 # chosen by eye, not a measurement. The tillers are not drawn, only their blades, which are
 # ribbons: a tuft costs about 300 triangles and is meant to be scattered by the thousand.
 

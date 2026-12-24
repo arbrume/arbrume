@@ -528,7 +528,8 @@ under a second.
   aquatic stages.
 - The large float of `tip_float` is meshed as part of the stipe and has no closed cap
   where it narrows back to the tip.
-- No flowers; no epiphytes, no fouling, no decay of old blades.
+- `[flowers]` is refused with `pads` or `tip_float`, whose axes end in a pad or a float; no
+  epiphytes, no fouling, no decay of old blades.
 - Corals and sponges are grown as branching shoots, not by accretion of skeleton on a
   surface (Kaandorp et al. 2005) nor limited by the diffusion of nutrients: no massive,
   brain, plate-on-rock or encrusting forms, no form that changes with the flow besides

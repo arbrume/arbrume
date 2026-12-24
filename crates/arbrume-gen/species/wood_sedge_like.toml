@@ -1,7 +1,7 @@
 # Wood-sedge-like plant: a forest-floor clump of broad, soft, arching blades, evergreen, dark
 # above, Carex-like, also a stand-in for woodrushes. The spikes are not drawn.
 #
-# Typical size at age 2: 0.3 m tall and 0.6 m wide. Every value is a starting point chosen
+# Typical size at age 2: 0.5 m tall and 0.6 m wide. Every value is a starting point chosen
 # by eye, not a measurement.
 
 schema_version = 0

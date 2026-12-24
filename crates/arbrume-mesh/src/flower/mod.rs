@@ -20,7 +20,7 @@ mod head;
 
 use crate::axes::{Mount, Mounting};
 use crate::{DEFAULT_TOLERANCE, MeshOptions};
-use arbrume_core::graph::{OrganKind, PlantGraph};
+use arbrume_core::graph::{OrganKind, OrganSite, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::mesh::{MeshBuffers, WindVertex};
 use arbrume_core::rng::{Rng, Stream, mix64};
@@ -70,7 +70,7 @@ impl FlowerSet {
         options: &MeshOptions,
     ) {
         *self = Self::default();
-        let Some(flowers) = flowers else {
+        let Some(flowers) = flowers.filter(|_| options.leaf_fraction > 0.0) else {
             return;
         };
         let graph = mounting.graph;
@@ -90,7 +90,10 @@ impl FlowerSet {
             .max(ALWAYS)
             .min(all);
         if kept < all {
-            sites.sort_by_key(|&organ| (mix64(options.seed ^ u64::from(organ)), organ));
+            sites.sort_by_key(|&organ| {
+                let node = graph.organs()[organ as usize].node.index() as u64;
+                (mix64(options.seed ^ node), node)
+            });
             sites.truncate(kept);
         }
         self.enlargement = (all as f32 / kept as f32).sqrt().min(MAX_ENLARGEMENT);
@@ -106,7 +109,9 @@ impl FlowerSet {
             .collect();
         self.picks = sites
             .iter()
-            .map(|&organ| place_rng(options.seed, organ).below(flowers.variants))
+            .map(|&organ| {
+                place_rng(options.seed, &graph.organs()[organ as usize]).below(flowers.variants)
+            })
             .collect();
         if options.wind {
             let mount = |&organ: &u32| {
@@ -177,7 +182,7 @@ impl FlowerSet {
         for (slot, (&organ, &pick)) in self.organs.iter().zip(&self.picks).enumerate() {
             let template = &self.templates[pick as usize];
             let site = &graph.organs()[organ as usize];
-            let mut rng = place_rng(seed, organ);
+            let mut rng = place_rng(seed, site);
             rng.next_u32();
             let size =
                 site.scale * self.enlargement * flowers.size_variation.mul_add(rng.signed(), 1.0);
@@ -217,7 +222,8 @@ impl FlowerSet {
     }
 }
 
-/// Generator of the draws of the inflorescence at the site `organ`.
-const fn place_rng(seed: u64, organ: u32) -> Rng {
-    Rng::at(seed, organ, Stream::FLOWER, PLACE_DRAW)
+/// Generator of the draws of the inflorescence at `site`, keyed on its node: the index of
+/// a flower site can differ between the frames of a growth sequence.
+fn place_rng(seed: u64, site: &OrganSite) -> Rng {
+    Rng::at(seed, site.node.index() as u32, Stream::FLOWER, PLACE_DRAW)
 }

@@ -3,7 +3,7 @@
 
 use arbrume_core::graph::OrganKind;
 use arbrume_core::mesh::{MeshPart, PartKind, SemanticClass, TreeMesh};
-use arbrume_core::species::Species;
+use arbrume_core::species::{Flowers, Guest, Species};
 use arbrume_gen::{
     GenParams, Generator, LodSettings, Plant, TextureCache, TextureOptions, generate, preset,
     presets,
@@ -128,6 +128,56 @@ fn a_plant_without_the_table_is_the_same_plant_without_its_flowers() {
 }
 
 #[test]
+fn a_mesh_without_leaves_has_no_flowers() {
+    let species = preset("bluebell_like").unwrap();
+    let plant = grown(&species);
+    let options = MeshOptions {
+        leaf_fraction: 0.0,
+        ..MeshOptions::default()
+    };
+    let mesh = mesh_tree(&plant.graph, &species, &options).unwrap();
+    let kinds: Vec<PartKind> = mesh.parts.iter().map(|part| part.kind).collect();
+    assert_eq!(kinds, [PartKind::Bark]);
+}
+
+#[test]
+fn a_flower_is_the_same_in_every_frame() {
+    let mut species = preset("sapling").unwrap();
+    species.flowers = Some(Flowers::default());
+    let mut generator = Generator::new();
+    let timeline = generator.timeline(&species, &GenParams::new(3, 6)).unwrap();
+    let last = timeline.record.at_cycle(&species, 1.0, 5);
+    assert!(last.organs().len() < timeline.record.graph.organs().len());
+    // The same flowers on the grown graph and on the record, which has more leaf sites.
+    let part = |graph| {
+        let mesh = mesh_tree(graph, &species, &MeshOptions::default()).unwrap();
+        flowers(&mesh).buffers.clone()
+    };
+    assert_eq!(part(&last), part(&timeline.record.graph));
+}
+
+#[test]
+fn guests_keep_their_flowers_apart_from_their_leaves() {
+    let mut species = preset("broadleaf").unwrap();
+    species.guests = vec![Guest {
+        species: "heather_like".to_owned(),
+        count: [2, 2],
+        ..Guest::default()
+    }];
+    let mut generator = Generator::new();
+    let params = GenParams::new(5, 10).with_quality(0.3);
+    let plant = generator.generate(&species, &params).unwrap();
+    let flowering: Vec<bool> = plant.mesh.parts.iter().map(MeshPart::is_flowers).collect();
+    assert_eq!(flowering, [false, false, false, false, true]);
+    let labels = generator.provenance(&plant, &species).unwrap();
+    assert_eq!(labels.parts.len(), 5);
+    for ((_, runs), part) in labels.parts.iter().zip(&plant.mesh.parts) {
+        let covered: u32 = runs.iter().map(|run| run.len).sum();
+        assert_eq!(covered as usize, part.buffers.positions.len());
+    }
+}
+
+#[test]
 fn every_inflorescence_has_its_own_label() {
     for name in ["cow_parsley_like", "reed_like"] {
         let species = preset(name).unwrap();
@@ -211,9 +261,17 @@ fn levels_keep_the_extent_and_the_colour_of_the_flowers() {
         for (k, level) in levels[1..3].iter().enumerate() {
             let [l, h] = bounds(&level.mesh);
             let off = (l - low).abs().max((h - high).abs()).max_element();
-            assert!(off < 0.22 * size, "{name} level {}: off by {off} m", k + 1);
+            // The bristles of the spikes shorten the most.
+            let most = if name == "wild_barley_like" {
+                0.28
+            } else {
+                0.22
+            };
+            assert!(off < most * size, "{name} level {}: off by {off} m", k + 1);
             let change = (mean_color(&level.mesh) - color).abs().max_element();
-            assert!(change < 0.18, "{name} level {}: colour {change}", k + 1);
+            // Yellow heads and grey clocks do not thin out alike.
+            let most = if name == "dandelion_like" { 0.36 } else { 0.18 };
+            assert!(change < most, "{name} level {}: colour {change}", k + 1);
         }
     }
 }

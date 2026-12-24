@@ -36,8 +36,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `fern_like` | herb | full shuttlecock of arching fronds with two ranks of feathered pinnae | 2 | 0.8 m | 1.7 m | | 50 k |
 | `rosette_herb` | herb | low clump of large stalked leaves from one point, hosta-like | 1 | 0.45 m | 1 m | | 1.2 k |
 | `clump_grass_like` | grass | garden ornamental grass: a tuft of long thin blades rising from one crown and arching at the tips; its width follows `foliage.length` | 3 | 0.85 m | 1.2 m | | 8 k |
-| `meadow_grass_like` | grass | the basic grass of lawns and meadows: a small tuft of fine ribbon blades, no heads; cheap enough for thousands | 2 | 0.17 m | 0.3 m | | 0.3 k |
-| `wood_sedge_like` | sedge | forest-floor clump of broad, soft, dark blades arching to the ground | 2 | 0.4 m | 0.7 m | | 0.8 k |
+| `meadow_grass_like` | grass | the basic grass of lawns and meadows: a small tuft of fine ribbon blades, no heads; cheap enough for thousands | 2 | 0.2 m | 0.3 m | | 0.3 k |
+| `wood_sedge_like` | sedge | forest-floor clump of broad, soft, dark blades arching to the ground | 2 | 0.5 m | 0.7 m | | 0.8 k |
 | `beach_grass_like` | grass | marram-like tussock of the dunes: stiff, rolled, blue-green blades | 2 | 0.9 m | 1.2 m | | 1.2 k |
 | `fescue_like` | grass | meadow grass in flower: a soft tuft under loose nodding panicles of green and purple spikelets | 2 | 0.9 m | 0.75 m | | 5.8 k |
 | `hair_grass_like` | grass | thread-like blades under a haze of airy, shining, reddish panicles; wavy hair-grass | 2 | 0.6 m | 0.55 m | | 6.5 k |
@@ -49,7 +49,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `wood_anemone_like` | flower | a patch of cut leaves and white stars on the spring forest floor | 2 | 0.2 m | 0.4 m | | 3.4 k |
 | `stitchwort_like` | flower | slender leaning stems, narrow paired leaves, white flowers with split petals | 2 | 0.35 m | 0.45 m | | 4.1 k |
 | `oxeye_daisy_like` | flower | white rays around a yellow disc on wiry stems | 2 | 0.6 m | 0.5 m | | 4.9 k |
-| `dandelion_like` | flower | flat rosette of jagged leaves, yellow heads and clocks of seeds | 2 | 0.35 m | 0.4 m | | 3.3 k |
+| `dandelion_like` | flower | flat rosette of jagged leaves, yellow heads and clocks of seeds | 2 | 0.27 m | 0.4 m | | 3.3 k |
 | `buttercup_like` | flower | branched stems over cut leaves, small yellow cups | 2 | 0.55 m | 0.6 m | | 4.8 k |
 | `bluebell_like` | flower | strap leaves and nodding one-sided stems of violet-blue bells | 2 | 0.35 m | 0.5 m | | 4.9 k |
 | `foxglove_like` | flower | tall spires of drooping purple-pink bells over a rosette of soft leaves | 2 | 1.25 m | 0.65 m | | 4.6 k |

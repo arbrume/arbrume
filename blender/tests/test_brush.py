@@ -134,7 +134,8 @@ def test_the_shipped_presets_have_a_nearest_self_organizing_one() -> None:
         nearest = brush.nearest_self_organizing(data, full)
         assert nearest is not None and brush.is_self_organizing(full[nearest]), name
         if brush.is_self_organizing(data) and not data.get("climbing"):
-            assert nearest == name
+            # Presets of the same habit are equally near.
+            assert np.array_equal(brush.features(full[nearest]), brush.features(data)), name
     broadleaf = full[brush.nearest_self_organizing(full["broadleaf"], full)]
     assert broadleaf["architecture"]["branching_pattern"] != "rhythmic"
     assert brush.nearest_self_organizing(full["pine_like"], full) == "excurrent_conifer"

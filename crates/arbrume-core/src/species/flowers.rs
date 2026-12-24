@@ -124,6 +124,10 @@ impl Inflorescence {
 
     fn validate(&self) -> Result<(), SpeciesError> {
         let max = 100.0;
+        if self.kind == Arrangement::Panicle {
+            let (branches, most) = (self.branches as f32, MAX_FLOWERS as f32);
+            check_range("flowers.inflorescence.branches", branches, 1.0, most)?;
+        }
         let flowers = self.flowers() as f32;
         check_range(
             "flowers.inflorescence.count",
@@ -371,8 +375,11 @@ impl Flower {
         check_range("flowers.flower.curvature_deg", bend, -360.0, 360.0)?;
         check_range("flowers.flower.cup", self.cup, 0.0, 1.0)?;
         check_color("flowers.flower.color", self.color)?;
-        for color in [self.base_color, self.aged_color].into_iter().flatten() {
+        if let Some(color) = self.base_color {
             check_color("flowers.flower.base_color", color)?;
+        }
+        if let Some(color) = self.aged_color {
+            check_color("flowers.flower.aged_color", color)?;
         }
         let variation = self.color_variation;
         check_range("flowers.flower.color_variation", variation, 0.0, 1.0)?;
@@ -547,6 +554,14 @@ mod tests {
                 "inflorescence = { kind = \"raceme\", count = 0 }",
                 "flowers.inflorescence.count",
             ),
+            (
+                "inflorescence = { kind = \"panicle\", count = 12 }",
+                "flowers.inflorescence.branches",
+            ),
+            (
+                "flower = { aged_color = [2.0, 0.0, 0.0] }",
+                "flowers.flower.aged_color",
+            ),
             ("flower = { petals = 500 }", "flowers.flower.petals"),
             (
                 "flower = { color = [1.0, 2.0, 0.0] }",
@@ -561,6 +576,25 @@ mod tests {
                 Err(SpeciesError::Invalid { field: found, .. }) => assert_eq!(found, field),
                 other => panic!("{text}: {other:?}"),
             }
+        }
+    }
+
+    #[test]
+    fn axes_that_end_in_a_pad_or_a_float_bear_no_flowers() {
+        let of = |aquatic| Species::from_toml_str(&format!("[flowers]\n[aquatic]\n{aquatic}"));
+        of("").unwrap();
+        for aquatic in ["pads = true", "[aquatic.tip_float]"] {
+            let refused = of(aquatic);
+            assert!(
+                matches!(
+                    refused,
+                    Err(SpeciesError::Invalid {
+                        field: "flowers",
+                        ..
+                    })
+                ),
+                "{refused:?}"
+            );
         }
     }
 
