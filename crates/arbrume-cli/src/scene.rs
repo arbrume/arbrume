@@ -107,8 +107,10 @@ fn prism(buffers: &mut MeshBuffers, shape: &Shape) {
     };
     let level = |band: u32| {
         let share = band as f32 / BANDS as f32;
-        let y = bounds.min.y + share * (bounds.max.y - bounds.min.y);
-        (y, half_width(y))
+        let height = bounds.max.y - bounds.min.y;
+        let y = bounds.min.y + share * height;
+        // Just below the top, which is rounded and may lie above the shape.
+        (y, half_width(y.min(bounds.max.y - 1e-4 * height)))
     };
     let corner = |x: f32, (y, half): (f32, f32), side: f32| Vec3::new(x, y, middle.z + side * half);
     let (left, right) = (bounds.min.x, bounds.max.x);
@@ -235,5 +237,32 @@ pub fn merge(mesh: &mut TreeMesh, other: &TreeMesh, offset: Vec3) {
         into.uvs.extend_from_slice(&from.uvs);
         into.colors.extend_from_slice(&from.colors);
         into.indices.extend(from.indices.iter().map(|i| i + first));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::prism;
+    use arbrume_core::mesh::MeshBuffers;
+    use arbrume_grow::Shape;
+    use glam::Vec3;
+
+    #[test]
+    fn a_hedge_is_drawn_with_a_flat_top_at_any_height() {
+        for tenths in 0..10 {
+            let shape = Shape::Hedge {
+                base: Vec3::new(1.5, 0.1 * tenths as f32, 0.0),
+                length: 1.5,
+                widths: [1.0, 0.7],
+                height: 1.8,
+                shoulder: 0.0,
+            };
+            let mut buffers = MeshBuffers::default();
+            prism(&mut buffers, &shape);
+            let top = shape.bounds().max.y;
+            let edge = buffers.positions.iter().filter(|p| p[1] >= top);
+            let half = edge.map(|p| p[2]).fold(0.0, f32::max);
+            assert!((half - 0.35).abs() < 0.01, "{half} m at base {tenths}");
+        }
     }
 }

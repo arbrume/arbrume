@@ -75,9 +75,9 @@ fixtures of the growth engine.
 
 ## How the presets are built
 
-Thirteen presets grow in the self-organizing mode (the three climbers, `waterweed_like`,
-`staghorn_coral_like` and the eight of the
-next section); the others use the parametric growth mode ([Growth](growth.md)). All use
+The [climbing presets](#climbing-presets), `waterweed_like`, `staghorn_coral_like`,
+`excurrent_conifer_broomed` and the [self-organizing presets](#self-organizing-presets) grow
+in the self-organizing mode; the others use the parametric growth mode ([Growth](growth.md)). All use
 the foliage and bark of the mesher ([Meshing](mesh.md)). In the parametric presets a few devices recur:
 
 - **Crown shape** is the `axis_length` curve of order 1 over the height of the trunk,

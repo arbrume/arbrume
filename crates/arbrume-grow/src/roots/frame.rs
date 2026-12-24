@@ -11,8 +11,9 @@
 //! The plane is that of the highest point of the ground near the plant, so the turned
 //! frame keeps the soil above its own ground. Everything the stages read is turned with
 //! the plant: the obstacles become a [`Surroundings`] of the turned frame (analytic
-//! shapes turned exactly, a cone or a voxel mask by voxels), and an uneven ground adds
-//! the air above it as one more obstacle, a [`VoxelMask`].
+//! shapes turned exactly, except a cone or a hedge, which are turned by voxels like a
+//! voxel mask), and an uneven ground adds the air above it as one more obstacle, a
+//! [`VoxelMask`].
 //! [`SoilView`] answers the questions of the root stages in the turned frame: how far a
 //! point is from anything that blocks a root, which way is free, how rich the soil is.
 

@@ -293,10 +293,11 @@ impl Shape {
         if let Self::Hedge {
             widths, shoulder, ..
         } = *self
-            && (widths[0].min(widths[1]) < 0.0 || !(0.0..=0.5 * widths[1]).contains(&shoulder))
+            && (!widths.iter().all(|w| w.is_finite() && *w >= 0.0)
+                || !(0.0..=0.5 * widths[1]).contains(&shoulder))
         {
             return Err(format!(
-                "{self:?} needs widths of at least 0 and a shoulder of at most half its top"
+                "{self:?} needs finite widths of at least 0 and a shoulder of at most half its top"
             ));
         }
         Ok(())
@@ -726,6 +727,7 @@ mod tests {
         assert!(square([1.2, 0.8], 0.4).validate().is_ok());
         assert!(square([1.2, 0.8], 0.5).validate().is_err());
         assert!(square([1.2, -0.8], 0.0).validate().is_err());
+        assert!(square([f32::NAN, 0.8], 0.0).validate().is_err());
     }
 
     #[test]
