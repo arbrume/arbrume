@@ -240,7 +240,8 @@ impl Foliage {
         mean(SAMPLES, 0.5) / mean(segments, 0.0)
     }
 
-    /// The rectangle of the leaf and the size of its blades, see [`LeafLayout`].
+    /// The rectangle of the leaf and the size of its blades, see [`LeafLayout`]. That of a
+    /// hinged leaf ([`super::BladeForm::hinged`]) holds the blade alone.
     #[must_use]
     pub fn leaf_layout(&self) -> LeafLayout {
         let pairs = self.leaflet_pairs as f32;
@@ -254,7 +255,11 @@ impl Foliage {
             half_blade.max(blade * sin + half_blade * cos)
         };
         LeafLayout {
-            petiole: self.petiole_length,
+            petiole: if self.blade.hinged() {
+                0.0
+            } else {
+                self.petiole_length
+            },
             rachis: 1.0 - blade,
             blade,
             half_width,

@@ -19,6 +19,7 @@ lod
 textures
 wind
 species
+houseplants
 climbing
 underwater
 packs

@@ -1,0 +1,74 @@
+# Parlor palm, Chamaedorea elegans: a tuft of short, soft feather fronds with eleven to
+# twenty pairs of leaflets on thin green stalks. Sizes follow the botanical data in
+# docs/houseplants.md; angles, counts and colours were set by eye.
+
+schema_version = 0
+name = "Parlor palm-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "plagiotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 180.0 }
+
+[growth]
+stems = 22
+stem_spread = 0.05
+stem_scatter = 1.0
+stem_angle = 34.0
+axis_length = 0.6
+shoot_length = 0.96
+length_variation = 0.35
+internode_length = 0.026
+branch_probability = 0.0
+branching_angle_variation = 12.0
+direction_variation = 0.0
+curvature = 48.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0045
+taper = [[0.0, 1.0], [1.0, 0.3]]
+flare = 0.0
+radial_segments = [3, 5]
+
+[foliage]
+geometry = "outline"
+length = 0.15
+width_ratio = 0.14
+shape = "lanceolate"
+segments = 3
+retention_cycles = 8
+color = [0.065, 0.19, 0.035]
+roughness = 0.4
+texture_resolution = 128
+inclination_deg = 55.0
+petiole_length = 0.0
+curvature_deg = 30.0
+fold_deg = 12.0
+size_along_axis = [[0.0, 0.0], [0.38, 0.0], [0.4, 0.75], [0.6, 1.0], [1.0, 0.7]]
+size_variation = 0.1
+orientation_variation_deg = 9.0
+hue_variation = 0.08
+brightness_variation = 0.25
+venation = { kind = "parallel", veins = 5 }
+
+[bark]
+color = [0.1, 0.2, 0.05]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1

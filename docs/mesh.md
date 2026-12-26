@@ -217,7 +217,7 @@ from base to tip, `y` across, `z` towards the upper side.
   the tolerance, otherwise folded and bent like a blade in one segment fewer than the
   outline would have, which gives it the same triangle count. The leaf material then has
   an alpha cutoff of 0.5. With procedural textures ([Textures](textures.md)) every
-  outline leaf other than a needle is meshed as a card.
+  outline leaf other than a needle or a succulent leaf is meshed as a card.
 - `geometry = "ribbon"`: a strip of two edges that meet at the tip, for the blades of a
   grass. It follows the outline itself, so it needs no alpha mask and stays a ribbon with
   textures. The bend gathers near the tip, the normals of the edges lean outwards, and each
@@ -225,6 +225,13 @@ from base to tip, `y` across, `z` towards the upper side.
   `curvature_deg`, so that a tuft does not droop as one. `segments` counts one more than
   its spans, of which the tolerance keeps enough for the bend: `2 spans - 1` triangles, one
   in the distance. It has no fold and no petiole.
+
+A simple leaf without a twig can have two more forms ([Houseplants](houseplants.md#leaf-fields)).
+With `blade.attachment` or `blade.hinge_deg`, the blade is built alone and turned down about the
+point of its midrib where the petiole ends; the petiole is then a prism of three sides, or one
+triangle when it is thinner than the tolerance, textured with a point of the midrib. With
+`blade.thickness` the leaf is a closed body, open only at its base: elliptic sections of eight
+points along the midrib that meet in a point at the tip.
 
 The kinds have texture coordinates over the bounding rectangle of the leaf
 (`LeafLayout`), `v` from base to tip, mapped into a cell of the leaf atlas of the species
@@ -392,13 +399,14 @@ All defaults are starting points for tuning, not measured values.
 | Field | Default | Meaning |
 |---|---|---|
 | `geometry` | `"outline"` | `"outline"` mesh, `"card"` rectangle or `"ribbon"` (a blade of grass) |
-| `shape` | `"ovate"` | blade outline: `elliptic`, `ovate`, `obovate`, `lanceolate`, `needle`, `strap` (a ribbon of nearly constant width) or `pad` (a floating disc with a notch, centred on its site, never a card; [Underwater plants](underwater.md#geometry)) |
+| `shape` | `"ovate"` | blade outline: `elliptic`, `ovate`, `obovate`, `cordate` (broad base, for hearts), `lanceolate`, `needle`, `strap` (a ribbon of nearly constant width) or `pad` (a floating disc with a notch, centred on its site, never a card; [Underwater plants](underwater.md#geometry)) |
 | `segments` | 4 | most segments along the midrib of a blade (2 to 16), or 1 for a single triangle |
 | `fold_deg` | 15 | angle by which each half of the blade is raised about the midrib |
 | `curvature_deg` | 25 | bend of the blade from base to tip, positive towards its lower side |
 | `twist_deg` | 0 | twist of the blade about its midrib from base to tip |
 | `undulation`, `undulation_waves` | 0, 4 | amplitude of the waves of the margin, as a fraction of the half-width, and their number ([Underwater plants](underwater.md#geometry)) |
 | `petiole_length` | 0.15 | petiole length divided by the leaf length |
+| `[foliage.blade]` | | place and angle of the blade on its petiole, waist, thickness ([Houseplants](houseplants.md#leaf-fields)) |
 | `leaflet_pairs` | 0 | pairs of lateral leaflets of a compound leaf, 0 for a simple leaf (at most 32) |
 | `leaflet_angle_deg` | 55 | angle between a lateral leaflet and the rachis |
 | `size_variation` | 0.15 | relative spread of leaf sizes, in `[0, 1)` |

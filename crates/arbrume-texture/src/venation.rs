@@ -29,6 +29,7 @@
 //! the blade with jittered depth; this is a parametric stand-in for the margin model of
 //! that paper, not its simulation.
 
+use crate::holes::{Cut, cuts};
 use crate::noise::{random, smoothstep};
 use arbrume_core::math::DetMath;
 use arbrume_core::species::{BladeShape, Foliage, MarginKind, PAD_NOTCH_HALF_ANGLE, VenationKind};
@@ -56,6 +57,8 @@ pub(crate) struct Blade<'a> {
     /// Radius of the smooth outline seen from the base, at `RAYS` angles over
     /// `[-pi/2, pi/2]`, for palmate lobes.
     radii: Vec<f32>,
+    /// Holes and splits between the secondary veins.
+    cuts: Vec<Cut>,
     seed: u64,
 }
 
@@ -71,6 +74,7 @@ impl<'a> Blade<'a> {
             ends: [Vec::new(), Vec::new()],
             primaries: Vec::new(),
             radii: Vec::new(),
+            cuts: Vec::new(),
             seed,
         };
         let veins = match foliage.venation.kind {
@@ -86,6 +90,7 @@ impl<'a> Blade<'a> {
         if !blade.primaries.is_empty() {
             blade.measure_radii();
         }
+        blade.cuts = cuts(&blade, foliage, seed);
         (blade, veins)
     }
 
@@ -122,6 +127,11 @@ impl<'a> Blade<'a> {
                 }
             })
             .collect()
+    }
+
+    /// `t` of the ends of the secondary veins on one side, ascending.
+    pub fn vein_ends(&self, side: usize) -> &[f32] {
+        &self.ends[side]
     }
 
     fn jitter(&self, index: u32, side: u32, salt: u64) -> f32 {
@@ -230,9 +240,17 @@ impl<'a> Blade<'a> {
         }
         let side = if q.y < 0.0 { -1.0 } else { 1.0 };
         let across = self.width(q.x.clamp(0.0, 1.0), side) - q.y.abs();
-        let inside = across.min(q.x).min(1.0 - q.x);
+        let form = &self.foliage.blade;
+        let mut inside = across.min(q.x).min(1.0 - q.x);
         if self.foliage.shape == BladeShape::Pad {
-            return inside.min(pad_notch(q));
+            return inside.min(notch(q, 0.5, PAD_NOTCH_HALF_ANGLE));
+        }
+        if form.sinus_deg > 0.0 && form.attachment > 0.0 {
+            let half_angle = 0.5 * form.sinus_deg.to_radians();
+            inside = inside.min(notch(q, form.attachment, half_angle));
+        }
+        for cut in &self.cuts {
+            inside = inside.min(cut.outside(q));
         }
         inside
     }
@@ -356,13 +374,13 @@ fn arc(a: Vec2, c: Vec2, b: Vec2, widths: [f32; 2], pieces: u32) -> Vec<Vein> {
         .collect()
 }
 
-/// Signed distance from the point `q` of a pad (blade frame, centre at `x = 0.5`) out
-/// of its notch: negative inside the wedge that runs from the centre to the base edge.
-fn pad_notch(q: Vec2) -> f32 {
-    let back = 0.5 - q.x;
+/// Signed distance from the point `q` of the frame of a blade out of the notch that runs
+/// from the point `apex` of its midrib to its base edge: negative inside the wedge.
+fn notch(q: Vec2, apex: f32, half_angle: f32) -> f32 {
+    let back = apex - q.x;
     if back <= 0.0 {
-        return q.distance(Vec2::new(0.5, 0.0));
+        return q.distance(Vec2::new(apex, 0.0));
     }
-    let (sin, cos) = PAD_NOTCH_HALF_ANGLE.det_sin_cos();
+    let (sin, cos) = half_angle.det_sin_cos();
     q.y.abs() * cos - back * sin
 }
