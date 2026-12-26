@@ -19,7 +19,7 @@ phyllotaxis = { leaves_per_node = 2, divergence_deg = 180.0 }
 stems = 24
 stem_spread = 0.09
 stem_scatter = 1.0
-stem_angle = 26.0
+stem_angle = 17.0
 axis_length = 1.35
 shoot_length = 2.16
 length_variation = 0.35
@@ -27,7 +27,7 @@ internode_length = 0.024
 branch_probability = 0.0
 branching_angle_variation = 9.0
 direction_variation = 0.0
-curvature = { by_order = [[[0.0, 10.0], [0.4, 40.0], [1.0, 95.0]]] }
+curvature = { by_order = [[[0.0, 10.0], [0.4, 30.0], [1.0, 85.0]]] }
 tropism_weight = 0.0
 
 [geometry]

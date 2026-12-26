@@ -27,7 +27,7 @@ internode_length = 0.065
 branch_probability = 0.0
 branching_angle_variation = 20.0
 direction_variation = 0.0
-curvature = { by_order = [[[0.0, 190.0], [0.3, 330.0], [0.5, 20.0], [1.0, 0.0]]] }
+curvature = { by_order = [[[0.0, 300.0], [0.2, 420.0], [0.35, 20.0], [1.0, 0.0]]] }
 tropism_weight = 0.0
 gnarl = 6.0
 

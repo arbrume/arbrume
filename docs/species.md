@@ -94,7 +94,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `tube_sponge_like` | sponge, aquatic | a few upright tubes, each open in a wide osculum | 8 | 0.5 m | 0.23 m | 7 cm | 2 k |
 | `barrel_sponge_like` | sponge, aquatic | one massive open barrel with a deep cavity | 20 | 1.1 m | 0.84 m | 0.6 m | 2.3 k |
 | `aloe_like` | succulent, indoor | rosette of thick tapering grey-green leaves | 2 | 0.45 m | 0.55 m | | 1.5 k |
-| `areca_palm_like` | palm, indoor | dense clump of arching feather fronds on yellowish stalks | 2 | 1.6 m | 2.25 m | | 19 k |
+| `areca_palm_like` | palm, indoor | dense clump of arching feather fronds on yellowish stalks | 2 | 1.7 m | 1.85 m | | 19 k |
 | `banana_like` | herb, indoor | thick false trunk under a crown of very large leaves torn along their veins | 2 | 2.2 m | 3 m | | 0.8 k |
 | `bird_of_paradise_like` | herb, indoor | long stalks, each with a large oblong folded leaf | 2 | 1.55 m | 1.8 m | | 0.9 k |
 | `boston_fern_like` | herb, indoor | mound of arching sword-shaped fronds hanging below their base | 2 | 0.7 m | 1.4 m | | 17 k |
@@ -107,12 +107,12 @@ Triangles are those of one plant at the stated age and full quality.
 | `fiddle_leaf_fig_like` | broadleaf, indoor | straight stems with large fiddle-shaped leaves | 2 | 1.55 m | 1.05 m | | 1.4 k |
 | `jade_plant_like` | succulent, indoor | miniature tree with thick stems and small thick leaves | 6 | 0.4 m | 0.5 m | | 19 k |
 | `monstera_like` | herb, indoor | long stalks holding large heart-shaped leaves with holes and splits | 2 | 0.75 m | 1.75 m | | 0.9 k |
-| `moth_orchid_like` | flower, indoor | few broad leaves, arching stalks of wide flat pink flowers | 2 | 0.55 m | 1 m | | 3.9 k |
+| `moth_orchid_like` | flower, indoor | few broad leaves, arching stalks of wide flat pink flowers | 2 | 0.6 m | 0.6 m | | 3.9 k |
 | `parlor_palm_like` | palm, indoor | tuft of short feather fronds on thin stalks | 2 | 0.65 m | 1.35 m | | 7.0 k |
 | `peace_lily_like` | flower, indoor | clump of stalked pointed leaves under white spathes | 2 | 0.55 m | 0.95 m | | 1.7 k |
-| `philodendron_like` | trailing vine, indoor | shoots of dark heart-shaped leaves hanging below their base | 2 | 1.1 m | 1.55 m | | 8.7 k |
+| `philodendron_like` | trailing vine, indoor | shoots of dark heart-shaped leaves hanging below their base | 2 | 1.15 m | 1.6 m | | 8.7 k |
 | `pilea_like` | herb, indoor | round leaves held near their middle on long stalks | 2 | 19 cm | 0.35 m | | 0.2 k |
-| `pothos_like` | trailing vine, indoor | shoots of marbled heart-shaped leaves hanging below their base | 2 | 1.05 m | 1.35 m | | 5.4 k |
+| `pothos_like` | trailing vine, indoor | shoots of marbled heart-shaped leaves hanging below their base | 2 | 1.1 m | 1.4 m | | 5.3 k |
 | `rubber_plant_like` | broadleaf, indoor | upright stems with a spiral of dark glossy leaves | 2 | 1.15 m | 0.9 m | | 1.4 k |
 | `snake_plant_like` | herb, indoor | stiff upright sword leaves banded in grey-green | 2 | 0.95 m | 0.35 m | | 0.4 k |
 | `spider_plant_like` | herb, indoor | fountain of narrow arching leaves with a white stripe | 2 | 0.45 m | 0.75 m | | 1.1 k |
