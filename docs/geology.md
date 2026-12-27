@@ -26,6 +26,12 @@ let sand = cliffs.sand(Vec2::ZERO, Vec2::new(340.0, 280.0), 0.5);
 Lengths are in meters, Y is up, the sea is at `y = 0` and north is `-z`. Output depends on the
 region, the seed and the box alone.
 
+`Coast::cut_into` cuts land of your own instead: it takes a map of heights, and a function that
+tells where the sea stands at the start (0), where the rock is as the region has it (1), and where
+it is weaker, stronger or never gives way (`f32::INFINITY`). Raise the land to about the height of
+the region along the shore first; lower ground wears faster, so valleys become coves.
+`Rock::land` gives such heights.
+
 ## How it works
 
 1. **Rock.** `Rock` is a stack of beds, each of a kind of the region with its own thickness,
@@ -40,7 +46,7 @@ region, the seed and the box alone.
    sky, as every sinkhole that the sea has reached does.
 4. **Sand.** The waves are followed from the open sea into the coves, slower in the shallows.
    Where they arrive last, sand lies highest: beaches fill the heads of coves and caves and
-   their shorelines bend with the waves.
+   their shorelines bend with the waves. Each 400 m of coast shares its own sand.
 5. **Faces.** `Cliffs` is a solid given by the distance to its surface. The weather brings each
    bed back to its slope, hard beds stand out, and the waterline has a notch. Fins and stacks
    lose less, by their width, and the walls of a washed-out sinkhole hardly any.

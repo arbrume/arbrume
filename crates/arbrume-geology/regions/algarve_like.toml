@@ -87,7 +87,7 @@ ledge = 0.75
 platform = 0.05
 
 [beach]
-sand = 0.13
+sand = 0.2
 slope = 7.3
 berm = 2.4
 color = ["#c49a68", "#d6b680"]

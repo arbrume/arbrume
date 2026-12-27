@@ -213,6 +213,15 @@ impl Rock {
             .collect()
     }
 
+    /// Height of the level land of the region at a place, before the sea came.
+    #[must_use]
+    pub fn land(&self, at: Vec2) -> f32 {
+        let g = &self.region.ground;
+        let far = fbm3((at / 120.0).extend(0.5), 3, self.seed(30));
+        let near = fbm3((at / 21.0).extend(0.5), 2, self.seed(32));
+        g.height + g.relief * (1.5 * far + 0.25 * near)
+    }
+
     /// Resistance to the sea of the rock at the waterline, 1 for sound rock of middling
     /// hardness.
     #[must_use]
@@ -237,10 +246,8 @@ impl Rock {
             let inside = 1.0 - smoothstep(0.4, 1.0, self.joint(set, at) / joints.width.max(1e-3));
             resistance *= mix(1.0, joints.resistance, inside * open);
         }
-        let fill = holes
-            .iter()
-            .any(|h| self.wavering(at).distance(h.center) < h.base);
-        if fill {
+        let edge = self.wavering(at);
+        if holes.iter().any(|h| edge.distance(h.center) < h.base) {
             resistance = self.region.sinkholes.resistance;
         }
         resistance

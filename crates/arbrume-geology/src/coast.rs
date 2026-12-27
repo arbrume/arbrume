@@ -9,6 +9,7 @@ use arbrume_core::noise3::{fbm3, gradient3};
 use glam::Vec2;
 use rayon::prelude::*;
 
+use crate::filed::Filed;
 use crate::map::{Map, signed_distance, travel};
 use crate::rock::{Rock, Sinkhole, bearing, mix, smoothstep};
 
@@ -22,14 +23,21 @@ const LINES: usize = 12;
 const LID: f32 = 3.0;
 /// Half the width from which land counts as whole, in meters.
 pub const STOUT: f32 = 14.0;
+/// Way from its edge at which a sinkhole still matters, in meters.
+const BESIDE: f32 = 16.0;
+/// Way over open water past which land no longer shelters a place, in meters.
+const FETCH: f32 = 400.0;
+/// Way within which even a thin stack is met, in meters.
+const NEAR: f32 = 80.0;
+/// Length of coast that shares its sand, in meters.
+const SHARED: f32 = 400.0;
 /// Height at which a vault starts, over the sea.
 pub(crate) const SPRING: f32 = 1.2;
 
 /// The coast that the sea has cut, in plan.
 #[derive(Debug, Clone)]
 pub struct Coast {
-    /// The sinkholes about it.
-    pub sinkholes: Vec<Sinkhole>,
+    pub(crate) holes: Filed<Sinkhole>,
     /// Distance to the nearest place open to the sky and cut by the sea: positive in the land
     /// and under roofs, negative in the open.
     pub cliff: Map,
@@ -63,8 +71,8 @@ impl Cut {
 }
 
 impl Coast {
-    /// Lets the sea work on `rock` in a box of `size` meters from `origin`, in cells of `cell`
-    /// meters. `sea` tells where it stands at the start.
+    /// Lets the sea work on the land of [`Rock::land`] in a box of `size` meters from `origin`,
+    /// in cells of `cell` meters. `sea` tells where it stands at the start.
     #[must_use]
     pub fn cut(
         rock: &Rock,
@@ -74,16 +82,31 @@ impl Coast {
         sea: impl Fn(Vec2) -> bool + Sync,
     ) -> Self {
         let count = [size.x, size.y].map(|s| (s / cell).ceil().max(4.0) as usize);
-        let sinkholes = rock.sinkholes(origin - 30.0, origin + size + 30.0);
-        let left = Map::from_fn(count, cell, origin, |at| {
-            if sea(at) {
+        let ground = Map::from_fn(count, cell, origin, |at| rock.land(at));
+        Self::cut_into(rock, ground, |at| if sea(at) { 0.0 } else { 1.0 })
+    }
+
+    /// Lets the sea work on land of the heights `ground`, on the same grid. `hold` is 0 where the
+    /// sea stands at the start and elsewhere a factor on the resistance of the rock:
+    /// `f32::INFINITY` keeps a place. Under the first sea, `ground` goes on as beside it.
+    #[must_use]
+    pub fn cut_into(rock: &Rock, ground: Map, hold: impl Fn(Vec2) -> f32 + Sync) -> Self {
+        let (count, cell, origin) = (ground.size, ground.cell, ground.origin);
+        let size = Vec2::new(count[0] as f32, count[1] as f32) * cell;
+        let holes = rock.sinkholes(origin - 30.0, origin + size + 30.0);
+        let holes = Filed::new(holes, |h| (h.center, h.radius.max(h.base) + BESIDE));
+        let left = ground.map(|i, height| {
+            let at = ground.place(i);
+            let hold = hold(at);
+            if hold <= 0.0 {
                 return 0.0;
             }
-            rock.resistance(at, &sinkholes)
+            // Of low land there is less to take away.
+            let tall = smoothstep(0.0, 0.6, height / rock.region().ground.height);
+            hold * rock.resistance(at, holes.near(at)) * mix(0.35, 1.0, tall)
         });
         let cut = wear(rock, left);
-        let ground = Map::from_fn(count, cell, origin, |at| land(rock, at));
-        let roof = roofs(rock, &cut, &ground, &sinkholes);
+        let roof = roofs(rock, &cut, &ground, &holes);
         let sky = cut
             .when
             .map(|i, _| cut.is_sea(i) && roof.data[i].is_infinite());
@@ -96,7 +119,7 @@ impl Coast {
             rock.region().ground.soil * about.max(0.0)
         });
         Self {
-            sinkholes,
+            holes,
             girth: girth(&cliff).blur(1.5),
             cliff: cliff.blur(0.8),
             water: water.blur(0.8),
@@ -106,6 +129,22 @@ impl Coast {
             floor: floor.blur(0.8),
             sand: sand.blur(1.0),
         }
+    }
+}
+
+impl Coast {
+    /// The sinkholes about it.
+    #[must_use]
+    pub fn sinkholes(&self) -> &[Sinkhole] {
+        self.holes.all()
+    }
+
+    /// Height of the land at a place: a fin or stack too slender for its height has broken off.
+    #[must_use]
+    pub fn top(&self, at: Vec2) -> f32 {
+        let (girth, ground) = (self.girth.at(at), self.ground.at(at));
+        let slim = 1.0 - smoothstep(0.8 * STOUT, STOUT, girth);
+        ground - slim * (ground - 5.0 - 3.4 * girth).max(0.0)
     }
 }
 
@@ -129,14 +168,6 @@ fn girth(cliff: &Map) -> Map {
     })
 }
 
-/// Height of the land before the sea came.
-fn land(rock: &Rock, at: Vec2) -> f32 {
-    let g = &rock.region().ground;
-    let far = fbm3((at / 120.0).extend(0.5), 3, rock.seed(30));
-    let near = fbm3((at / 21.0).extend(0.5), 2, rock.seed(32));
-    g.height + g.relief * (1.5 * far + 0.25 * near)
-}
-
 /// Runs the work of the sea: `left` holds the resistance of each cell, 0 for the sea.
 fn wear(rock: &Rock, mut left: Map) -> Cut {
     let mut when = left.map(|_, r| if r > 0.0 { f32::INFINITY } else { 0.0 });
@@ -145,7 +176,7 @@ fn wear(rock: &Rock, mut left: Map) -> Cut {
     for step in 0..STEPS {
         let front: Vec<(usize, f32)> = (0..left.data.len())
             .into_par_iter()
-            .filter(|i| left.data[*i] > 0.0)
+            .filter(|i| left.data[*i] > 0.0 && left.data[*i].is_finite())
             .filter_map(|i| {
                 let faces = faces(&left, i);
                 (faces > 0.0).then(|| (i, faces * rate * swell.at(&left, i)))
@@ -206,9 +237,11 @@ impl Swell {
                 let mut far = stride;
                 loop {
                     match left.index(from + *way * far) {
+                        _ if far > FETCH => return *weight,
                         None => return *weight,
                         Some(n) if left.data[n] > 0.0 => break,
-                        Some(_) => far += stride,
+                        // Far off, where only large things shelter, the steps grow.
+                        Some(_) => far += stride * (far / NEAR).max(1.0),
                     }
                 }
                 // Behind an obstacle the water still moves, more the wider the basin.
@@ -222,11 +255,17 @@ impl Swell {
 }
 
 /// Height of the roof over each cell that the sea has cut, `f32::NEG_INFINITY` where none stands.
-fn roofs(rock: &Rock, cut: &Cut, ground: &Map, holes: &[Sinkhole]) -> Map {
+fn roofs(rock: &Rock, cut: &Cut, ground: &Map, holes: &Filed<Sinkhole>) -> Map {
     let coast = &rock.region().coast;
     let mut open = cut.when.map(|i, _| {
         let at = rock.wavering(cut.when.place(i));
-        cut.is_sea(i) && holes.iter().any(|h| at.distance(h.center) < h.radius)
+        let first = cut.when.data[i] <= 0.0;
+        cut.is_sea(i)
+            && (first
+                || holes
+                    .near(at)
+                    .iter()
+                    .any(|h| at.distance(h.center) < h.radius))
     });
     let widest = cut.when.map(|i, _| {
         let at = cut.when.place(i) / 48.0;
@@ -322,23 +361,56 @@ fn sand(rock: &Rock, cut: &Cut, sky: &Map<bool>, floor: &Map) -> Map {
     let slow = near.map(|_, d| 1.0 + 1.1 * (-d.max(0.0) / 14.0).det_exp());
     let far = travel(&sea, &slow, &start);
     let taken = |i: &usize| sky.data[*i] && cut.when.data[*i] > 0.0;
-    let mut ways: Vec<f32> = (0..far.data.len())
+    let ways: Vec<(Vec2, f32)> = (0..far.data.len())
         .filter(taken)
-        .map(|i| far.data[i])
+        .map(|i| (far.place(i), far.data[i]))
         .collect();
-    ways.sort_unstable_by(f32::total_cmp);
-    let dry = ((1.0 - region.beach.sand) * ways.len() as f32) as usize;
-    let Some(shore) = ways.get(dry).copied() else {
+    let shores = shores(&far, &ways, 1.0 - region.beach.sand);
+    if shores.is_empty() {
         return floor.map(|_, h| h - 1.0);
-    };
+    }
     let height = far.map(|i, way| {
         if way.is_infinite() {
             return f32::NEG_INFINITY;
         }
-        let swash = 0.35 * gradient3((far.place(i) / 14.0).extend(0.0), rock.seed(36));
-        beach(&region.beach, way - shore + 3.0 * swash)
+        let at = far.place(i);
+        let swash = 0.35 * gradient3((at / 14.0).extend(0.0), rock.seed(36));
+        beach(&region.beach, way - shore_at(&shores, at) + 3.0 * swash)
     });
     spread(&height)
+}
+
+/// Way of the waves to the waterline, about places spread over the grid: `sea` is the share of
+/// what the sea took there that stays under water.
+fn shores(far: &Map, ways: &[(Vec2, f32)], sea: f32) -> Vec<(Vec2, f32)> {
+    let size = Vec2::new(far.size[0] as f32, far.size[1] as f32) * far.cell;
+    let count = (size / SHARED).round().max(Vec2::ONE);
+    let part = size / count;
+    (0..(count.x * count.y) as usize)
+        .into_par_iter()
+        .filter_map(|k| {
+            let cell = Vec2::new(k as f32 % count.x, (k as f32 / count.x).floor());
+            let low = far.origin + cell * part;
+            let inside = |at: Vec2| at.cmpge(low).all() && at.cmplt(low + part).all();
+            let mut own: Vec<f32> = (ways.iter().filter(|w| inside(w.0))).map(|w| w.1).collect();
+            own.sort_unstable_by(f32::total_cmp);
+            let middle = low + 0.5 * part;
+            own.get((sea * own.len() as f32) as usize)
+                .map(|way| (middle, *way))
+        })
+        .collect()
+}
+
+/// That way at a place, blended from the places about it.
+fn shore_at(shores: &[(Vec2, f32)], at: Vec2) -> f32 {
+    let (mut sum, mut weights) = (0.0, 0.0);
+    for (place, way) in shores {
+        let t = place.distance(at) / (0.5 * SHARED);
+        let weight = (-t * t).det_exp() + 1e-12;
+        sum += weight * way;
+        weights += weight;
+    }
+    sum / weights
 }
 
 /// The way from the middle of the land to the middle of the sea.
@@ -430,6 +502,31 @@ mod tests {
         let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 80.0);
         assert!(coast.water.at(hole.center) > 1.0);
         assert!(coast.cliff.at(hole.center) < 0.0);
+    }
+
+    #[test]
+    fn a_coast_of_ones_own_keeps_what_is_held_and_opens_at_its_valley() {
+        let region = Region::named("algarve_like").unwrap();
+        let rock = Rock::new(&region, 7).unwrap();
+        let valley = |at: Vec2| (at.x - 250.0).abs() < 40.0;
+        let ground = Map::from_fn([400, 200], 1.0, Vec2::ZERO, |at| {
+            if valley(at) { 3.0 } else { rock.land(at) }
+        });
+        let coast = Coast::cut_into(&rock, ground, |at| match at {
+            _ if at.y > 160.0 => 0.0,
+            _ if at.x < 60.0 => f32::INFINITY,
+            _ => 1.0,
+        });
+        let lost = |low: f32, high: f32| {
+            let columns = (low as i32..high as i32).map(|x| {
+                let sea = |z: &i32| coast.water.at(Vec2::new(x as f32, *z as f32)) > 0.0;
+                (0..160).filter(sea).count() as f32
+            });
+            columns.sum::<f32>() / (high - low)
+        };
+        assert!(lost(2.0, 55.0) < 1.0, "{}", lost(2.0, 55.0));
+        let (open, beside) = (lost(215.0, 285.0), lost(80.0, 200.0));
+        assert!(open > 1.2 * beside, "{open} {beside}");
     }
 
     #[test]

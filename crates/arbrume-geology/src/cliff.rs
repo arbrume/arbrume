@@ -6,8 +6,12 @@ use arbrume_core::noise3::{bits, cells3, fbm3, gradient3, hash3};
 use glam::{Quat, Vec2, Vec3};
 
 use crate::coast::{Coast, STOUT};
+use crate::filed::Filed;
 use crate::region::{RegionError, shades};
 use crate::rock::{Rock, blend, mix, smoothstep};
+
+/// Way from a fallen block within which it is known, in meters.
+const CLEAR: f32 = 3.0;
 
 /// What a place of the surface is made of.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -72,7 +76,7 @@ struct Palette {
 pub struct Cliffs {
     rock: Rock,
     coast: Coast,
-    blocks: Vec<Block>,
+    blocks: Filed<Block>,
     palette: Palette,
 }
 
@@ -107,7 +111,9 @@ impl Cliffs {
             soil: shades(&region.cover.color)?,
             sand: shades(&region.beach.color)?,
         };
-        let blocks = fallen(&rock, &coast);
+        let blocks = Filed::new(fallen(&rock, &coast), |b| {
+            (Vec2::new(b.center.x, b.center.z), b.reach() + CLEAR)
+        });
         Ok(Self {
             rock,
             coast,
@@ -131,7 +137,7 @@ impl Cliffs {
     /// The fallen blocks.
     #[must_use]
     pub fn blocks(&self) -> &[Block] {
-        &self.blocks
+        self.blocks.all()
     }
 
     /// The two colours of the sand, sRGB from 0 to 1.
@@ -143,7 +149,8 @@ impl Cliffs {
     /// About the distance from `p` to the surface of the rock, negative inside.
     #[must_use]
     pub fn distance(&self, p: Vec3) -> f32 {
-        self.solid(&self.column(Vec2::new(p.x, p.z)), p.y, &self.blocks)
+        let at = Vec2::new(p.x, p.z);
+        self.solid(&self.column(at), p.y, self.blocks.near(at))
     }
 
     pub(crate) fn column(&self, at: Vec2) -> Column {
@@ -156,14 +163,13 @@ impl Cliffs {
             .map(|k| rock.joint(k, at))
             .fold(f32::MAX, f32::min);
         let q = rock.wavering(at);
-        let fill = coast.sinkholes.iter().fold([1e3f32; 2], |near, h| {
+        let fill = coast.holes.near(q).iter().fold([1e3f32; 2], |near, h| {
             let d = q.distance(h.center);
             [near[0].min(d - h.radius), near[1].min(d - h.base)]
         });
         // Fins and stacks keep their height: what the weather takes is a share of their width.
         let girth = coast.girth.at(at);
-        // One too slender for its height has broken off.
-        let ground = coast.ground.at(at).min(5.0 + 3.4 * girth);
+        let ground = coast.top(at);
         let foot = rock.layer(stratum).setback;
         let whole = (rock.layer(stratum + ground).setback - foot).max(0.1);
         let thin = 1.0 - smoothstep(0.6 * STOUT, 0.95 * STOUT, girth);
@@ -268,10 +274,10 @@ impl Cliffs {
     #[must_use]
     pub fn skin(&self, p: Vec3, normal: Vec3) -> Skin {
         let c = self.column(Vec2::new(p.x, p.z));
-        let block = self
-            .blocks
-            .iter()
-            .find(|b| b.center.distance_squared(p) < b.reach() * b.reach() && b.distance(p) < 0.35);
+        let block =
+            self.blocks.near(Vec2::new(p.x, p.z)).iter().find(|b| {
+                b.center.distance_squared(p) < b.reach() * b.reach() && b.distance(p) < 0.35
+            });
         if let Some(block) = block {
             let own = block.turn.conjugate() * (p - block.center);
             return self.stone(p, block.stratum + own.y, 1e3);
@@ -331,10 +337,12 @@ fn fallen(rock: &Rock, coast: &Coast) -> Vec<Block> {
     let mut blocks = Vec::new();
     for i in (0..map.data.len()).filter(|i| foot(*i)) {
         let hash = hash3(rock.seed(60), Vec3::new(i as f32, 0.0, 0.0));
-        if bits(hash, 0) >= chance {
+        let at = map.place(i);
+        // Low shores have no falls.
+        let tall = coast.ground.at(at) / rock.region().ground.height;
+        if bits(hash, 0) >= chance * tall.min(1.0) {
             continue;
         }
-        let at = map.place(i);
         let e = map.cell;
         let slope = Vec2::new(
             map.at(at + Vec2::X * e) - map.at(at - Vec2::X * e),

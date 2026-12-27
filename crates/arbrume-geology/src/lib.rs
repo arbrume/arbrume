@@ -25,6 +25,7 @@
 
 mod cliff;
 mod coast;
+mod filed;
 mod map;
 mod region;
 mod rock;
@@ -32,7 +33,7 @@ mod surface;
 
 pub use cliff::{Block, Cliffs, Skin};
 pub use coast::Coast;
-pub use map::Map;
+pub use map::{Map, signed_distance};
 pub use region::{
     Beach, BedKind, Coast as CoastKind, Cover, Fallen, Ground, JointSet, Region, RegionError,
     Sinkholes, Structure,
