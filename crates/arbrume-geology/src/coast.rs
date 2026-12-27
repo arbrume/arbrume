@@ -123,7 +123,10 @@ impl Coast {
             girth: girth(&cliff).blur(1.5),
             cliff: cliff.blur(0.8),
             water: water.blur(0.8),
-            roof: roof.map(|_, h| h.max(-2.0)).blur(0.6),
+            // Past its lip a roof goes on, so that the face above ends there and does not hang down.
+            roof: spread(&roof)
+                .map(|i, h| h.min(ground.data[i] - LID).max(-2.0))
+                .blur(0.6),
             ground,
             soil,
             floor: floor.blur(0.8),
@@ -434,7 +437,7 @@ fn beach(beach: &crate::region::Beach, inland: f32) -> f32 {
     face - over + 0.18 * over
 }
 
-/// Carries the height of the sand a few cells into the rock, so that its edge is hidden in it.
+/// Carries heights a few cells past their edge, so that the edge is hidden in the rock or the air.
 fn spread(height: &Map) -> Map {
     let mut now = height.clone();
     for _ in 0..8 {

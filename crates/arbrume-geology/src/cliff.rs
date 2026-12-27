@@ -153,6 +153,15 @@ impl Cliffs {
         self.solid(&self.column(at), p.y, self.blocks.near(at))
     }
 
+    /// The same at each of `heights` over one place: faster than point by point.
+    #[must_use]
+    pub fn distances(&self, at: Vec2, heights: &[f32]) -> Vec<f32> {
+        let (column, blocks) = (self.column(at), self.blocks.near(at));
+        (heights.iter())
+            .map(|y| self.solid(&column, *y, blocks))
+            .collect()
+    }
+
     pub(crate) fn column(&self, at: Vec2) -> Column {
         let (rock, coast) = (&self.rock, &self.coast);
         let sea = &rock.region().coast;
@@ -232,7 +241,9 @@ impl Cliffs {
         let mut solid = rock.min(earth).max(Self::carved(c, y, stand));
         // Water stands and dissolves in the faces; the soil closes the holes on the top.
         if solid.abs() < 2.0 && y < c.ground - 0.8 {
-            solid = solid.max(self.pits(p, layer.pits, bumps).min(solid + 0.9));
+            // Holes would cut the head off a slender stack.
+            let hole = self.pits(p, layer.pits, bumps) - 1.6 * (1.0 - c.slim);
+            solid = solid.max(hole.min(solid + 0.9));
         }
         let bed = 0.35 * gradient3(p / 1.3, seed(45));
         let floor = y - c.floor - 0.5 * bumps - 0.3 * bed;
