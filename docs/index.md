@@ -26,6 +26,7 @@ raster
 cli
 forest
 floor
+geology
 ecosystem
 annotations
 fitting

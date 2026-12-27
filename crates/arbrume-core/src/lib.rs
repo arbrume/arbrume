@@ -7,6 +7,7 @@
 //! * [`rng`]: counter-based random numbers keyed by seed, node and stream.
 //! * [`grid`]: uniform hash grid for neighbourhood queries.
 //! * [`mesh`]: triangle buffers shared by the mesher and the exporters.
+//! * [`noise3`]: gradient, fractal and cellular noise in space.
 //!
 //! Output is a function of species, parameters, seed and version only: nothing in this
 //! crate depends on thread count, on the iteration order of a hash map, or on time.
@@ -16,5 +17,6 @@ pub mod graph;
 pub mod grid;
 pub mod math;
 pub mod mesh;
+pub mod noise3;
 pub mod rng;
 pub mod species;

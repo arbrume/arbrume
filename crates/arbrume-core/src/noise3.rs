@@ -1,10 +1,11 @@
 //! Noise in space: gradient noise, its fractal sums and cellular noise of a point in
 //! meters or any other unit, hashed with `mix64`, so the same on every platform.
 
-use arbrume_core::rng::mix64;
+use crate::rng::mix64;
 use glam::Vec3;
 
 /// Hash of a lattice point and a seed.
+#[must_use]
 pub fn hash3(seed: u64, cell: Vec3) -> u64 {
     let [x, y, z] = cell
         .to_array()
@@ -13,16 +14,19 @@ pub fn hash3(seed: u64, cell: Vec3) -> u64 {
 }
 
 /// A number in `[0, 1)` from bits `shift..shift + 16` of `hash`.
+#[must_use]
 pub fn bits(hash: u64, shift: u32) -> f32 {
     ((hash >> shift) & 0xFFFF) as f32 / 65536.0
 }
 
 /// A vector of `[-1, 1)^3` from the low bits of `hash`.
+#[must_use]
 pub fn vector(hash: u64) -> Vec3 {
     Vec3::new(bits(hash, 0), bits(hash, 16), bits(hash, 32)) * 2.0 - 1.0
 }
 
 /// Gradient noise at `p`, about in `[-1, 1]`, one wave per unit.
+#[must_use]
 pub fn gradient3(p: Vec3, seed: u64) -> f32 {
     let cell = p.floor();
     let f = p - cell;
@@ -44,6 +48,7 @@ pub fn gradient3(p: Vec3, seed: u64) -> f32 {
 }
 
 /// Fractal sum of `octaves` octaves of [`gradient3`], about in `[-1, 1]`.
+#[must_use]
 pub fn fbm3(p: Vec3, octaves: u32, seed: u64) -> f32 {
     let (mut sum, mut amplitude, mut total, mut p) = (0.0, 1.0, 0.0, p);
     for octave in 0..octaves {
@@ -69,6 +74,7 @@ pub struct Cell3 {
 }
 
 /// Cellular noise at `p`: one feature point per unit cell.
+#[must_use]
 pub fn cells3(p: Vec3, seed: u64) -> Cell3 {
     let base = p.floor();
     let mut nearest = (f32::MAX, 0, Vec3::ZERO);

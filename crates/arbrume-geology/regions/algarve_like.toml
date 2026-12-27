@@ -1,0 +1,98 @@
+# Miocene limestone of the central Algarve: nearly level beds of ochre calcarenite and cream
+# shell beds, pierced by sinkholes full of red sand, cut by the sea into coves and arches.
+# Colours are sRGB, sampled from photographs. docs/geology.md names the sources.
+name = "algarve_like"
+
+[ground]
+height = 23.0
+relief = 3.0
+soil = 0.55
+
+[structure]
+dip = 1.2
+dip_toward = 150.0
+fold_height = 1.1
+fold_length = 130.0
+fault_spacing = 95.0
+fault_throw = 0.9
+fault_strike = 20.0
+
+[[joints]]
+strike = 12.0
+spacing = 17.0
+width = 1.6
+resistance = 0.10
+
+[[joints]]
+strike = 101.0
+spacing = 24.0
+width = 1.4
+resistance = 0.14
+
+[sinkholes]
+per_hectare = 16.0
+radius = [1.8, 7.0]
+bell = 1.8
+resistance = 0.07
+color = ["#b4683a", "#cf8f54"]
+
+[[beds]]
+name = "calcarenite"
+share = 0.46
+thickness = [0.8, 2.4]
+hardness = [0.4, 0.62]
+slope = 73.0
+pits = 0.55
+color = ["#cf9e62", "#e8bd82"]
+
+[[beds]]
+name = "shell bed"
+share = 0.24
+thickness = [0.3, 0.8]
+hardness = [0.82, 1.0]
+slope = 88.0
+pits = 0.9
+color = ["#cfa978", "#e2c698"]
+
+[[beds]]
+name = "siltstone"
+share = 0.18
+thickness = [0.2, 0.7]
+hardness = [0.08, 0.26]
+slope = 46.0
+pits = 0.1
+color = ["#c48150", "#dba168"]
+
+[[beds]]
+name = "pale limestone"
+share = 0.12
+thickness = [0.7, 1.8]
+hardness = [0.6, 0.78]
+slope = 81.0
+pits = 0.3
+color = ["#dcbd8a", "#e8d3a8"]
+
+[cover]
+slope = 38.0
+color = ["#94623d", "#b58a5c"]
+
+[coast]
+retreat = 75.0
+swell_from = 215.0
+swell_spread = 60.0
+roof_span = [9.0, 24.0]
+vault = 1.45
+notch = [0.7, 1.9]
+ledge = 0.75
+platform = 0.05
+
+[beach]
+sand = 0.13
+slope = 7.3
+berm = 2.4
+color = ["#c49a68", "#d6b680"]
+
+[fallen]
+per_100_m = 11.0
+size = [0.5, 4.5]
+runout = 0.86
