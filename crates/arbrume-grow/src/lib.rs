@@ -80,6 +80,7 @@ pub mod plant;
 mod radii;
 pub mod roots;
 pub mod shadow;
+pub mod shears;
 pub mod shedding;
 mod shoot;
 pub mod stage;
@@ -103,13 +104,14 @@ pub use parametric::{GradientFate, TropismBlend};
 pub use plant::{Meristem, MeristemId, MeristemState, Plant, SiteKind};
 pub use roots::{Ground, HeightField, Resource, Soil, add_roots, grow_rooted};
 pub use shadow::{GridStorage, ShadowGrid, ShadowParams};
+pub use shears::Shears;
 pub use shedding::ExposureShedding;
 pub use stage::{
     BudFate, BudSite, Context, Environment, Flush, HeadingInput, NoEnvironment, NoShedding,
     Shedding, ShootOrientation, Stages, Straight,
 };
 pub use stand::{Standing, grow_together, grow_together_to, grow_together_with};
-pub use surroundings::{Cut, Occluder, Shape, Surroundings, VoxelMask};
+pub use surroundings::{Cut, Occluder, Shape, Surroundings, Trim, VoxelMask};
 pub use tubes::Tubes;
 pub use water::Water;
 
@@ -171,7 +173,7 @@ pub fn self_organizing_stages<'a>(
         environment: Competition::new(cx, surroundings, options),
         fate: ResourceFate::new(*cx, surroundings),
         orientation: Confined::new(TropismBlend::new(*cx), cx, surroundings),
-        shedding: ExposureShedding::new(cx),
+        shedding: ExposureShedding::new(cx).cut_in(cx, surroundings, glam::Vec3::ZERO),
     }
 }
 

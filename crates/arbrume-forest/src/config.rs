@@ -571,6 +571,7 @@ impl ForestConfig {
                 impostor: library.impostor.then(ImpostorOptions::default),
                 wind: library.wind,
                 leaf_instances: false,
+                hollow: None,
             },
             textures: library.textures,
             quality: library.quality,

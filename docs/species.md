@@ -268,11 +268,12 @@ sampler leaves it out. Without an envelope it is a round bush, 1.5 m high and 2.
 
 **Clipped domes and balls.** `osmanthus_like` is made for the `dome` envelope with a `cut`
 ([Surroundings](growth.md#surroundings)): the shape of evergreens clipped by hand in nursery
-rows, with steep sides, round shoulders and a foot tucked in above a short trunk. The surface is slightly uneven, and orange flowers stand in the axils; remove
+rows, with steep sides, round shoulders and a foot tucked in above a short trunk. The dome is cut
+every year with a `trim`, and `--hollow` leaves out its inside ([Hollow plants](lod.md#hollow-plants)). The surface is slightly uneven, and orange flowers stand in the axils; remove
 its `[flowers]` table for a tree out of flower.
 
 ```sh
-arbrume gen --species osmanthus_like --age 30 --scale 1 \
+arbrume gen --species osmanthus_like --age 30 --scale 1 --hollow \
     --surroundings examples/hedges/dome.toml --out out/dome
 arbrume gen --config examples/hedges/ball.toml --out out/ball   # small balls
 ```
@@ -282,6 +283,7 @@ the size of the envelope.
 
 It senses space as well as light, which is what covers the underside of a shape that floats
 above the ground: a species that senses light only, such as `cedar_hedge`, stays thin there.
+Leave `cedar_hedge` without a `trim` too: cut every year, it loses its lowest branches.
 
 **The parametric presets in the self-organizing mode.** The other presets are
 parametric, and a caller can still grow one in the self-organizing mode with the

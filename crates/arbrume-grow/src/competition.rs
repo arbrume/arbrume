@@ -128,6 +128,8 @@ struct Sensed {
 #[derive(Debug, Clone)]
 pub struct Competition<'a> {
     surroundings: &'a Surroundings,
+    /// Cycles the plant grows.
+    age: u16,
     /// Position of the plant in the frame of the surroundings and of the grid.
     origin: Vec3,
     shadow: Option<ShadowGrid>,
@@ -179,12 +181,16 @@ impl<'a> Competition<'a> {
                 &fallback
             };
             let density = model.marker_density / (unit * unit * unit);
-            spacing = Markers::spacing(envelope, density, model.marker_limit);
-            Markers::scatter(envelope, cx.seed, density, model.marker_limit)
+            let shoot = growth.shoot_length.eval(0, 0.0) * cx.scale;
+            let between_cuts = surroundings.trim().map_or(0.0, |t| f32::from(t.every));
+            let (margin, limit) = (shoot * between_cuts, model.marker_limit);
+            spacing = Markers::spacing(envelope, margin, density, limit);
+            Markers::scatter(envelope, margin, cx.seed, density, limit)
         });
         let envelope = surroundings.envelope.clone().filter(|_| sensing_space);
         Self {
             surroundings,
+            age: cx.age,
             origin: Vec3::ZERO,
             shadow,
             foreign: Vec::new(),
@@ -271,6 +277,22 @@ impl<'a> Competition<'a> {
             }
             self.cast.push(live);
         }
+    }
+
+    /// Gives back the markers around the shoots cut at the end of the last cycle.
+    fn free_cut_space(&mut self, graph: &PlantGraph, cycle: u16) {
+        let last = (self.surroundings.trim().zip(cycle.checked_sub(1)))
+            .and_then(|(trim, last)| Some((last, trim.cuts_after(last, self.age)?)));
+        let (Some((last, left)), Some(markers)) = (last, &mut self.markers) else {
+            return;
+        };
+        let nodes = graph.positions().iter().zip(graph.flags());
+        let cut: Vec<Vec3> = (nodes.zip(graph.shed_cycles()))
+            .filter(|((_, flags), shed)| flags.is_shed() && **shed == last)
+            .map(|((position, _), _)| *position + self.origin)
+            .filter(|position| self.surroundings.past_cut(*position, left) > 0.0)
+            .collect();
+        markers.free(&cut, self.perception.occupancy);
     }
 
     /// Exposure and preferred direction of a bud at `position`, markers left aside.
@@ -384,8 +406,9 @@ pub fn gravimorphism_factor(axis: Vec3, d: f32) -> f32 {
 }
 
 impl Environment for Competition<'_> {
-    fn sense(&mut self, plant: &mut Plant, _cycle: u16) {
+    fn sense(&mut self, plant: &mut Plant, cycle: u16) {
         self.update_shadow(&plant.graph);
+        self.free_cut_space(&plant.graph, cycle);
         self.collect_buds(&plant.graph);
         let mut sensed = std::mem::take(&mut self.sensed);
         sensed.clear();

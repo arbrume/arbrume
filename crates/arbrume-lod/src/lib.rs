@@ -12,6 +12,9 @@
 //!   the trunk, each showing the whole plant seen along its normal, and optionally one
 //!   horizontal plane through the crown. See [`cross`].
 //!
+//! Near levels of dense plants, a clipped hedge for one, lose what is never seen from
+//! outside: see [`hollow`](mod@hollow).
+//!
 //! The atlas ([`atlas`]) holds, per plane, the albedo of what the plane stands for with
 //! its sky occlusion baked in and the coverage in alpha (base colour texture), and the
 //! tangent-space normal with the depth relative to the plane in alpha (normal texture).
@@ -20,10 +23,13 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+mod body;
 pub mod cloud;
 pub mod cross;
+pub mod hollow;
 pub mod impostor;
 
+pub use hollow::{HollowOptions, hollow};
 pub use impostor::{Impostor, ImpostorOptions, bake_impostor};
 
 use arbrume_core::mesh::{MeshPart, PartKind, TreeMesh};

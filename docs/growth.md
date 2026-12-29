@@ -562,7 +562,34 @@ envelope = { shape = "dome", base = [0.0, 0.45, 0.0], radius = 1.9, height = 4.3
 cut = { relief = 0.12, relief_size = 1.3, regrowth = 0.06, seed = 1 }
 ```
 
-The defaults are 0.05, 1.0, 0.08 and seed 0. The lumps depend on `seed` and on the place,
+**Yearly cuts.** A `trim` table in the `cut` grows the plant the way a hedge is made: it
+grows freely past the envelope and is cut again and again.
+
+```toml
+cut = { relief = 0.12, relief_size = 1.3, regrowth = 0.06, seed = 1, trim = { first = 4, every = 1, rise = 0.012 } }
+```
+
+`first` is the age in cycles of the first cut (3 by default), `every` the number of cycles from
+one cut to the next (1), and `rise` how far the line of the shears moves out at each cut, in
+meters (0.012, the most that hedge guides advise). The last cut, at the final age, follows the
+envelope and its relief. Each cut (`arbrume_grow::shears`):
+
+1. removes every shoot past the line from its last node inside, for good: the wood stays in
+   the graph as shed, so stems keep their girth and a growth sequence shows it;
+2. turns the lateral buds still dormant within 10 cm of the cut into relays of the cut axis, of
+   the same branching order. The resource of the removed shoots goes to them, and those with
+   enough light and space grow in the next cycle;
+3. gives back the markers of free space around the removed shoots.
+
+`regrowth` is then what the shoots of the last cycle kept: the longest stands that far past the
+cut and the others in proportion, from 0 for a hedge just clipped to a full cycle of growth when
+it is longer than any shoot. The number of new shoots depends on the buds within reach of the
+cut, so on `internode_length` and `phyllotaxis`: about 0.8 for each cut axis of `osmanthus_like`,
+whose leaves are 7 to 10 cm apart, where hawthorn gives about 4 (Semple et al. 1994). Without
+`trim` the plant stops at the surface instead and `regrowth` is a noise, which costs less
+time.
+
+The defaults of the other fields are 0.05, 1.0, 0.08 and seed 0. The lumps depend on `seed` and on the place,
 not on the seed of the plant: give each clipped plant its own. A `cut` needs an envelope and
 excludes `soft_envelope`.
 

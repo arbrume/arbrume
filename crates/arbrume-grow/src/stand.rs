@@ -494,7 +494,7 @@ fn start<'a>(
         },
         fate: ResourceFate::new(cx, surroundings).at(standing.position),
         orientation: Confined::new(TropismBlend::new(cx), &cx, surroundings).at(standing.position),
-        shedding: ExposureShedding::new(&cx),
+        shedding: ExposureShedding::new(&cx).cut_in(&cx, surroundings, standing.position),
     };
     let shadow = stages
         .environment

@@ -36,7 +36,8 @@ pub(super) struct Skinning {
 fn joint_centroids(mesh: &TreeMesh, branches: usize, segments: u32) -> Vec<Option<Vec3>> {
     let slots = segments as usize;
     let mut sums = vec![(Vec3::ZERO, 0_u32); branches * slots];
-    for part in mesh.parts.iter().filter(|part| part.kind == PartKind::Bark) {
+    let bark = |part: &&MeshPart| part.kind == PartKind::Bark && !part.is_core();
+    for part in mesh.parts.iter().filter(bark) {
         let table = mesh.wind.as_ref();
         for (wind, &p) in part.buffers.wind.iter().zip(&part.buffers.positions) {
             let branch = wind[4] as usize;

@@ -172,7 +172,7 @@ fn grow_plant(
     let shared = Rc::clone(&steering);
     let mut environment = Guided::new(competition, *cx, guides, shared, options.parallel_markers);
     let mut shedding = Frozen {
-        inner: ExposureShedding::new(cx),
+        inner: ExposureShedding::new(cx).cut_in(cx, surroundings, glam::Vec3::ZERO),
         from: guides.freezes.first().copied(),
     };
     let mut plant = seed_plant(cx, &mut ResourceFate::new(*cx, &phases[0].1));

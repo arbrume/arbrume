@@ -261,6 +261,8 @@ dependencies = [
  "arbrume-raster",
  "glam",
  "png",
+ "rayon",
+ "toml",
 ]
 
 [[package]]

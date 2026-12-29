@@ -575,6 +575,44 @@ pub struct Cut {
     pub regrowth: f32,
     /// Seed of both noises. Plants in the same envelope need the same one.
     pub seed: u64,
+    /// Cuts repeated while the plant grows; `None` for a plant that grows up to the
+    /// surface and stops there, `regrowth` being then drawn from a noise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trim: Option<Trim>,
+}
+
+/// Cuts repeated while a plant grows, the last one at its final age. Between two cuts
+/// the shoots grow freely past the envelope; each cut removes what is past its line and
+/// wakes the buds behind (see [`crate::shears`]).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Trim {
+    /// Age in cycles before which the plant is never cut.
+    pub first: u16,
+    /// Cycles from one cut to the next.
+    pub every: u16,
+    /// Distance in meters by which the line moves out at each cut. The last one is the
+    /// envelope.
+    pub rise: f32,
+}
+
+impl Default for Trim {
+    fn default() -> Self {
+        Self {
+            first: 3,
+            every: 1,
+            rise: 0.012,
+        }
+    }
+}
+
+impl Trim {
+    /// Number of cuts still to come after the one that ends `cycle`, for a plant grown to
+    /// `age`; `None` when no cut is due.
+    pub(crate) fn cuts_after(self, cycle: u16, age: u16) -> Option<u16> {
+        let left = age.saturating_sub(cycle + 1);
+        (cycle + 1 >= self.first && left.is_multiple_of(self.every)).then(|| left / self.every)
+    }
 }
 
 /// Width in meters of a tuft of regrowth.
@@ -587,6 +625,7 @@ impl Default for Cut {
             relief_size: 1.0,
             regrowth: 0.08,
             seed: 0,
+            trim: None,
         }
     }
 }
@@ -597,18 +636,28 @@ impl Cut {
     #[must_use]
     pub fn margin(&self, point: Vec3) -> f32 {
         let lump = gradient3(point / self.relief_size, self.seed);
+        if self.trim.is_some() {
+            return self.relief * lump;
+        }
         let tuft = gradient3(point / TUFT, self.seed.wrapping_add(1)).clamp(0.0, 1.0);
         self.relief * lump + self.regrowth * tuft
     }
 
+    /// How far past the envelope the plant stands at `point` at most, regrowth included.
+    fn reach(&self, point: Vec3) -> f32 {
+        self.margin(point) + self.trim.map_or(0.0, |_| self.regrowth)
+    }
+
     /// Checks that the lengths are finite and not negative.
     fn validate(&self) -> Result<(), String> {
-        let lengths = [self.relief, self.relief_size, self.regrowth];
-        if lengths.iter().all(|l| l.is_finite() && *l >= 0.0) && self.relief_size > 0.0 {
+        let rise = self.trim.map_or(0.0, |trim| trim.rise);
+        let lengths = [self.relief, self.relief_size, self.regrowth, rise];
+        let sized = lengths.iter().all(|l| l.is_finite() && *l >= 0.0) && self.relief_size > 0.0;
+        if sized && self.trim.is_none_or(|trim| trim.every > 0) {
             return Ok(());
         }
         Err(format!(
-            "{self:?} needs finite lengths of at least 0 and a relief_size above 0"
+            "{self:?} needs finite lengths of at least 0, a relief_size and an every above 0"
         ))
     }
 }
@@ -660,6 +709,21 @@ impl Surroundings {
         )
     }
 
+    /// The cuts repeated while the plant grows, if any.
+    pub(crate) fn trim(&self) -> Option<Trim> {
+        self.envelope.as_ref().and(self.cut)?.trim
+    }
+
+    /// Distance from `point` to the line of the cut that `left` more cuts follow,
+    /// positive for a point the shears remove.
+    pub(crate) fn past_cut(&self, point: Vec3, left: u16) -> f32 {
+        let (Some(envelope), Some(cut)) = (&self.envelope, &self.cut) else {
+            return f32::NEG_INFINITY;
+        };
+        let rise = cut.trim.map_or(0.0, |trim| trim.rise);
+        envelope.distance(point) - cut.margin(point) + rise * f32::from(left)
+    }
+
     /// Factor `L` of the exposure of every bud of a plant with the coefficients of
     /// `model` under `canopy_light` (see the [module documentation](self)); 1 under open
     /// sky, or for a model that would not grow in the open either.
@@ -701,7 +765,7 @@ impl Surroundings {
     pub(crate) fn within(&self, point: Vec3, reach: f32) -> bool {
         self.envelope.as_ref().is_none_or(|envelope| {
             self.encloses(envelope, point)
-                || envelope.distance(point) <= reach + self.cut.map_or(0.0, |c| c.margin(point))
+                || envelope.distance(point) <= reach + self.cut.map_or(0.0, |c| c.reach(point))
         })
     }
 
@@ -715,13 +779,14 @@ impl Surroundings {
     /// Whether a shoot may not step from `from` to `to`: `to` is inside a blocking
     /// occluder, or the step leaves an envelope that is not soft. A step that starts
     /// outside the envelope is allowed as long as it comes closer to it, so a trunk can
-    /// rise into a crown envelope that floats above the ground.
+    /// rise into a crown envelope that floats above the ground. An envelope kept by
+    /// repeated cuts stops no step.
     #[must_use]
     pub fn blocks_step(&self, from: Vec3, to: Vec3) -> bool {
         if self.obstructed(to) {
             return true;
         }
-        let Some(envelope) = &self.envelope else {
+        let Some(envelope) = self.envelope.as_ref().filter(|_| self.trim().is_none()) else {
             return false;
         };
         if self.encloses(envelope, to) {
@@ -782,8 +847,57 @@ impl Surroundings {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cut, Occluder, Shape, Surroundings, VoxelMask};
+    use super::{Cut, Occluder, Shape, Surroundings, Trim, VoxelMask};
     use glam::Vec3;
+
+    #[test]
+    fn cuts_end_at_the_final_age_and_the_line_rises_to_the_envelope() {
+        let trim = Trim {
+            first: 4,
+            every: 3,
+            rise: 0.1,
+        };
+        let due: Vec<_> = (0..10).map(|cycle| trim.cuts_after(cycle, 10)).collect();
+        let none = None;
+        let expected = [
+            none,
+            none,
+            none,
+            Some(2),
+            none,
+            none,
+            Some(1),
+            none,
+            none,
+            Some(0),
+        ];
+        assert_eq!(due, expected);
+        let around = Surroundings {
+            envelope: Some(Shape::Sphere {
+                center: Vec3::ZERO,
+                radius: 1.0,
+            }),
+            cut: Some(Cut {
+                relief: 0.0,
+                trim: Some(trim),
+                ..Cut::default()
+            }),
+            ..Surroundings::none()
+        };
+        around.validate().unwrap();
+        assert!(!around.blocks_step(Vec3::X * 0.9, Vec3::X * 1.4));
+        assert!((around.past_cut(Vec3::X, 0)).abs() < 1e-6);
+        assert!((around.past_cut(Vec3::X, 2) - 0.2).abs() < 1e-6);
+        let never = Trim { every: 0, ..trim };
+        let broken = Surroundings {
+            cut: around.cut.map(|cut| Cut {
+                trim: Some(never),
+                ..cut
+            }),
+            ..around
+        };
+        assert!(broken.validate().is_err());
+    }
     use std::sync::Arc;
 
     fn shapes() -> Vec<Shape> {

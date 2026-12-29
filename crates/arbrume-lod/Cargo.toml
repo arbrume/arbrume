@@ -14,7 +14,9 @@ arbrume-core.workspace = true
 arbrume-raster.workspace = true
 glam = "0.34.3"
 png = "0.18.1"
+rayon = "1.10"
 
 [dev-dependencies]
 arbrume-gen.workspace = true
 arbrume-mesh.workspace = true
+toml = "1.2.1"

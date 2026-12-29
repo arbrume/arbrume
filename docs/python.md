@@ -380,7 +380,7 @@ looser = arbrume.generate(
 
 `surroundings` is a dict with `envelope` (a shape, or `None`), `soft_envelope` (default
 `False`; `True` lets shoots and leaves pass the envelope a little, for an uneven crown
-edge), `cut` (a dict of `relief`, `relief_size`, `regrowth` and `seed`, for an envelope
+edge), `cut` (a dict of `relief`, `relief_size`, `regrowth`, `seed` and `trim`, for an envelope
 clipped by hand) and `occluders` (a list), or the path of a surroundings TOML file. A shape dict has a `shape` key (`sphere`,
 `ellipsoid`, `box`, `cylinder`, `cone`, `hedge`, `dome`; [Surroundings](growth.md#surroundings)) and its sizes; an occluder dict adds `blocks`
 (default `True`) and `shade` (default 1). The same surroundings given as a dict and as

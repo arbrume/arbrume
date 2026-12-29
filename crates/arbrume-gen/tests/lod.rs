@@ -49,6 +49,7 @@ fn chain(species: &Species, plant: &Plant, billboard: Option<BillboardMethod>) -
         impostor: None,
         wind: true,
         leaf_instances: false,
+        hollow: None,
     };
     Generator::new()
         .lod_chain(plant, species, &settings)

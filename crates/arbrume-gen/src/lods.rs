@@ -5,7 +5,9 @@ use std::time::{Duration, Instant};
 
 use arbrume_core::mesh::TreeMesh;
 use arbrume_core::species::Species;
-use arbrume_lod::{BillboardOptions, ImpostorOptions, bake_billboard, bake_impostor};
+use arbrume_lod::{
+    BillboardOptions, HollowOptions, ImpostorOptions, bake_billboard, bake_impostor, hollow,
+};
 use arbrume_mesh::{LeafInstances, LodOptions, MeshOptions};
 
 use crate::batch::Generator;
@@ -28,8 +30,11 @@ pub struct LodSettings {
     pub wind: bool,
     /// Also give the foliage of every mesh level as instances of its templates
     /// ([`LodMesh::leaves`]), for exporters that instance it. The foliage of guests is
-    /// only in the mesh.
+    /// only in the mesh. Not given for hollow levels.
     pub leaf_instances: bool,
+    /// Leave out of every mesh level what cannot be seen from outside, for dense plants
+    /// such as clipped hedges (`arbrume_lod::hollow`).
+    pub hollow: Option<HollowOptions>,
 }
 
 /// What one level is made of.
@@ -111,8 +116,10 @@ impl Generator {
             let mut mesh = self.mesher.mesh(&plant.graph, species, &level.options)?;
             self.texture(textured, &mut mesh)?;
             self.mesh_guests(&plant.graph, &plant.guests, &level.options, &mut mesh)?;
-            let mut leaves = settings
-                .leaf_instances
+            if let Some(options) = &settings.hollow {
+                mesh = hollow(&mesh, options);
+            }
+            let mut leaves = (settings.leaf_instances && settings.hollow.is_none())
                 .then(|| {
                     self.mesher
                         .leaf_instances(&plant.graph, species, &level.options)

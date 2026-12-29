@@ -136,6 +136,8 @@ type Bud = (Vec3, Vec3);
 #[derive(Debug, Clone, Default)]
 pub struct Markers {
     points: Vec<Vec3>,
+    /// The markers removed so far, kept only when they may be given back.
+    taken: Option<Vec<Vec3>>,
     grid: HashGrid,
     owner: Vec<u32>,
     sums: Vec<Vec3>,
@@ -152,39 +154,65 @@ impl Markers {
         }
     }
 
-    /// Markers scattered uniformly in `envelope`: about `density` per cubic meter, and
-    /// at most `limit`.
+    /// Markers scattered uniformly in `envelope` and up to `margin` meters around it:
+    /// about `density` per cubic meter, and at most `limit`. With a margin, for shoots that
+    /// grow past the envelope and are cut, [`Markers::free`] gives markers back.
     ///
-    /// Candidate `i` is drawn in the bounding box of the envelope from `(seed, i)` and
-    /// kept when it is inside, so the markers depend on the seed and the envelope only.
+    /// Candidate `i` is drawn in the bounding box from `(seed, i)` and kept when it is
+    /// inside, so the markers depend on the seed, the envelope and the margin only.
     #[must_use]
-    pub fn scatter(envelope: &Shape, seed: u64, density: f32, limit: u32) -> Self {
-        let bounds = envelope.bounds();
-        let size = bounds.max - bounds.min;
-        let candidates = Self::candidates(envelope, density).min(f64::from(limit)) as u32;
+    pub fn scatter(envelope: &Shape, margin: f32, seed: u64, density: f32, limit: u32) -> Self {
+        let (min, size) = Self::region(envelope, margin);
+        let candidates = Self::candidates(envelope, margin, density).min(f64::from(limit)) as u32;
         let points = (0..candidates)
             .filter_map(|index| {
                 let mut rng = Rng::new(seed, index, Stream::ENVIRONMENT);
                 let unit = Vec3::new(rng.f32(), rng.f32(), rng.f32());
-                let point = bounds.min + unit * size;
-                envelope.contains(point).then_some(point)
+                let point = min + unit * size;
+                let near = margin > 0.0 && envelope.distance(point) <= margin;
+                (near || envelope.contains(point)).then_some(point)
             })
             .collect();
-        Self::from_points(points)
+        Self {
+            taken: (margin > 0.0).then(Vec::new),
+            ..Self::from_points(points)
+        }
+    }
+
+    /// Lowest corner and size of the bounding box of `envelope` and its `margin`.
+    fn region(envelope: &Shape, margin: f32) -> (Vec3, Vec3) {
+        let bounds = envelope.bounds();
+        (bounds.min - margin, bounds.max - bounds.min + 2.0 * margin)
+    }
+
+    /// Gives back the markers removed within `radius` of the points `cut`.
+    pub fn free(&mut self, cut: &[Vec3], radius: f32) {
+        let Some(taken) = self.taken.as_mut().filter(|_| !cut.is_empty()) else {
+            return;
+        };
+        let grid = HashGrid::build(cut, radius);
+        let points = &mut self.points;
+        taken.retain(|marker| {
+            let near = grid.nearest_in_radius(*marker, radius).is_some();
+            if near {
+                points.push(*marker);
+            }
+            !near
+        });
     }
 
     /// Number of candidates of [`Markers::scatter`] before its limit: `density` times
-    /// the volume of the bounding box of `envelope`.
-    fn candidates(envelope: &Shape, density: f32) -> f64 {
-        let size = envelope.bounds().max - envelope.bounds().min;
+    /// the volume of the bounding box.
+    fn candidates(envelope: &Shape, margin: f32, density: f32) -> f64 {
+        let (_, size) = Self::region(envelope, margin);
         f64::from(size.x) * f64::from(size.y) * f64::from(size.z) * f64::from(density)
     }
 
     /// Factor by which [`Markers::scatter`] spreads the markers apart when `limit` lowers
     /// `density`: the cube root of the ratio of the two densities, at least 1.
     #[must_use]
-    pub fn spacing(envelope: &Shape, density: f32, limit: u32) -> f32 {
-        (Self::candidates(envelope, density) / f64::from(limit))
+    pub fn spacing(envelope: &Shape, margin: f32, density: f32, limit: u32) -> f32 {
+        (Self::candidates(envelope, margin, density) / f64::from(limit))
             .max(1.0)
             .det_cbrt() as f32
     }
@@ -343,8 +371,14 @@ impl Markers {
             }
         }
         let mut owners = self.owner.iter();
-        self.points
-            .retain(|_| owners.next().is_some_and(|&owner| owner != TAKEN));
+        let taken = &mut self.taken;
+        self.points.retain(|marker| {
+            let free = owners.next().is_some_and(|&owner| owner != TAKEN);
+            if let Some(taken) = taken.as_mut().filter(|_| !free) {
+                taken.push(*marker);
+            }
+            free
+        });
         for sum in &mut self.sums {
             *sum = sum.normalize_or_zero();
         }
@@ -366,8 +400,8 @@ mod tests {
             center: Vec3::ZERO,
             radii: Vec3::splat(1.0),
         };
-        assert!((Markers::spacing(&envelope, 100.0, 1000) - 1.0).abs() < 1e-6);
-        assert!((Markers::spacing(&envelope, 8000.0, 1000) - 4.0).abs() < 1e-4);
+        assert!((Markers::spacing(&envelope, 0.0, 100.0, 1000) - 1.0).abs() < 1e-6);
+        assert!((Markers::spacing(&envelope, 0.0, 8000.0, 1000) - 4.0).abs() < 1e-4);
     }
 
     const PERCEPTION: Perception = Perception {
@@ -392,6 +426,31 @@ mod tests {
             markers.points(),
             &[Vec3::new(0.0, 1.5, 0.0), Vec3::new(5.0, 5.0, 5.0)]
         );
+    }
+
+    #[test]
+    fn markers_around_a_cut_come_back() {
+        let ball = Shape::Sphere {
+            center: Vec3::ZERO,
+            radius: 1.0,
+        };
+        let mut markers = Markers::scatter(&ball, 0.5, 4, 40.0, 10_000);
+        let all = markers.points().len();
+        assert!(markers.points().iter().any(|p| p.length() > 1.2));
+        assert!(markers.points().iter().all(|p| p.length() <= 1.5));
+        let zones = Perception {
+            occupancy: 0.4,
+            reach: 0.6,
+            angle: 1.5,
+        };
+        let buds = [Vec3::X, Vec3::NEG_X];
+        markers.perceive(&buds, &buds, &zones, false);
+        let left = markers.points().len();
+        markers.free(&[Vec3::X], 0.4);
+        let freed = markers.points().len();
+        assert!(left < freed && freed < all, "{left} {freed} {all}");
+        markers.free(&[Vec3::NEG_X], 0.4);
+        assert_eq!(markers.points().len(), all);
     }
 
     #[test]
@@ -441,11 +500,16 @@ mod tests {
             center: Vec3::new(0.0, 4.0, 0.0),
             radii: Vec3::new(3.0, 4.0, 3.0),
         };
-        let scattered = Markers::scatter(&envelope, 9, 20.0, 100_000);
+        let scattered = Markers::scatter(&envelope, 0.0, 9, 20.0, 100_000);
         let count = scattered.points().len();
         assert!(count > 2000 && count < 3200, "{count}");
         assert!(scattered.points().iter().all(|&p| envelope.contains(p)));
-        assert!(Markers::scatter(&envelope, 9, 20.0, 500).points().len() <= 500);
+        assert!(
+            Markers::scatter(&envelope, 0.0, 9, 20.0, 500)
+                .points()
+                .len()
+                <= 500
+        );
         let buds: Vec<Vec3> = (0..60)
             .map(|i| {
                 Vec3::new(
