@@ -10,9 +10,9 @@ use serde::{Deserialize, Serialize};
 use crate::FloorError;
 use crate::levels::{Layer, Levels, Mapping, Model};
 use crate::moss::{Bed, cover};
-use crate::noise3::{bits, cells3, fbm3, vector};
 use crate::paint::{STONE_TILE, Skin, Skins};
 use crate::shell::Shell;
+use arbrume_core::noise3::{bits, cells3, fbm3, vector};
 
 const SHAPE: Stream = Stream::custom(0x62);
 

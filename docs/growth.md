@@ -488,6 +488,7 @@ here with a resource), so their values do not carry over.
 pub struct Surroundings {
     pub envelope: Option<Shape>,   // volume the crown may fill
     pub soft_envelope: bool,       // shoots may step out of the envelope, leaves are not cut to it
+    pub cut: Option<Cut>,          // the envelope is cut with shears, leaves may stand out a little
     pub occluders: Vec<Occluder>,  // volumes that block growth, cast shade, or both
     pub water: Option<Water>,      // read by aquatic species only (docs/underwater.md)
     pub canopy_light: Option<f32>, // share of the open-sky light a canopy above lets through
@@ -503,6 +504,7 @@ pub struct Occluder { pub shape: Shape, pub blocks: bool, pub shade: f32 }
 | `Cylinder` | `base` (centre of the bottom disc), `radius`, `height`; vertical |
 | `Cone` | `base`, `radius`, `height`; vertical, apex up |
 | `Hedge` | `base` (centre of the footprint), `length` along X, `widths` along Z at the ground and at the top, `height`, `shoulder` (radius of the rounded edges, 0 by default, at most half the top width) |
+| `Dome` | `base` (lowest point, on the axis), `radius` at the widest level, `height`, `waist` (height of the widest level as a fraction of `height`, 0.4 by default), `square` (exponent of the profile, 2.5 by default: 2 is an ellipse, more gives steeper sides and a flatter top) |
 | `Voxels` | a `VoxelMask`: a grid of filled and empty cubes, the way to pass a voxelized mesh |
 
 In TOML (CLI configs, `--surroundings` files) a shape is a table with a `shape` key;
@@ -548,6 +550,22 @@ bound holds for every species that reads the envelope, whatever it senses; for o
 senses space, the envelope also still holds the markers and draws a trunk that starts below it.
 Blocking occluders block as before. Off by default.
 
+**Cut.** Hand shears leave neither the exact surface of a hard envelope nor the loose
+fringe of a soft one. With a `cut` table the envelope is moved by two noises: lumps and
+hollows of up to about `relief` meters, `relief_size` meters apart, and tufts of regrowth
+of up to about `regrowth` meters past the cut. Shoots stop at that surface and a leaf
+or twig stands out of it by up to half its reach, so give the envelope that much less than
+the clipped size you want.
+
+```toml
+envelope = { shape = "dome", base = [0.0, 0.45, 0.0], radius = 1.9, height = 4.3, waist = 0.36, square = 3.0 }
+cut = { relief = 0.12, relief_size = 1.3, regrowth = 0.06, seed = 1 }
+```
+
+The defaults are 0.05, 1.0, 0.08 and seed 0. The lumps depend on `seed` and on the place,
+not on the seed of the plant: give each clipped plant its own. A `cut` needs an envelope and
+excludes `soft_envelope`.
+
 **Shade.** An occluder with `shade > 0` darkens the buds near and below it: a bud
 receives `shade * a * b^-q` for every depth `q` in `0..=q_max` such that the volume
 comes within `q` voxels of the point `q` voxels above the bud. This treats a solid as
@@ -562,7 +580,7 @@ at meshing, after growth. A self-organizing plant or a climber grown in an envel
 next to blocking occluders therefore has its leaves fitted once it is grown
 (`arbrume_grow::fit_leaves`): each leaf or twig keeps the largest fraction of its size
 whose reach, from its node along its direction, stays inside the envelope (unless it is
-soft) and out of the blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
+soft; with a `cut`, half the reach may stand out) and out of the blocking occluders, tested every 2 cm (at least 8 and at most 64 points) and refined
 by bisection. A node outside the envelope, such as the trunk below a floating crown
 envelope, is held to the occluders only. A leaf that would keep less than a quarter of
 its size gets size 0: it stays in the graph (organ indices do not change, `organ_scale`

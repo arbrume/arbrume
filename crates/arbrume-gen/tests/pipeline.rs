@@ -333,6 +333,7 @@ fn surroundings_shape_self_organizing_plants_only() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let open = GenParams::new(5, 12).with_quality(0.4);
     let walled = open.clone().with_surroundings(surroundings);
@@ -368,6 +369,7 @@ fn surroundings_shape_self_organizing_plants_only() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let result = generate(&parametric, &open.with_surroundings(empty));
     assert!(matches!(

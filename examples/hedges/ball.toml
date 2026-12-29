@@ -1,0 +1,21 @@
+# Three shrubs clipped by hand to balls 1 m high that rest on the ground, for the foot of a
+# row of clipped trees. A ball this small needs smaller leaves, closer together:
+#   arbrume gen --config examples/hedges/ball.toml --out out/ball
+quality = 1.0
+scale = 1.0
+
+[surroundings]
+envelope = { shape = "dome", base = [0.0, 0.03, 0.0], radius = 0.55, height = 0.95, waist = 0.4, square = 2.3 }
+cut = { relief = 0.05, relief_size = 0.6, regrowth = 0.04, seed = 1 }
+
+[[species]]
+preset = "osmanthus_like"
+name = "osmanthus_ball"
+count = 3
+age = 14
+
+[species.overrides]
+growth = { internode_length = { by_order = [0.07, 0.055, 0.05, 0.05] } }
+"foliage.length" = 0.06
+"foliage.retention_cycles" = 3
+"foliage.twig.length" = 0.08

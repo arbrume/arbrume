@@ -109,7 +109,7 @@ pub use stage::{
     Shedding, ShootOrientation, Stages, Straight,
 };
 pub use stand::{Standing, grow_together, grow_together_to, grow_together_with};
-pub use surroundings::{Occluder, Shape, Surroundings, VoxelMask};
+pub use surroundings::{Cut, Occluder, Shape, Surroundings, VoxelMask};
 pub use tubes::Tubes;
 pub use water::Water;
 
@@ -299,7 +299,7 @@ pub(crate) fn finish_with(
     radii::assign_radii(&mut plant, cx.species, cx.scale);
     bend::bend_under_weight(&mut plant.graph, cx.species.growth.weight_bending);
     if let Some(flowers) = &cx.species.flowers {
-        flower_sites::add(&mut plant.graph, flowers, cx.seed);
+        flower_sites::add(&mut plant.graph, flowers, cx.seed, shown);
     }
     (plant.graph, shown)
 }

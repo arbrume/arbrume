@@ -11,7 +11,7 @@
 //! The plane is that of the highest point of the ground near the plant, so the turned
 //! frame keeps the soil above its own ground. Everything the stages read is turned with
 //! the plant: the obstacles become a [`Surroundings`] of the turned frame (analytic
-//! shapes turned exactly, except a cone or a hedge, which are turned by voxels like a
+//! shapes turned exactly, except a cone, a hedge or a dome, which are turned by voxels like a
 //! voxel mask), and an uneven ground adds the air above it as one more obstacle, a
 //! [`VoxelMask`].
 //! [`SoilView`] answers the questions of the root stages in the turned frame: how far a
@@ -42,7 +42,7 @@ impl Mirror {
         Vec3::new(direction.x, -direction.y, direction.z)
     }
 
-    /// `shape` in the other frame. A cone or a hedge, which have no upside-down form, and a
+    /// `shape` in the other frame. A cone, a hedge or a dome, which have no upside-down form, and a
     /// voxel mask are turned voxel by voxel, with voxels of edge `cell` for the first two.
     pub(crate) fn shape(self, shape: &Shape, cell: f32) -> Shape {
         let top = self.top;
@@ -68,7 +68,9 @@ impl Mirror {
                 radius,
                 height,
             },
-            Shape::Cone { .. } | Shape::Hedge { .. } => self.voxelized(shape, cell),
+            Shape::Cone { .. } | Shape::Hedge { .. } | Shape::Dome { .. } => {
+                self.voxelized(shape, cell)
+            }
             Shape::Voxels(ref mask) => Shape::Voxels(Arc::new(self.flipped(mask))),
             Shape::Tubes(ref tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| self.point(p)))),
         }
@@ -145,6 +147,7 @@ impl<'a> SoilView<'a> {
                 water: None,
                 canopy_light: None,
                 soft_envelope: false,
+                cut: None,
             },
         }
     }
@@ -258,6 +261,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let view = SoilView::new(&soil, &surroundings, 3.0, 0.1);
         let turned = |p: Vec3| view.mirror.point(p);

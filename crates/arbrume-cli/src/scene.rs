@@ -166,6 +166,23 @@ fn surface(buffers: &mut MeshBuffers, shape: &Shape) {
             revolution(buffers, base, Vec3::ONE, 2, wall);
         }
         Shape::Hedge { .. } => prism(buffers, shape),
+        Shape::Dome {
+            base,
+            radius,
+            height,
+            waist,
+            square,
+        } => {
+            let profile = |t: f32| {
+                let angle = PI * (t - 0.5);
+                let (sin, power) = (angle.det_sin(), 2.0 / square);
+                let half = height * if sin < 0.0 { -waist } else { 1.0 - waist };
+                let across = angle.det_cos().max(0.0).det_powf(power);
+                let up = sin.abs().det_powf(power);
+                (radius * across, height * waist + half * up)
+            };
+            revolution(buffers, base, Vec3::ONE, SIDES / 2, profile);
+        }
         Shape::Voxels(ref mask) => {
             let [nx, ny, nz] = mask.size();
             let bounds = mask.bounds();

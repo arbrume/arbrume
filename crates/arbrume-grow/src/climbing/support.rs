@@ -213,6 +213,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let supports = Supports::new(&surroundings, Some(0.0));
         let point = Vec3::new(0.0, 1.0, 0.2);
@@ -242,6 +243,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let supports = Supports::new(&surroundings, None);
         let point = Vec3::new(0.01, 1.01, 0.2);

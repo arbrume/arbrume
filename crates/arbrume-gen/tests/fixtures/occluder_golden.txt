@@ -19,6 +19,9 @@ hedge_shrub/seed3 graph=319acda9c4c13f8f mesh=847a15664c7f90f7
 open_grown_broadleaf/seed1 graph=5be0993a38ce6098 mesh=3453af9a3bb4eca0
 open_grown_broadleaf/seed2 graph=4433efd985a9592c mesh=ae9c6e75a8cc6023
 open_grown_broadleaf/seed3 graph=f5b05528a50b4bec mesh=f58e353071565422
+osmanthus_like/seed1 graph=69000b95ee18a82c mesh=a8130d148a941250
+osmanthus_like/seed2 graph=f5c458cb63b6b51c mesh=a1eca42ea2607d01
+osmanthus_like/seed3 graph=166d86ab310b3111 mesh=220b380cf6047d66
 spreading_decurrent/seed1 graph=104ff49d3ff7aa7c mesh=33cbe2317d9797a4
 spreading_decurrent/seed2 graph=c72f1160c2379cd9 mesh=b8496af542796344
 spreading_decurrent/seed3 graph=525d0da6c54de092 mesh=0c18366e09920715

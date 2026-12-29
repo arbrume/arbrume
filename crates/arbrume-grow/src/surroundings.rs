@@ -8,6 +8,8 @@
 //!   A **soft** envelope bounds the crown without cutting it: a shoot may step out of it,
 //!   but a step that starts outside must come closer, so it passes by one metamer. Leaves
 //!   are not shortened, and the crown ends in an uneven fringe instead of a cut surface.
+//!   An envelope with a [`Cut`] is clipped with shears: uneven, with a little
+//!   regrowth and leaves that stand out of it.
 //! * An **occluder** is a volume that blocks growth, casts shade, or both. A wall or the
 //!   clip volume of a hedge (Prusinkiewicz et al. 1994) blocks; the crown of a
 //!   neighbouring tree only shades.
@@ -59,6 +61,7 @@ use crate::tubes::Tubes;
 use crate::water::Water;
 use arbrume_core::graph::Aabb;
 use arbrume_core::math::DetMath;
+use arbrume_core::noise3::gradient3;
 use arbrume_core::species::SelfOrganization;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -124,12 +127,40 @@ pub enum Shape {
         #[serde(default)]
         shoulder: f32,
     },
+    /// A clipped ball on a stem, a solid of revolution about the vertical. Its profile is
+    /// two half superellipses that meet at the widest level, so that its sides can be
+    /// steep and its shoulders square.
+    Dome {
+        /// Lowest point, on the axis.
+        base: Vec3,
+        /// Radius at the widest level.
+        radius: f32,
+        /// Height of the top above `base`.
+        height: f32,
+        /// Height of the widest level above `base`, as a fraction of `height`.
+        #[serde(default = "default_waist")]
+        waist: f32,
+        /// Exponent of the profile: 2 for an ellipse, more for steeper sides and a flatter
+        /// top, 1 for two cones.
+        #[serde(default = "default_square")]
+        square: f32,
+    },
     /// A voxel mask.
     #[serde(skip)]
     Voxels(Arc<VoxelMask>),
     /// A union of tapered capsules, such as the wood of a grown plant.
     #[serde(skip)]
     Tubes(Arc<Tubes>),
+}
+
+/// Widest level of a [`Shape::Dome`] given none.
+const fn default_waist() -> f32 {
+    0.4
+}
+
+/// Exponent of a [`Shape::Dome`] given none.
+const fn default_square() -> f32 {
+    2.5
 }
 
 impl Shape {
@@ -146,8 +177,8 @@ impl Shape {
     /// Whether the volume comes within `reach` meters of `point`.
     ///
     /// Exact for spheres, boxes and cylinders, a first-order estimate for ellipsoids,
-    /// cones and hedges. A voxel mask is sampled at `point` and at the eight horizontal offsets of
-    /// `reach` around it.
+    /// cones and hedges, and for a dome the distance along the line to its middle. A voxel
+    /// mask is sampled at `point` and at the eight horizontal offsets of `reach` around it.
     #[must_use]
     pub fn near(&self, point: Vec3, reach: f32) -> bool {
         match self {
@@ -216,6 +247,24 @@ impl Shape {
                 let end = local.x.abs() - 0.5 * length;
                 (round - shoulder).max(end).max(-local.y)
             }
+            Self::Dome {
+                base,
+                radius,
+                height,
+                waist,
+                square,
+            } => {
+                let local = point - base - Vec3::Y * (waist * height);
+                let half = height * if local.y < 0.0 { waist } else { 1.0 - waist };
+                let across = local.x.det_hypot(local.z) / radius;
+                let up = local.y.abs() / half;
+                let scaled =
+                    (across.det_powf(square) + up.det_powf(square)).det_powf(square.recip());
+                if scaled < 1e-3 {
+                    return -radius.min(height * waist.min(1.0 - waist));
+                }
+                local.length() * (1.0 - scaled.recip())
+            }
             Self::Voxels(ref mask) => {
                 if mask.contains(point) {
                     return -mask.cell;
@@ -258,6 +307,12 @@ impl Shape {
                 base,
                 radius,
                 height,
+            }
+            | Self::Dome {
+                base,
+                radius,
+                height,
+                ..
             } => Aabb {
                 min: base - Vec3::new(radius, 0.0, radius),
                 max: base + Vec3::new(radius, height, radius),
@@ -298,6 +353,13 @@ impl Shape {
         {
             return Err(format!(
                 "{self:?} needs finite widths of at least 0 and a shoulder of at most half its top"
+            ));
+        }
+        if let Self::Dome { waist, square, .. } = *self
+            && !(waist > 0.0 && waist < 1.0 && square >= 1.0 && square.is_finite())
+        {
+            return Err(format!(
+                "{self:?} needs a waist between 0 and 1 and a finite square of at least 1"
             ));
         }
         Ok(())
@@ -499,6 +561,58 @@ impl Occluder {
     }
 }
 
+/// How shears leave the surface of an envelope. The envelope is moved out or in by a
+/// smooth noise, and shoots pass it by an uneven length that has grown since the cut.
+/// Leaves may stand out of it by half their reach.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Cut {
+    /// Depth in meters of the lumps and hollows of a cut by hand.
+    pub relief: f32,
+    /// Distance in meters from one lump to the next.
+    pub relief_size: f32,
+    /// Longest regrowth past the cut, in meters.
+    pub regrowth: f32,
+    /// Seed of both noises. Plants in the same envelope need the same one.
+    pub seed: u64,
+}
+
+/// Width in meters of a tuft of regrowth.
+const TUFT: f32 = 0.15;
+
+impl Default for Cut {
+    fn default() -> Self {
+        Self {
+            relief: 0.05,
+            relief_size: 1.0,
+            regrowth: 0.08,
+            seed: 0,
+        }
+    }
+}
+
+impl Cut {
+    /// How far past the envelope shoots may stand at `point`, in meters; negative in a
+    /// hollow.
+    #[must_use]
+    pub fn margin(&self, point: Vec3) -> f32 {
+        let lump = gradient3(point / self.relief_size, self.seed);
+        let tuft = gradient3(point / TUFT, self.seed.wrapping_add(1)).clamp(0.0, 1.0);
+        self.relief * lump + self.regrowth * tuft
+    }
+
+    /// Checks that the lengths are finite and not negative.
+    fn validate(&self) -> Result<(), String> {
+        let lengths = [self.relief, self.relief_size, self.regrowth];
+        if lengths.iter().all(|l| l.is_finite() && *l >= 0.0) && self.relief_size > 0.0 {
+            return Ok(());
+        }
+        Err(format!(
+            "{self:?} needs finite lengths of at least 0 and a relief_size above 0"
+        ))
+    }
+}
+
 /// Envelope and occluders around one plant. See the [module documentation](self).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -509,6 +623,10 @@ pub struct Surroundings {
     /// it. It still bounds the crown, and holds the markers of species that sense space.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub soft_envelope: bool,
+    /// The envelope is cut with shears; `None` for an exact surface, which no leaf
+    /// passes. Not for a soft envelope.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cut: Option<Cut>,
     /// Volumes that block growth or cast shade.
     pub occluders: Vec<Occluder>,
     /// Water the plant stands in, read by aquatic species only; `None` for none.
@@ -530,7 +648,16 @@ impl Surroundings {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         }
+    }
+
+    /// Whether `point` is inside `envelope` as the cut leaves it.
+    fn encloses(&self, envelope: &Shape, point: Vec3) -> bool {
+        self.cut.map_or_else(
+            || envelope.contains(point),
+            |cut| envelope.distance(point) <= cut.margin(point),
+        )
     }
 
     /// Factor `L` of the exposure of every bud of a plant with the coefficients of
@@ -566,8 +693,16 @@ impl Surroundings {
         let outside = self
             .envelope
             .as_ref()
-            .is_some_and(|envelope| !self.soft_envelope && !envelope.contains(point));
+            .is_some_and(|envelope| !self.soft_envelope && !self.encloses(envelope, point));
         outside || self.obstructed(point)
+    }
+
+    /// Whether `point` is at most `reach` meters out of the envelope as the cut leaves it.
+    pub(crate) fn within(&self, point: Vec3, reach: f32) -> bool {
+        self.envelope.as_ref().is_none_or(|envelope| {
+            self.encloses(envelope, point)
+                || envelope.distance(point) <= reach + self.cut.map_or(0.0, |c| c.margin(point))
+        })
     }
 
     /// Whether `point` is inside a blocking occluder.
@@ -589,10 +724,10 @@ impl Surroundings {
         let Some(envelope) = &self.envelope else {
             return false;
         };
-        if envelope.contains(to) {
+        if self.encloses(envelope, to) {
             return false;
         }
-        if envelope.contains(from) {
+        if self.encloses(envelope, from) {
             return !self.soft_envelope;
         }
         envelope.distance(to) >= envelope.distance(from)
@@ -624,6 +759,12 @@ impl Surroundings {
         if let Some(envelope) = &self.envelope {
             envelope.validate()?;
         }
+        if let Some(cut) = &self.cut {
+            cut.validate()?;
+            if self.envelope.is_none() || self.soft_envelope {
+                return Err("a cut needs an envelope that is not soft".to_owned());
+            }
+        }
         for occluder in &self.occluders {
             occluder.shape.validate()?;
             if !(occluder.shade >= 0.0 && occluder.shade.is_finite()) {
@@ -641,7 +782,7 @@ impl Surroundings {
 
 #[cfg(test)]
 mod tests {
-    use super::{Occluder, Shape, Surroundings, VoxelMask};
+    use super::{Cut, Occluder, Shape, Surroundings, VoxelMask};
     use glam::Vec3;
     use std::sync::Arc;
 
@@ -676,6 +817,13 @@ mod tests {
                 height: 2.0,
                 shoulder: 0.3,
             },
+            Shape::Dome {
+                base: Vec3::Y * 0.5,
+                radius: 2.0,
+                height: 4.0,
+                waist: 0.4,
+                square: 3.0,
+            },
         ]
     }
 
@@ -690,6 +838,71 @@ mod tests {
             assert!(shape.near(bounds.max + Vec3::splat(0.1), 5.0));
             assert!(shape.distance(inside) < 0.0);
         }
+    }
+
+    #[test]
+    fn a_dome_has_steep_sides_and_a_tucked_in_foot() {
+        let dome = &shapes()[6];
+        for (point, inside) in [
+            ([1.99, 2.1, 0.0], true),
+            ([2.01, 2.1, 0.0], false),
+            ([1.75, 3.5, 0.0], true),
+            ([0.0, 4.49, 0.0], true),
+            ([0.0, 4.51, 0.0], false),
+            ([1.75, 0.8, 0.0], false),
+            ([0.0, 0.51, 0.0], true),
+            ([0.0, 0.49, 0.0], false),
+        ] {
+            assert_eq!(dome.contains(Vec3::from(point)), inside, "{point:?}");
+        }
+        let round = Shape::Dome {
+            base: Vec3::ZERO,
+            radius: 1.0,
+            height: 2.0,
+            waist: 0.5,
+            square: 2.0,
+        };
+        let ball = Shape::Sphere {
+            center: Vec3::Y,
+            radius: 1.0,
+        };
+        for point in [Vec3::Y, Vec3::new(0.3, 1.4, 0.2), Vec3::new(2.0, 3.0, -1.0)] {
+            assert!((round.distance(point) - ball.distance(point)).abs() < 1e-3);
+        }
+        for (waist, square) in [(0.0, 2.0), (1.0, 2.0), (0.5, 0.5), (0.5, f32::NAN)] {
+            let bad = Shape::Dome {
+                base: Vec3::ZERO,
+                radius: 1.0,
+                height: 2.0,
+                waist,
+                square,
+            };
+            assert!(bad.validate().is_err(), "{waist} {square}");
+        }
+    }
+
+    #[test]
+    fn a_cut_moves_the_surface_by_no_more_than_its_lengths() {
+        let cut = Cut::default();
+        let margins: Vec<f32> = (0..4000)
+            .map(|i| cut.margin(Vec3::new(0.137, 0.071, 0.113) * i as f32))
+            .collect();
+        let (low, high) =
+            (margins.iter()).fold((0.0_f32, 0.0_f32), |(l, h), &m| (l.min(m), h.max(m)));
+        assert!(low < -0.02 && low > -1.2 * cut.relief, "{low}");
+        assert!(
+            high > 0.05 && high < 1.2 * cut.relief + cut.regrowth,
+            "{high}"
+        );
+        let around = |envelope, soft_envelope| Surroundings {
+            envelope,
+            soft_envelope,
+            cut: Some(cut),
+            ..Surroundings::none()
+        };
+        assert!(around(Some(shapes()[6].clone()), false).validate().is_ok());
+        assert!(around(Some(shapes()[6].clone()), true).validate().is_err());
+        assert!(around(None, false).validate().is_err());
     }
 
     #[test]
@@ -761,6 +974,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         surroundings.validate().unwrap();
         assert!(surroundings.blocked(Vec3::new(1.2, 1.0, 0.0)));
@@ -808,6 +1022,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         assert!(bad.validate().is_err());
     }

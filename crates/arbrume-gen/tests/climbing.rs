@@ -35,6 +35,7 @@ fn around(shape: Shape) -> Surroundings {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     }
 }
 
@@ -174,6 +175,7 @@ fn creeper_covers_rocks_without_entering_them() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let graph = grown("creeper_like", 10, &surroundings);
     let mut on_rock = 0;

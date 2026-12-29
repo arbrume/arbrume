@@ -31,8 +31,10 @@ and budgets were chosen by eye on renders; none is a measurement.
 
 ## Fields
 
-`[flowers]`: the axes of branching order `min_order` and more end in an inflorescence, a
-`share` of them. A plant uses `variants` drawings of it, each instance with its own size
+`[flowers]`: with `place = "tips"`, the default, the axes of branching order `min_order` and
+more end in an inflorescence, a `share` of them. With `place = "leaves"`, a `share` of the
+leaves or twigs on those axes bear one each, along the leaf or twig: a raceme about as long
+as the twig, of a few flowers per node, makes clusters in the axils (`osmanthus_like`). A plant uses `variants` drawings of it, each instance with its own size
 (`size_variation`) and tilt (`orientation_variation_deg`). `roughness` and
 `texture_resolution` go to the material.
 
@@ -73,7 +75,8 @@ The reference of every field is the documentation of `arbrume_core::species::flo
 ## From the graph to the mesh
 
 The [plant graph](core.md) holds one organ site of kind `flower` per inflorescence, at the
-tip of its axis and along it. The draws come from a random stream of their own, so adding
+tip of its axis and along it, or at the node of its leaf and turned like it. A plant shown
+at an earlier age bears flowers only where it keeps leaves in the end. The draws come from a random stream of their own, so adding
 flowers moves neither an axis nor a leaf. The mesher instances the drawings at these sites in
 one more part of the mesh:
 
@@ -123,7 +126,7 @@ below them a small field of the plant.
   pad or a float. The other [aquatic species](underwater.md) can.
 - A stalk that carries an inflorescence is an axis like any other: culms have no swollen
   nodes or leaf sheaths.
-- Every axis flowers at every age; there is no calendar. Set `share`, `buds` and `faded`.
+- Every axis, or leaf, flowers at every age; there is no calendar. Set `share`, `buds` and `faded`.
 - Petals let no light through in `arbrume-raster`: their undersides are darker than in a
   renderer with transmission.
 - The measured size of a plant (`arbrume_gen::size`, `crown_base`) counts wood and leaves,
