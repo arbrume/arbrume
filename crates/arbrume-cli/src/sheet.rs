@@ -19,7 +19,7 @@ use arbrume_core::mesh::PartKind;
 use arbrume_core::species::Species;
 use arbrume_gen::plant_seed;
 use arbrume_gen::{Budget, GenParams, Generator, Plant, RandomSampler, Stats, Surroundings};
-use arbrume_grow::{Standing, grow_together};
+use arbrume_grow::{Standing, grow_together, under_snow};
 use arbrume_mesh::Mesher;
 use arbrume_raster::{Bounds, Camera, Image, Renderer, ThumbnailOptions};
 use clap::{Args, ValueEnum};
@@ -87,6 +87,9 @@ pub struct SheetArgs {
     /// Water of aquatic plants, as `gen` takes it.
     #[command(flatten)]
     water: crate::water::WaterArgs,
+    /// Snow on the branches of every plant (docs/snow.md).
+    #[command(flatten)]
+    snow: crate::snow::SnowArgs,
     /// Show K frames of the growth of the oldest age, one column each.
     #[arg(long, value_name = "K", conflicts_with = "random")]
     growth_frames: Option<u16>,
@@ -134,6 +137,7 @@ fn species_cells(args: &SheetArgs) -> Result<(Vec<Cell>, u32), CliError> {
         .map(load_surroundings)
         .transpose()?;
     let surroundings = args.water.apply(surroundings)?;
+    let snow = args.snow.snow()?;
     let oldest = args.ages.iter().copied().max().unwrap_or(0);
     let spacing = args.spacing;
     let columns: Vec<(u16, Variant)> = match (args.growth_frames, args.row) {
@@ -161,6 +165,7 @@ fn species_cells(args: &SheetArgs) -> Result<(Vec<Cell>, u32), CliError> {
                     let mut params = GenParams::new(seed, age).with_quality(quality);
                     params.mesh.junctions = args.junctions.into();
                     params.surroundings.clone_from(&surroundings);
+                    params.snow = snow;
                     cells.push(Cell {
                         label: format!("{} age {age}", source.label),
                         species: species.clone(),
@@ -182,11 +187,13 @@ fn random_cells(args: &SheetArgs, count: u32) -> Result<(Vec<Cell>, u32), CliErr
     if let Some(quality) = args.quality {
         sampler.quality = quality;
     }
+    let snow = args.snow.snow()?;
     let azimuth = args.azimuths.first().copied().unwrap_or(20.0);
     let cells = (args.offset..args.offset + count)
         .map(|index| {
             let mut pick = sampler.pick(index).map_err(CliError::failed)?;
             pick.params.mesh.junctions = args.junctions.into();
+            pick.params.snow = snow;
             Ok(Cell {
                 label: format!("{index} {} age {}", pick.preset, pick.params.age),
                 species: pick.species,
@@ -248,6 +255,13 @@ fn grow_row(cell: &Cell, (count, spacing): (u32, f32), plant: &mut Plant) -> Res
     let open = Surroundings::none();
     let surroundings = cell.params.surroundings.as_deref().unwrap_or(&open);
     let mut graphs = grow_together(&standing, surroundings);
+    if let Some(snow) = &cell.params.snow {
+        for graph in &mut graphs {
+            if let Some(bent) = under_snow(graph, &cell.species, snow, None) {
+                *graph = bent;
+            }
+        }
+    }
     let mut mesher = Mesher::new();
     plant.mesh.parts.clear();
     for (graph, standing) in graphs.iter().zip(&standing) {

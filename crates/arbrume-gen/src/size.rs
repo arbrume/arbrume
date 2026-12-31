@@ -48,6 +48,7 @@ pub fn size(species: &Species, params: &GenParams) -> Result<Size, GenError> {
     let surroundings = params.surroundings.as_deref().unwrap_or(&open);
     let (graph, _) = crate::guided::grow(species, params, surroundings);
     let graph = crate::rooted::add(species, params, surroundings, graph);
+    let graph = crate::snowed::load(species, params, params.mesh.max_cycle, graph);
     let leaves = Mesher::new().leaf_instances(&graph, species, &params.mesh)?;
     Ok(measure(&graph, &leaves, params.age))
 }

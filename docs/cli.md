@@ -78,6 +78,8 @@ configuration or species files.
 | `--water-depth M` | the species' | height of the water surface above the base of each aquatic plant ([Underwater plants](underwater.md)) |
 | `--current X,Z` | still | steady current along X and Z, m/s |
 | `--water-attenuation K` | 0.2 | attenuation of light in the water, per meter |
+| `--snow KG` | none | snow on the branches of every plant, kg/m² on a level surface ([Snow](snow.md)) |
+| `--snow-modulus GPA` | 3 | stiffness of the branches under the snow |
 | `--growth-frames K` | | write each plant as `K` frames of its growth instead of one file; excludes `--lods` above 1, `--wind`, `--billboard` and `--random` |
 | `--out DIR` | | output directory, created if missing |
 | `--jobs J` | all cores | worker threads; without it `RAYON_NUM_THREADS` applies |
@@ -180,6 +182,9 @@ as deep as its `aquatic.water_depth`; land species ignore the water.
 arbrume gen --species kelp_like --age 14 --water-depth 8 --current 0.2,0 --out kelp
 arbrume sheet --species water_lily_like --ages 5,8 --water-depth 1.2 --out lily.png
 ```
+
+**Snow.** `--snow KG` bends the branches of every plant of the run under that many kg/m² of
+snow, also in `arbrume sheet` ([Snow](snow.md)). It wins over the `snow` of a config file.
 
 **Growth sequences.** With `--growth-frames K` a plant is grown once and written as it
 stood at `K` ages spread evenly over its growth, the last being the full-grown plant:

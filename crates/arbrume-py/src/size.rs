@@ -20,7 +20,7 @@ fn size_dict<'py>(py: Python<'py>, size: &Size) -> PyResult<Bound<'py, PyAny>> {
 /// grown without meshing, its roots left out.
 ///
 /// Takes the keyword options of `generate`: `scale`, `quality`, `leaves`, `textures`,
-/// `surroundings`, `water`, `guides`, `roots`, `soil` and overrides change the sizes,
+/// `surroundings`, `water`, `guides`, `roots`, `soil`, `snow` and overrides change the sizes,
 /// `junctions` does not. Returns one dict per age, in the order of `ages`: `age`,
 /// `height`, `width` (along X and Z), `spread` (the larger width) and `crown_base` (the
 /// lowest leaf point, `None` without leaves), in meters. The leaves are placed as the

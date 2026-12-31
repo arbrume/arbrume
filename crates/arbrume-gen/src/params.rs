@@ -3,7 +3,7 @@
 use arbrume_core::species::SpeciesError;
 use std::sync::Arc;
 
-use arbrume_grow::{GrowParams, Guides, Soil, Surroundings};
+use arbrume_grow::{GrowParams, Guides, Snow, Soil, Surroundings};
 use arbrume_mesh::{MeshError, MeshOptions};
 
 /// Error from the generation pipeline.
@@ -62,6 +62,9 @@ pub struct GenParams {
     /// `None` for homogeneous soil under flat ground. Its obstacles are the blocking
     /// occluders of `surroundings`.
     pub soil: Option<Arc<Soil>>,
+    /// Snow that bends the branches of the grown plant (`arbrume_grow::snow`); `None` for
+    /// none. The growth does not depend on it.
+    pub snow: Option<Snow>,
 }
 
 impl Default for GenParams {
@@ -86,6 +89,7 @@ impl GenParams {
             surroundings: None,
             guides: None,
             soil: None,
+            snow: None,
         }
     }
 
@@ -116,6 +120,13 @@ impl GenParams {
         self
     }
 
+    /// The same parameters with `snow` on the plant.
+    #[must_use]
+    pub const fn with_snow(mut self, snow: Snow) -> Self {
+        self.snow = Some(snow);
+        self
+    }
+
     /// The same parameters with another scale.
     #[must_use]
     pub const fn with_scale(mut self, scale: f32) -> Self {
@@ -142,14 +153,13 @@ impl GenParams {
         }
     }
 
-    /// Checks the scale, the surroundings, the guides and the mesh options.
+    /// Checks the scale, the surroundings, the guides, the snow and the mesh options.
     ///
     /// # Errors
     ///
     /// Returns [`GenError::InvalidParam`] for a scale that is not positive and finite or
-    /// for surroundings with an empty or infinite volume or invalid guides, and
-    /// [`GenError::Mesh`] for
-    /// invalid mesh options.
+    /// for surroundings with an empty or infinite volume, invalid guides or invalid snow,
+    /// and [`GenError::Mesh`] for invalid mesh options.
     pub fn validate(&self) -> Result<(), GenError> {
         if !(self.scale > 0.0 && self.scale.is_finite()) {
             return Err(GenError::InvalidParam {
@@ -168,6 +178,12 @@ impl GenParams {
         if let Some(guides) = &self.guides {
             guides.validate().map_err(|reason| GenError::InvalidParam {
                 field: "guides",
+                reason,
+            })?;
+        }
+        if let Some(snow) = &self.snow {
+            snow.validate().map_err(|reason| GenError::InvalidParam {
+                field: "snow",
                 reason,
             })?;
         }

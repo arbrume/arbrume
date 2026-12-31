@@ -220,6 +220,7 @@ $$
 limited to the angle that brings the centre of mass below the base. The pass runs once
 from base to tips. It is a first-order estimate: it does not iterate to equilibrium,
 leaves add no load, and the reaction wood by which real axes resist sagging is ignored.
+[Snow](snow.md) is another pass, on the finished plant.
 
 `[growth.self_organization]` is read by the self-organizing mode only.
 

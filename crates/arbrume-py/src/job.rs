@@ -12,7 +12,8 @@
 //! `False` meshes the wood alone), `textures` (a bool: procedural textures, see
 //! `docs/textures.md`), `junctions` (`"tier-a"` or `"tier-b"`, see
 //! `docs/junctions.md`), `surroundings` (see [`crate::surroundings`]), `guides` (see
-//! [`crate::guides`]), `roots` and `soil` (see [`crate::roots`]) and `overrides`
+//! [`crate::guides`]), `roots` and `soil` (see [`crate::roots`]), `snow` (see
+//! [`crate::snow`]) and `overrides`
 //! (a dict of dotted paths); every other keyword is one more override, so
 //! `**{"foliage.length": 0.2}` and `overrides={"foliage.length": 0.2}` are the same.
 //!
@@ -55,6 +56,8 @@ pub struct Options {
     pub guides: Option<Arc<Guides>>,
     /// Ground and resources the roots grow in.
     pub soil: Option<Arc<arbrume_gen::Soil>>,
+    /// Snow on the branches.
+    pub snow: Option<arbrume_gen::Snow>,
     /// Whether the mesh has leaves (`leaves=False` meshes the wood alone).
     pub leaves: bool,
 }
@@ -78,7 +81,7 @@ pub fn texture_cache() -> Arc<TextureCache> {
 
 impl Options {
     /// Reads `kwargs`: `scale`, `quality`, `leaves`, `textures`, `junctions`, `surroundings`,
-    /// `water`, `guides`, `overrides` and dotted overrides.
+    /// `water`, `guides`, `snow`, `overrides` and dotted overrides.
     pub fn parse(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
         let mut options = Self {
             scale: 1.0,
@@ -89,6 +92,7 @@ impl Options {
             surroundings: None,
             guides: None,
             soil: None,
+            snow: None,
             leaves: true,
         };
         let Some(kwargs) = kwargs else {
@@ -111,6 +115,7 @@ impl Options {
                 "surroundings" => options.surroundings = crate::surroundings::parse(&value)?,
                 "guides" => options.guides = crate::guides::parse(&value)?,
                 "soil" => options.soil = crate::roots::parse_soil(&value)?,
+                "snow" => options.snow = crate::snow::parse(&value)?,
                 "roots" | "water" if value.is_none() => {}
                 "leaves" => {
                     options.leaves = value
@@ -185,6 +190,7 @@ pub fn params(seed: u64, age: u16, options: &Options) -> GenParams {
     params.surroundings.clone_from(&options.surroundings);
     params.guides.clone_from(&options.guides);
     params.soil.clone_from(&options.soil);
+    params.snow = options.snow;
     if !options.leaves {
         params.mesh.leaf_fraction = 0.0;
     }

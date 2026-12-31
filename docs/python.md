@@ -475,6 +475,15 @@ lily = arbrume.generate("water_lily_like", seed=1, age=6, surroundings={"water":
 `arbrume.forest` places aquatic species under `placement.water_level`
 ([Forests](forest.md#aquatic-species)).
 
+### Snow
+
+The `snow` keyword of every generating function bends the branches of the grown plant
+([Snow](snow.md)): a number of kg/m², or a dict with `load` and `young_modulus` (Pa).
+
+```python
+snowy = arbrume.generate("ascending_spruce_like", seed=2, age=20, snow=5.0)
+```
+
 ## Guides: painted strokes
 
 The `guides` keyword of `generate`, `generate_many` and `growth_frames` steers a

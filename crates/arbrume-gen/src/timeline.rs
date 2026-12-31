@@ -11,6 +11,8 @@
 //! one frame to the next. With `growth.weight_bending` they carry at every age the sag
 //! of the final weight.
 //!
+//! With snow, each frame carries it on the plant of its age.
+//!
 //! The frame of the last cycle is the plant [`crate::generate`] makes with the same
 //! parameters, graph and mesh bit for bit: it is meshed without `max_cycle`, the record
 //! giving the grown plant at that cycle (`GrowthRecord::is_last_cycle`).
@@ -111,6 +113,7 @@ impl Generator {
         } else {
             Vec::new()
         };
+        let graph = crate::snowed::load(species, &timeline.params, Some(cycle), graph);
         self.mesh_graph(&graph, species, &options, plant)?;
         plant.graph = graph;
         plant.params = GenParams {

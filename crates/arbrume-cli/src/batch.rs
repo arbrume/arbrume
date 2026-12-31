@@ -99,6 +99,9 @@ pub struct GenArgs {
     /// Water of aquatic plants (docs/underwater.md).
     #[command(flatten)]
     water: crate::water::WaterArgs,
+    /// Snow on the branches (docs/snow.md).
+    #[command(flatten)]
+    snow: crate::snow::SnowArgs,
     /// Write each plant as a growth sequence of K frames instead of one file.
     #[arg(long, value_name = "K")]
     growth_frames: Option<u16>,
@@ -277,6 +280,7 @@ fn random_batch(args: &GenArgs) -> Result<Batch, CliError> {
         junctions: None,
         stand: Vec::new(),
         stand_file: false,
+        snow: None,
     })
 }
 
@@ -325,6 +329,7 @@ fn batch_from_flags(args: &GenArgs) -> Result<Batch, CliError> {
         junctions: None,
         stand: Vec::new(),
         stand_file: false,
+        snow: None,
     })
 }
 
@@ -360,6 +365,7 @@ pub fn run(args: &GenArgs) -> Result<(), CliError> {
         .unwrap_or(TextureChoice::DEFAULT);
     batch.textures = Some(texture_choice);
     batch.junctions = args.junctions.or(batch.junctions);
+    batch.snow = args.snow.snow()?.or(batch.snow);
     batch.lod.images = texture_choice.storage();
     let chained = batch.lod.wind.is_some() || batch.lod.billboard.is_some();
     if batch.growth_frames > 0 && chained {
@@ -481,6 +487,7 @@ impl Batch {
             params.guides.clone_from(&entry.guides);
             params.soil.clone_from(&entry.soil);
             params.mesh.junctions = self.junction_mode();
+            params.snow = self.snow;
             return Ok(Job {
                 label: Cow::Borrowed(&entry.label),
                 species: Cow::Borrowed(&entry.species),
@@ -506,6 +513,7 @@ impl Batch {
         let texture_base = base.map(|(_, species)| Arc::new(species.clone()));
         let mut params = pick.params;
         params.mesh.junctions = self.junction_mode();
+        params.snow = self.snow;
         Ok(Job {
             texture_base,
             label: Cow::Owned(pack_label(&pick.preset)),

@@ -237,6 +237,7 @@ impl Generator {
         plant: &mut Plant,
     ) -> Result<(), GenError> {
         let guests = settle_guests(species, params, &mut graph)?;
+        let graph = crate::snowed::load(species, params, params.mesh.max_cycle, graph);
         let meshed = self.meshed(species);
         let (textured, species) = (species, meshed.as_ref());
         let textures = self.texture_set(textured)?;

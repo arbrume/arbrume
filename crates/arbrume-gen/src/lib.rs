@@ -28,6 +28,8 @@
 //!   or under neighbours ([`Surroundings`]); species in the self-organizing mode respond.
 //! * [`GenParams::with_guides`] steers the growth with painted strokes ([`Guides`]):
 //!   crown markers, limbs that axes follow, erased volumes and freezes.
+//! * [`GenParams::with_snow`] bends the branches of the grown plant under [`Snow`], and
+//!   [`Generator::under_snow`] does it to a plant generated without, any number of times.
 //! * [`settle_guests`] places the plants that live on another, the `[[guests]]` of its
 //!   species: mistletoe, witches' brooms. Every generating method does it.
 //! * [`size`] and [`sizes`] grow a plant without meshing it and measure its height,
@@ -62,11 +64,12 @@ mod random;
 mod rooted;
 mod sample;
 mod size;
+mod snowed;
 mod timeline;
 
 pub use arbrume_grow::{Ground, HeightField, Resource, Soil};
 pub use arbrume_grow::{
-    GuideReport, Guides, Occluder, Shape, Stroke, StrokeKind, StrokeReport, Surroundings,
+    GuideReport, Guides, Occluder, Shape, Snow, Stroke, StrokeKind, StrokeReport, Surroundings,
     VoxelMask, Water,
 };
 pub use arbrume_lod::{BillboardMethod, BillboardOptions, ImpostorOptions};
