@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::FloorError;
 use crate::levels::{COARSE, Layer, Levels, Mapping, Model};
-use crate::noise3::fbm3;
 use crate::paint::{Skin, Skins, cap_uv, stem_uv, under_uv};
 use crate::shell::Shell;
+use arbrume_core::noise3::fbm3;
 
 const GROUP: Stream = Stream::custom(0x68);
 const BODY: Stream = Stream::custom(0x69);
