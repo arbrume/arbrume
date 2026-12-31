@@ -113,6 +113,7 @@ TABLE: dict[str, Meta] = {
     "foliage.per_node": Meta("Per node", "Leaf sites", 0, 8),
     "foliage.min_order": Meta("Min order", "Leaf sites", 0, 6),
     "foliage.size_along_axis": Meta("Size along axis", "Leaf sites", 0, 2),
+    "foliage.size_with_age": Meta("Size with age", "Leaf sites", 0, 2),
     "foliage.inclination_deg": Meta("Inclination (deg)", "Leaf sites", 0, 180),
     "foliage.length": Meta("Length", "Leaf", 0.005, 1),
     "foliage.width_ratio": Meta("Width ratio", "Leaf", 0.02, 2),

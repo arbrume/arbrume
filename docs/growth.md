@@ -71,7 +71,7 @@ the graph is compacted) nor by an order of creation.
 
 ### Age
 
-Except for two parameters, the stages of the parametric mode do not look at `age`. A
+Except for `bare_base` and `branch_lifespan`, the stages of the parametric mode do not look at `age`. A
 plant grown for `n` cycles is then exactly the nodes born before cycle `n` of the same
 plant grown longer: same chains, same positions. The exceptions are `bare_base`, which
 removes the lowest laterals as the bearing axis gets longer, and `branch_lifespan`, which
@@ -172,7 +172,7 @@ defaults are starting points for tuning, not measurements.
 | Field | Type | Position | Meaning |
 |---|---|---|---|
 | `branch_probability` | curve, order of the bearing axis | along the bearing axis | probability that a bud forms |
-| `bare_base` | curve, order of the bearing axis | attachment of the bearing axis along its own parent | fraction of the axis from its base without laterals, counted on the length the axis has at the age of the plant |
+| `bare_base` | curve, order of the bearing axis | attachment of the bearing axis along its own parent | fraction of the axis from its base without laterals, counted on the length the axis has at the age of the plant; in the self-organizing mode it acts in an envelope only |
 | `branch_lifespan` | curve, order of the bearing axis | along the bearing axis | number of cycles a lateral lives before it is shed with all it bears; 0 for ever. A lateral formed in cycle `c` is present while `age - c` is at most the lifespan |
 | `aging_angle` | single curve | relative age of a lateral with a lifespan, 0 just formed, 1 about to be shed | angle added to `branching_angle`; a rising curve makes old fronds droop under young ones |
 | `unit_branching` | single curve | position of the node in its growth unit | factor on `branch_probability` for a rhythmic branching pattern; rising towards 1 puts branches in tiers at the end of each unit |
@@ -381,7 +381,8 @@ The species file is the same; the curves act as limits and biases.
 | `branching_angle`, phyllotaxis, `gravitropic_setpoint`, `tropism_weight`, `curvature`, `gnarl`, `direction_variation` | unchanged |
 | `environment_weight` | weight $\gamma$ of $V$: how strongly shoots turn towards light or free space |
 | `apical_dominance`, `parent_length_exponent`, `length_variation` | act on the limit `axis_length` |
-| `bare_base`, `branch_lifespan`, `aging_angle` | not used: shedding does this |
+| `bare_base` | used in an envelope only, where it sheds each cycle the laterals attached below that fraction of the length their bearing axis has reached; elsewhere shedding by shade clears the trunk |
+| `branch_lifespan`, `aging_angle` | no lateral is shed at its lifespan; `aging_angle` opens the laterals as in the parametric mode |
 | `branch_timing` | not used: buds are proleptic |
 | forks, relays, stems, `weight_bending` | unchanged |
 
@@ -795,14 +796,23 @@ Each leaf is an `OrganSite` of kind `Leaf` on the node that bears it.
 |---|---|
 | `direction` | unit vector from the stem along the leaf, at `foliage.inclination_deg` from the axis |
 | `normal` | unit vector orthogonal to `direction`: the upper side of the blade. It lies in the plane of the axis and the leaf and faces the tip of the axis; on a plagiotropic axis it faces up |
-| `scale` | `foliage.size_along_axis` at the position of the node along its axis |
+| `scale` | `foliage.size_along_axis` at the position of the node along its axis, times `foliage.size_with_age` at its age |
 | `birth` | growth cycle of the node |
 
 A node has `leaves_per_node` sites, at the same azimuths as its buds, or
 `foliage.per_node` sites spread evenly around it when that is set: more sites than the
 phyllotaxis gives thicken the foliage without adding buds. On a plagiotropic axis the
 sites only take its two horizontal sides, so more than two per node lie on top of each
-other; shorten the internodes instead. With `r` the
+other; shorten the internodes instead.
+
+`foliage.size_with_age` is a curve over the age of the node in units of
+`retention_cycles`: 0 for a node of the last cycle, 1 for one about to lose its leaves,
+and for older nodes at the tip of a stopped axis. On a conifer whose twigs stand for small
+side shoots, a rising curve keeps the leader and the tips thin and pointed, and gives a
+young tree short twigs and an old one full twigs from the same file. The default is 1
+everywhere. A growth sequence shows at each cycle the sizes of that cycle.
+
+With `r` the
 `foliage.retention_cycles`, a node keeps its leaves when it was born in the last `r`
 cycles, or when it belongs to the last `r` shoots of an axis that has finished growing:
 the tip of a full-grown axis stays leafy, as if it kept making short shoots. In the

@@ -412,7 +412,8 @@ fn add_leaves(plant: &mut Plant, cx: &Context, leaf: &LeafyNode, (node, order): 
     } else {
         u32::from(phyllotaxis.leaves_per_node)
     };
-    let scale = foliage.size_along_axis.eval(leaf.position);
+    let age = cx.age.saturating_sub(leaf.birth + 1);
+    let scale = foliage.size_along_axis.eval(leaf.position) * foliage.age_factor(age);
     let (sin, cos) = foliage.inclination_deg.to_radians().det_sin_cos();
     let key = plant.meristem(leaf.meristem).key;
     for slot in 0..count {

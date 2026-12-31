@@ -10,6 +10,10 @@ use arbrume_core::species::Species;
 /// Name and TOML text of every preset, sorted by name.
 const PRESETS: &[(&str, &str)] = &[
     ("acacia_like", include_str!("../species/acacia_like.toml")),
+    (
+        "ascending_spruce_like",
+        include_str!("../species/ascending_spruce_like.toml"),
+    ),
     ("bamboo_like", include_str!("../species/bamboo_like.toml")),
     (
         "barrel_sponge_like",

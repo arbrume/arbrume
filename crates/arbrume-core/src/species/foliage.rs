@@ -227,6 +227,11 @@ pub struct Foliage {
     pub width_ratio: f32,
     /// Leaf size factor over the position of the leaf along its axis (0 base, 1 tip).
     pub size_along_axis: Curve,
+    /// Leaf size factor over the age of the node, as a fraction of `retention_cycles` (0
+    /// for a node of the last cycle, 1 for one about to lose its leaves), multiplied with
+    /// `size_along_axis`. With twigs, a rising curve gives short twigs on the new shoots
+    /// and on a young plant, and full ones on the older wood.
+    pub size_with_age: Curve,
     /// Angle in degrees between the leaf and the axis bearing it, 0 pointing along the
     /// axis towards its tip and 90 perpendicular to it.
     pub inclination_deg: f32,
@@ -344,6 +349,7 @@ impl Default for Foliage {
             length: 0.08,
             width_ratio: 0.5,
             size_along_axis: Curve::constant(1.0),
+            size_with_age: Curve::constant(1.0),
             inclination_deg: 45.0,
             retention_cycles: 1,
             density: 1.0,
@@ -414,6 +420,14 @@ impl Foliage {
             .map(|tip| shade * (1.0 - (1.0 - tip) * high * high))
     }
 
+    /// The `size_with_age` factor of a leaf whose node was born `age` cycles before the
+    /// last cycle of the plant.
+    #[must_use]
+    pub fn age_factor(&self, age: u16) -> f32 {
+        let oldest = f32::from(self.retention_cycles.saturating_sub(1).max(1));
+        self.size_with_age.eval((f32::from(age) / oldest).min(1.0))
+    }
+
     pub(super) fn validate(&self) -> Result<(), SpeciesError> {
         let (tiny, max) = (f32::MIN_POSITIVE, f32::MAX);
         check_range("foliage.length", self.length, tiny, max)?;
@@ -421,6 +435,9 @@ impl Foliage {
         let (size_lo, size_hi) = self.size_along_axis.bounds();
         check_range("foliage.size_along_axis", size_lo, 0.0, max)?;
         check_range("foliage.size_along_axis", size_hi, 0.0, max)?;
+        let (aged_lo, aged_hi) = self.size_with_age.bounds();
+        check_range("foliage.size_with_age", aged_lo, 0.0, max)?;
+        check_range("foliage.size_with_age", aged_hi, 0.0, max)?;
         check_range("foliage.inclination_deg", self.inclination_deg, 0.0, 180.0)?;
         check_color("foliage.color", self.color)?;
         check_range("foliage.roughness", self.roughness, 0.0, 1.0)?;

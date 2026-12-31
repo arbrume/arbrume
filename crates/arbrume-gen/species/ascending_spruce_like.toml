@@ -1,0 +1,110 @@
+# Spruce with rising branches: a pointed leader, whorls of boughs that rise steeply when
+# young and open with age, tips turned up, and a dense cone clothed down to the ground.
+#
+# Typical size at age 40: about 19.5 m tall, crown 9.5 m wide at the base, trunk 0.35 m
+# across. Every value is a starting point chosen by eye, not a measurement. A twig is
+# one side shoot; its needles are drawn larger and fewer than the real ones.
+
+schema_version = 0
+name = "Spruce-like conifer with rising branches"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "rhythmic"
+branch_timing = "proleptic"
+max_order = 2
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[[architecture.axes]]
+orientation = "orthotropic"
+
+[[architecture.axes]]
+orientation = "plagiotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+weight_bending = 0.000004
+axis_length = { by_order = [42.0, [[0.0, 3.6], [0.04, 4.2], [0.5, 3.8], [1.0, 2.0]], [[0.0, 1.4], [0.5, 1.1], [1.0, 0.2]]] }
+apical_dominance = 0.92
+shoot_length = { by_order = [[[0.0, 0.16], [0.008, 0.3], [0.03, 0.5], [1.0, 0.46]], [[0.0, 0.14], [0.1, 0.155], [1.0, 0.13]], 0.11] }
+length_variation = { by_order = [0.08, 0.35, 0.3] }
+internode_length = { by_order = [0.09, 0.095, 0.1] }
+# The trunk branches in the whorl that ends each growth unit.
+branch_probability = { by_order = [1.0, [[0.0, 0.3], [0.2, 0.55], [1.0, 0.55]]] }
+unit_branching = [[0.0, 0.0], [0.3, 0.15], [0.95, 0.25], [1.0, 1.0]]
+whorl = { by_order = [5.0, 1.0] }
+branching_angle = { by_order = [0.0, [[0.0, 66.0], [0.04, 50.0], [0.12, 42.0], [1.0, 36.0]], 48.0] }
+# Branches rise when young and open with age. The lifespan only sets the pace of that:
+# it is past the ages of the species, so none is shed.
+branch_lifespan = { by_order = [60.0, 0.0] }
+aging_angle = [[0.0, 0.0], [0.12, 4.0], [0.3, 10.0], [0.6, 22.0], [1.0, 34.0]]
+branching_angle_variation = 11.0
+direction_variation = { by_order = [0.5, 4.0, 6.0] }
+gnarl = { by_order = [0.0, 6.0] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 75.0], [0.5, 55.0], [1.0, 35.0]], 65.0] }
+tropism_weight = { by_order = [0.1, 0.02, 0.03] }
+curvature = { by_order = [0.0, [[0.0, 10.0], [0.5, 0.0], [1.0, -40.0]]] }
+
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 20
+axis_bias = 0.55
+shadow_strength = 0.05
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0105
+child_radius_exponent = 1.3
+taper = [[0.0, 1.0], [1.0, 0.06]]
+flare = 0.4
+
+# A twig is one side shoot, short on new wood and full on old: a stem, three fins for the
+# bulk of its needles and a fringe of enlarged needles.
+[foliage]
+length = 0.05
+width_ratio = 0.15
+shape = "needle"
+segments = 1
+petiole_length = 0.0
+inclination_deg = 50.0
+size_along_axis = [[0.0, 0.2], [0.12, 0.6], [0.3, 1.0], [0.7, 0.8], [1.0, 0.3]]
+size_with_age = [[0.0, 0.48], [0.3, 0.75], [1.0, 1.0]]
+retention_cycles = 14
+per_node = 2
+density = 0.9
+color = [0.047, 0.107, 0.041]
+hue_variation = 0.1
+brightness_variation = 0.4
+size_variation = 0.25
+orientation_variation_deg = 14.0
+twig = { leaves = 6, length = 0.5, inclination_deg = 50.0, bend_deg = 8.0, stem_radius = 0.003, terminal_leaf = false, radial = true, fins = 3, fin_width = 0.06, fin_shade = 0.65, variants = 5 }
+texture_variants = 2
+texture_resolution = 256
+venation = { kind = "none" }
+
+[bark]
+color = [0.16, 0.10, 0.075]
+young_color = [0.2, 0.12, 0.06]
+young_radius = 0.03
+color_variation = 0.15
+pattern = { kind = "plated", feature_size = 0.03, stretch = 1.2, coverage = 0.2, contrast = 0.3, relief = 0.4 }
+
+[variation]
+age = [12, 50]
+scale = [0.85, 1.15]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.15
+"growth.internode_length" = 0.08
+"growth.branching_angle" = 0.1
+"growth.gravitropic_setpoint" = 0.08
+"growth.gnarl" = 0.3
+"growth.curvature" = 0.25
+"geometry.radius_ratio" = 0.15
+"foliage.length" = 0.1
+"foliage.color" = 0.1
+"bark.color" = 0.08

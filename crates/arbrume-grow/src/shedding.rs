@@ -11,11 +11,18 @@
 //! pipe model keeps the girth they gave to the axes below, and the plant can be shown
 //! as it was before.
 //!
+//! In an envelope a crown fills whatever volume it is given, so shade alone leaves shoots
+//! along the foot of the trunk. There the `bare_base` of the species also sheds the
+//! branches attached below that fraction of the length their bearing axis has reached:
+//! the bole clears as the plant grows.
+//!
 //! The stage also ends the lateral buds that stayed dormant for the `bud_lifespan` of
 //! the species.
 
 use crate::plant::{Meristem, MeristemState, Plant, SiteKind};
 use crate::stage::{Context, Shedding};
+use crate::surroundings::Surroundings;
+use arbrume_core::curve::OrderCurve;
 use arbrume_core::graph::{BudState, NodeId};
 
 /// Shedding by exposure. See the [module documentation](self).
@@ -23,6 +30,8 @@ use arbrume_core::graph::{BudState, NodeId};
 pub struct ExposureShedding {
     threshold: f32,
     lifespan: u16,
+    /// The `bare_base` of a species grown in an envelope.
+    bare_base: Option<OrderCurve>,
     /// Internodes of each meristem at the start of the cycle.
     sizes: Vec<u32>,
     light: Vec<f32>,
@@ -45,10 +54,53 @@ impl ExposureShedding {
         Self {
             threshold,
             lifespan,
+            bare_base: None,
             sizes: Vec::new(),
             light: Vec::new(),
             size: Vec::new(),
             roots: Vec::new(),
+        }
+    }
+
+    /// The same shedding in `surroundings`: with an envelope, the `bare_base` of the
+    /// species of `cx` clears the base of its axes.
+    #[must_use]
+    pub fn within(mut self, cx: &Context, surroundings: &Surroundings) -> Self {
+        let curve = &cx.species.growth.bare_base;
+        let clears = (0..=cx.species.architecture.max_order)
+            .any(|order| curve.order(order).bounds().1 > 0.0);
+        self.bare_base = (surroundings.envelope.is_some() && clears).then(|| curve.clone());
+        self
+    }
+
+    /// Lists in `roots` the first node of the live branches attached to the bare base of
+    /// their bearing axis, and ends the buds that rest there.
+    fn clear_bases(&mut self, plant: &mut Plant) {
+        self.roots.clear();
+        let Some(bare_base) = &self.bare_base else {
+            return;
+        };
+        let reached = reached_lengths(&plant.meristems);
+        for id in 0..plant.meristems.len() {
+            let meristem = plant.meristems[id];
+            let Some(parent) = meristem.parent else {
+                continue;
+            };
+            let bearing = plant.meristem(parent);
+            let bare = bare_base.eval(bearing.order, bearing.attach_position);
+            let attach = meristem.attach_position * bearing.target;
+            if meristem.kind != SiteKind::Lateral || attach >= bare * reached[parent.index()] {
+                continue;
+            }
+            if meristem.chain.is_none() {
+                plant.meristems[id].state = MeristemState::Done;
+                plant.graph.buds_mut().states[meristem.bud.index()] = BudState::Dead;
+                continue;
+            }
+            let first = plant.graph.chain(meristem.chain).first;
+            if !plant.graph.is_shed(first) {
+                self.roots.push(first);
+            }
         }
     }
 
@@ -94,6 +146,18 @@ impl ExposureShedding {
     }
 }
 
+/// Length each apparent axis has reached: that of the longest of the relays and forks that
+/// continue a meristem.
+fn reached_lengths(meristems: &[Meristem]) -> Vec<f32> {
+    let mut reached: Vec<f32> = meristems.iter().map(|meristem| meristem.length).collect();
+    for (id, meristem) in meristems.iter().enumerate().rev() {
+        if let (SiteKind::Relay, Some(parent)) = (meristem.kind, meristem.parent) {
+            reached[parent.index()] = reached[parent.index()].max(reached[id]);
+        }
+    }
+    reached
+}
+
 /// Whether the apex of `meristem` can still grow.
 fn alive(meristem: &Meristem) -> bool {
     matches!(
@@ -108,6 +172,8 @@ impl Shedding for ExposureShedding {
             self.select(plant);
             plant.graph.shed_subtrees(&self.roots, cycle);
         }
+        self.clear_bases(plant);
+        plant.graph.shed_subtrees(&self.roots, cycle);
         let Plant {
             graph, meristems, ..
         } = plant;
