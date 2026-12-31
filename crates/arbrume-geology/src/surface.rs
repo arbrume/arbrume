@@ -1,6 +1,6 @@
 //! Meshes of the cliffs and of the sand, in tiles.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
@@ -39,7 +39,7 @@ fn head(up: &mut [u32], mut i: u32) -> u32 {
 
 impl Surface {
     /// Joins meshes whose points along their seams are the same to the last bit, and leaves out
-    /// the pieces that hang loose: those less than `least` meters across.
+    /// the pieces that hang loose: those less than `least` meters across. Fallen blocks stay.
     #[must_use]
     pub fn joined(parts: &[Self], least: f32) -> Self {
         let mut whole = Self::default();
@@ -62,7 +62,7 @@ impl Surface {
         whole
     }
 
-    /// Takes out the triangles of pieces less than `least` meters across.
+    /// Takes out the triangles of pieces less than `least` meters across, fallen blocks aside.
     fn drop_loose(&mut self, least: f32) {
         let mut up: Vec<u32> = (0..self.points.len() as u32).collect();
         for t in self.triangles.chunks(3) {
@@ -78,9 +78,14 @@ impl Surface {
                 .or_insert((Vec3::MAX, Vec3::MIN));
             *held = (held.0.min(*p), held.1.max(*p));
         }
+        let blocks: HashSet<u32> = (0..self.points.len())
+            .filter(|i| self.skins[*i].fallen)
+            .map(|i| head(&mut up, i as u32))
+            .collect();
         let kept = |i: u32, up: &mut Vec<u32>| {
-            let (low, high) = boxes[&head(up, i)];
-            (high - low).max_element() >= least
+            let piece = head(up, i);
+            let (low, high) = boxes[&piece];
+            (high - low).max_element() >= least || blocks.contains(&piece)
         };
         self.triangles = (self.triangles.chunks(3))
             .filter(|t| kept(t[0], &mut up))
@@ -170,6 +175,7 @@ impl Cliffs {
             stratum: 0.0,
             fill: 0.0,
             soil: 0.0,
+            fallen: false,
         }
     }
 }
@@ -335,7 +341,7 @@ mod tests {
         let region = Region::named("algarve_like").unwrap();
         let rock = Rock::new(&region, 7).unwrap();
         let size = Vec2::new(96.0, 180.0);
-        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 156.0);
+        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 156.0).unwrap();
         Cliffs::new(rock, coast).unwrap()
     }
 
@@ -405,5 +411,22 @@ mod tests {
         let parts = [triangle(1.0, 0.0), triangle(20.0, 50.0)];
         assert_eq!(Surface::joined(&parts, 8.0).triangles, [3, 4, 5]);
         assert_eq!(Surface::joined(&parts, 0.0).triangles.len(), 6);
+    }
+
+    #[test]
+    fn a_block_that_lies_on_the_sand_stays() {
+        let cliffs = cliffs();
+        let coast = cliffs.coast();
+        let on_sand = |b: &&Block| {
+            let at = Vec2::new(b.center.x, b.center.z);
+            let low = b.center.y - b.reach();
+            low > coast.floor.at(at) + 1.0 && coast.cliff.at(at) < -b.reach() - 2.0
+        };
+        let block = (cliffs.blocks().iter().find(on_sand)).expect("a block on sand");
+        let ball = Vec3::splat(block.reach() + 1.0);
+        let parts = cliffs.mesh(block.center - ball, block.center + ball, 0.25);
+        let whole = Surface::joined(&parts, 8.0);
+        let near = |i: &u32| whole.points[*i as usize].distance(block.center) < block.reach();
+        assert!(whole.triangles.iter().any(near));
     }
 }

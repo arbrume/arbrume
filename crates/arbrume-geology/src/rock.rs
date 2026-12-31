@@ -7,7 +7,8 @@ use glam::{IVec3, Vec2, Vec3};
 
 use crate::region::{Region, RegionError, shades};
 
-/// Height in the stack of its lowest and highest bed, relative to the sea.
+/// Height in the stack of its lowest and highest bed, relative to the sea. Past both ends the
+/// same beds come again.
 const STACK: [f32; 2] = [-40.0, 240.0];
 /// Step of the tables over the height in the stack.
 const STEP: f32 = 0.05;
@@ -122,7 +123,7 @@ impl Rock {
         self.seed.wrapping_mul(0x9E37_79B9).wrapping_add(kind << 8)
     }
 
-    /// The beds from the lowest to the highest.
+    /// The beds from the lowest to the highest, once: the stack repeats every 280 m of height.
     #[must_use]
     pub fn beds(&self) -> &[Bed] {
         &self.beds
@@ -149,23 +150,27 @@ impl Rock {
         s.fault_throw * (2.0 * bits(hash3(self.seed(4), Vec3::new(block, 0.0, 0.0)), 0) - 1.0)
     }
 
-    /// The bed at a height in the stack.
+    /// The bed at a height in the stack; [`Bed::base`] is that of its first occurrence.
     #[must_use]
     pub fn bed(&self, stratum: f32) -> &Bed {
-        let i = self.beds.partition_point(|b| b.base <= stratum);
+        let (_, within) = turn(stratum);
+        let i = self.beds.partition_point(|b| b.base <= within);
         &self.beds[i.saturating_sub(1)]
     }
 
     pub(crate) fn layer(&self, stratum: f32) -> Layer {
-        let last = (self.layers.len() - 2) as f32;
-        let place = ((stratum - STACK[0]) / STEP).clamp(0.0, last);
-        let (low, high) = (
-            &self.layers[place as usize],
-            &self.layers[place as usize + 1],
-        );
-        let between = |f: fn(&Layer) -> f32| mix(f(low), f(high), place.fract());
+        let (turns, within) = turn(stratum);
+        let last = self.layers.len() - 1;
+        let place = ((within - STACK[0]) / STEP).max(0.0);
+        let i = (place as usize).min(last);
+        let whole = self.layers[last].setback;
+        let (low, mut high) = (self.layers[i], self.layers[(i + 1) % self.layers.len()]);
+        if i == last {
+            high.setback += whole;
+        }
+        let between = |f: fn(&Layer) -> f32| mix(f(&low), f(&high), place.fract());
         Layer {
-            setback: between(|l| l.setback),
+            setback: turns * whole + between(|l| l.setback),
             relief: between(|l| l.relief),
             pits: between(|l| l.pits),
         }
@@ -182,7 +187,8 @@ impl Rock {
         slab((at.dot(across) + bend) / joints.spacing, seed).1 * joints.spacing
     }
 
-    /// The sinkholes with their axis within a box in plan.
+    /// The sinkholes about a box in plan: those that the seed scatters in the cells that touch
+    /// it, or all those of [`Rock::with_sinkholes`].
     #[must_use]
     pub fn sinkholes(&self, low: Vec2, high: Vec2) -> Vec<Sinkhole> {
         if self.placed {
@@ -277,6 +283,13 @@ fn slab(t: f32, seed: u64) -> (f32, f32) {
     (below, near)
 }
 
+/// How often the stack has come before a height in it, and the height in its first occurrence.
+fn turn(stratum: f32) -> (f32, f32) {
+    let whole = STACK[1] - STACK[0];
+    let turns = ((stratum - STACK[0]) / whole).floor();
+    (turns, stratum - turns * whole)
+}
+
 fn stack(region: &Region, seed: u64) -> Result<Vec<Bed>, RegionError> {
     let total: f32 = region.beds.iter().map(|b| b.share).sum();
     let colors = region
@@ -369,6 +382,30 @@ mod tests {
         }
         let found = rock.bed(10.0);
         assert!(found.base <= 10.0 && found.base + found.thickness > 10.0);
+    }
+
+    #[test]
+    fn far_from_the_origin_the_beds_come_again() {
+        let rock = rock(28);
+        let beds = |at: Vec2| {
+            let foot = rock.stratum(Vec3::new(at.x, 0.0, at.y));
+            let mut bases: Vec<f32> = (0..230)
+                .map(|k| rock.bed(foot + k as f32 * 0.1).base)
+                .collect();
+            bases.dedup();
+            bases.len()
+        };
+        for far in [-9000.0, -3000.0, 3000.0, 9000.0] {
+            let count = beds(Vec2::splat(far));
+            assert!(count > 8, "{count} beds at {far}");
+        }
+        for end in STACK {
+            let (below, above) = (rock.layer(end - 0.01), rock.layer(end + 0.01));
+            let step = above.setback - below.setback;
+            assert!((0.0..0.1).contains(&step), "{step} at {end}");
+        }
+        assert_eq!(rock.bed(250.0), rock.bed(-30.0));
+        assert_eq!(turn(239.0), (0.0, 239.0));
     }
 
     #[test]

@@ -11,6 +11,7 @@ use rayon::prelude::*;
 
 use crate::filed::Filed;
 use crate::map::{Map, signed_distance, travel};
+use crate::region::RegionError;
 use crate::rock::{Rock, Sinkhole, bearing, mix, smoothstep};
 
 /// Steps in which the sea does its work.
@@ -46,7 +47,8 @@ pub struct Coast {
     /// Distance to the nearest rock at the waterline: positive where the sea came, negative in
     /// the rock.
     pub water: Map,
-    /// Height of the roof, where there is one; elsewhere a value under the sea.
+    /// Height of the roof over what the sea has cut. It goes on up to 8 cells past its edge;
+    /// farther off it is a value under the sea.
     pub roof: Map,
     /// Height of the land before the sea came, without its soil.
     pub ground: Map,
@@ -73,14 +75,16 @@ impl Cut {
 impl Coast {
     /// Lets the sea work on the land of [`Rock::land`] in a box of `size` meters from `origin`,
     /// in cells of `cell` meters. `sea` tells where it stands at the start.
-    #[must_use]
+    ///
+    /// # Errors
+    /// As [`Self::cut_into`].
     pub fn cut(
         rock: &Rock,
         origin: Vec2,
         size: Vec2,
         cell: f32,
         sea: impl Fn(Vec2) -> bool + Sync,
-    ) -> Self {
+    ) -> Result<Self, RegionError> {
         let count = [size.x, size.y].map(|s| (s / cell).ceil().max(4.0) as usize);
         let ground = Map::from_fn(count, cell, origin, |at| rock.land(at));
         Self::cut_into(rock, ground, |at| if sea(at) { 0.0 } else { 1.0 })
@@ -89,8 +93,19 @@ impl Coast {
     /// Lets the sea work on land of the heights `ground`, on the same grid. `hold` is 0 where the
     /// sea stands at the start and elsewhere a factor on the resistance of the rock:
     /// `f32::INFINITY` keeps a place. Under the first sea, `ground` goes on as beside it.
-    #[must_use]
-    pub fn cut_into(rock: &Rock, ground: Map, hold: impl Fn(Vec2) -> f32 + Sync) -> Self {
+    ///
+    /// # Errors
+    /// [`RegionError::Retreat`] when the retreat of the region is more than 320 cells, the
+    /// farthest that the sea can cut.
+    pub fn cut_into(
+        rock: &Rock,
+        ground: Map,
+        hold: impl Fn(Vec2) -> f32 + Sync,
+    ) -> Result<Self, RegionError> {
+        let (retreat, most) = (rock.region().coast.retreat, STEPS as f32 * ground.cell);
+        if retreat > most {
+            return Err(RegionError::Retreat { retreat, most });
+        }
         let (count, cell, origin) = (ground.size, ground.cell, ground.origin);
         let size = Vec2::new(count[0] as f32, count[1] as f32) * cell;
         let holes = rock.sinkholes(origin - 30.0, origin + size + 30.0);
@@ -118,7 +133,7 @@ impl Coast {
             let about = 1.0 + 1.6 * fbm3((at / 38.0).extend(2.5), 3, rock.seed(31));
             rock.region().ground.soil * about.max(0.0)
         });
-        Self {
+        Ok(Self {
             holes,
             girth: girth(&cliff).blur(1.5),
             cliff: cliff.blur(0.8),
@@ -131,7 +146,7 @@ impl Coast {
             soil,
             floor: floor.blur(0.8),
             sand: sand.blur(1.0),
-        }
+        })
     }
 }
 
@@ -363,7 +378,8 @@ fn sand(rock: &Rock, cut: &Cut, sky: &Map<bool>, floor: &Map) -> Map {
     let near = signed_distance(&sea);
     let slow = near.map(|_, d| 1.0 + 1.1 * (-d.max(0.0) / 14.0).det_exp());
     let far = travel(&sea, &slow, &start);
-    let taken = |i: &usize| sky.data[*i] && cut.when.data[*i] > 0.0;
+    // The swell of the open sea does not reach a pond in the land.
+    let taken = |i: &usize| sky.data[*i] && cut.when.data[*i] > 0.0 && far.data[*i].is_finite();
     let ways: Vec<(Vec2, f32)> = (0..far.data.len())
         .filter(taken)
         .map(|i| (far.place(i), far.data[i]))
@@ -468,7 +484,7 @@ mod tests {
         let region = Region::named("algarve_like").unwrap();
         let rock = Rock::new(&region, 7).unwrap();
         let size = Vec2::new(200.0, 150.0);
-        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 120.0);
+        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 120.0).unwrap();
         (rock, coast)
     }
 
@@ -502,7 +518,7 @@ mod tests {
         };
         let rock = Rock::new(&region, 7).unwrap().with_sinkholes(vec![hole]);
         let size = Vec2::new(120.0, 110.0);
-        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 80.0);
+        let coast = Coast::cut(&rock, Vec2::ZERO, size, 1.0, |at| at.y > 80.0).unwrap();
         assert!(coast.water.at(hole.center) > 1.0);
         assert!(coast.cliff.at(hole.center) < 0.0);
     }
@@ -519,7 +535,8 @@ mod tests {
             _ if at.y > 160.0 => 0.0,
             _ if at.x < 60.0 => f32::INFINITY,
             _ => 1.0,
-        });
+        })
+        .unwrap();
         let lost = |low: f32, high: f32| {
             let columns = (low as i32..high as i32).map(|x| {
                 let sea = |z: &i32| coast.water.at(Vec2::new(x as f32, *z as f32)) > 0.0;
@@ -555,5 +572,38 @@ mod tests {
             .count();
         assert!(count > 50, "{count}");
         assert!(coast.sand.at(Vec2::new(100.0, 148.0)) < -1.0);
+    }
+
+    #[test]
+    fn a_pond_in_the_land_leaves_the_beaches_of_the_shore() {
+        let region = Region::named("algarve_like").unwrap();
+        let rock = Rock::new(&region, 7).unwrap();
+        let size = Vec2::new(200.0, 700.0);
+        let dry = |pond: f32| {
+            let sea = |at: Vec2| at.y > 560.0 || at.distance(Vec2::new(100.0, 100.0)) < pond;
+            let coast = Coast::cut(&rock, Vec2::ZERO, size, 2.0, sea).unwrap();
+            (0..coast.sand.data.len())
+                .filter(|i| coast.sand.place(*i).y > 400.0 && coast.sand.data[*i] > 0.0)
+                .count()
+        };
+        let (without, with) = (dry(0.0), dry(30.0));
+        assert!(without > 50, "{without}");
+        assert!(with > without / 2, "{with} of {without}");
+    }
+
+    #[test]
+    fn a_retreat_past_the_reach_of_the_grid_is_refused() {
+        let mut region = Region::named("algarve_like").unwrap();
+        region.coast.retreat = 200.0;
+        let rock = Rock::new(&region, 7).unwrap();
+        let cut = |cell| Coast::cut(&rock, Vec2::ZERO, Vec2::splat(20.0), cell, |at| at.y > 10.0);
+        assert_eq!(
+            cut(0.5).unwrap_err(),
+            RegionError::Retreat {
+                retreat: 200.0,
+                most: 160.0
+            }
+        );
+        assert!(cut(1.0).is_ok());
     }
 }

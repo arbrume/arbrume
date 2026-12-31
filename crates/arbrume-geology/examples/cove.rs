@@ -2,10 +2,12 @@
 //!
 //! `cargo run --release -p arbrume-geology --example cove -- OUT [SEED] [CELL] [REGION]`
 //!
-//! `rock.bin` and `sand.bin` hold, little endian: counts of points and indices (`u32`), then
-//! per point `f32` place, normal, colour with the share of soil, height in the stack and share
-//! of fill, then the indices. `plan.bin` holds the size of the maps (`u32`), then ground,
-//! cliff, water, roof, floor and sand (`f32`).
+//! `rock.bin` and `sand.bin` hold, little endian: counts of points and indices (`u32`); then,
+//! each as one array over all points (`f32`), places, normals, colours with the share of soil,
+//! and heights in the stack with the share of fill; then the indices (`u32`). `plan.bin` holds
+//! the size of the maps (`u32`), then ground, cliff, water, roof, floor and sand (`f32`).
+//! `scrub.bin` holds `x`, `y`, `z` and the distance to the edge (`f32`) of each place for
+//! scrub, without a count.
 
 use std::error::Error;
 use std::fs;
@@ -30,7 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let clock = Instant::now();
     let rock = Rock::new(&region, seed)?;
-    let coast = Coast::cut(&rock, Vec2::ZERO, SIZE, 0.5, |at| at.y > SHORE);
+    let coast = Coast::cut(&rock, Vec2::ZERO, SIZE, 0.5, |at| at.y > SHORE)?;
     println!("coast {:.1} s", clock.elapsed().as_secs_f32());
     fs::write(out.join("plan.bin"), plan(&coast))?;
     let cliffs = Cliffs::new(rock, coast)?;

@@ -16,15 +16,18 @@ use arbrume_geology::{Cliffs, Coast, Region, Rock, Surface};
 use glam::{Vec2, Vec3};
 
 let rock = Rock::new(&Region::named("algarve_like")?, 28)?;
-let coast = Coast::cut(&rock, Vec2::ZERO, Vec2::new(340.0, 280.0), 0.5, |at| at.y > 190.0);
+let coast = Coast::cut(&rock, Vec2::ZERO, Vec2::new(340.0, 280.0), 0.5, |at| at.y > 190.0)?;
 let cliffs = Cliffs::new(rock, coast)?;
 let tiles = cliffs.mesh(Vec3::new(0.0, -10.0, 0.0), Vec3::new(340.0, 36.0, 280.0), 0.25);
-let whole = Surface::joined(&tiles, 8.0); // drops pieces under 8 m that hang loose
+let whole = Surface::joined(&tiles, 8.0); // drops loose pieces under 8 m, not fallen blocks
 let sand = cliffs.sand(Vec2::ZERO, Vec2::new(340.0, 280.0), 0.5);
 ```
 
 Lengths are in meters, Y is up, the sea is at `y = 0` and north is `-z`. Output depends on the
-region, the seed and the box alone.
+region, the seed, the box, the first shore and the size of the cells: larger cells let the sea
+cut farther. With seed 7, a strip 60 m wide lost 75 m on average in cells of 0.5 m and
+98 m in cells of 2 m, so keep one size for one coast. The sea cuts 320 cells at most, and a region
+whose retreat is more than that is refused.
 
 `Coast::cut_into` cuts land of your own instead: it takes a map of heights, and a function that
 tells where the sea stands at the start (0), where the rock is as the region has it (1), and where
@@ -36,7 +39,8 @@ the region along the shore first; lower ground wears faster, so valleys become c
 
 1. **Rock.** `Rock` is a stack of beds, each of a kind of the region with its own thickness,
    hardness and colour. The stack dips, folds and is shifted by faults. Joints and sinkholes
-   full of soft sand cut through it.
+   full of soft sand cut through it. The stack is 280 m high and comes again above and
+   below, so a place far down the dip has beds too.
 2. **Coast in plan.** `Coast::cut` lets the sea work on a grid from the first shore, which the
    caller gives. Each step wears the cells that touch water, by the strength of the swell that
    reaches them over their resistance. Joints and fills go first; headlands shelter what is

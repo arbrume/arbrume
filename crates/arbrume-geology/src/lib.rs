@@ -12,14 +12,15 @@
 //! use glam::{Vec2, Vec3};
 //!
 //! let rock = Rock::new(&Region::named("algarve_like")?, 1)?;
-//! let coast = Coast::cut(&rock, Vec2::ZERO, Vec2::new(60.0, 160.0), 1.0, |at| at.y > 130.0);
+//! let coast = Coast::cut(&rock, Vec2::ZERO, Vec2::new(60.0, 160.0), 1.0, |at| at.y > 130.0)?;
 //! let cliffs = Cliffs::new(rock, coast)?;
 //! let tiles = cliffs.mesh(Vec3::new(0.0, -8.0, 0.0), Vec3::new(60.0, 32.0, 160.0), 1.0);
 //! assert!(!tiles.is_empty());
 //! # Ok::<(), arbrume_geology::RegionError>(())
 //! ```
 //!
-//! Output depends on the region, the seed and the box alone. The guide is `docs/geology.md`.
+//! Output depends on the region, the seed, the box, the first shore and the size of the cells.
+//! The guide is `docs/geology.md`.
 
 #![forbid(unsafe_code)]
 

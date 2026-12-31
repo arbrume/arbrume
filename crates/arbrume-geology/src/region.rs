@@ -33,6 +33,16 @@ pub enum RegionError {
     /// The list of beds is empty.
     #[error("a region needs at least one kind of bed")]
     NoBeds,
+    /// The sea cannot get that far in the cells of the grid.
+    #[error(
+        "`coast.retreat` is {retreat}, but in cells of this size the sea reaches {most} m at most: take larger cells"
+    )]
+    Retreat {
+        /// The retreat of the region.
+        retreat: f32,
+        /// The farthest that the sea can cut.
+        most: f32,
+    },
 }
 
 /// The rock of a region and what wears it. Lengths in meters, angles in degrees, bearings
@@ -159,7 +169,8 @@ pub struct Cover {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Coast {
-    /// How far the sea has cut into sound rock that lies open to the swell.
+    /// How far the sea has cut into sound rock that lies open to the swell, about; 320 cells of
+    /// the grid at most.
     pub retreat: f32,
     /// Bearing that the swell comes from.
     pub swell_from: f32,

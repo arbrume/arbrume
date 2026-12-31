@@ -24,6 +24,8 @@ pub struct Skin {
     pub fill: f32,
     /// How much of it is soil, from 0 to 1.
     pub soil: f32,
+    /// Whether it is on a fallen block.
+    pub fallen: bool,
 }
 
 /// A fallen block.
@@ -291,7 +293,11 @@ impl Cliffs {
             });
         if let Some(block) = block {
             let own = block.turn.conjugate() * (p - block.center);
-            return self.stone(p, block.stratum + own.y, 1e3);
+            let stone = self.stone(p, block.stratum + own.y, 1e3);
+            return Skin {
+                fallen: true,
+                ..stone
+            };
         }
         let mut skin = self.stone(p, c.stratum + p.y, Self::fill(&c, p.y));
         let over = p.y - c.ground;
@@ -319,6 +325,7 @@ impl Cliffs {
             stratum,
             fill: stain,
             soil: 0.0,
+            fallen: false,
         }
     }
 }
