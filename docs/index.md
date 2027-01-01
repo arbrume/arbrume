@@ -19,6 +19,7 @@ lod
 textures
 wind
 species
+houseplants
 climbing
 underwater
 packs
@@ -26,6 +27,7 @@ raster
 cli
 forest
 floor
+geology
 ecosystem
 annotations
 fitting

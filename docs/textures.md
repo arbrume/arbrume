@@ -71,7 +71,9 @@ rectangle put every blade, leaflet and petiole of the texture on the geometry, a
 outside the leaf are transparent (Mündermann et al. 2003 texture lobed leaves the same
 way). The grid is chosen so that cells have about the shape of the leaf; cells are inset
 by 1/32 of their smaller side so that filtering does not bleed between them. Every leaf
-cell is opaque at `LeafAtlas::STEM_UV`, on the stalk, which the twig stems sample.
+cell is opaque at `LeafAtlas::STEM_UV`, on the stalk, which the twig stems sample, except that
+of a blade attached away from its base (`blade.attachment`): it has no stalk, its notch may be
+at that point, and it is opaque at `BladeForm::midrib_uv` instead, just past the petiole.
 
 * **Outline and margin.** A texel is inside a blade when its distance to the axis of
   the blade is below the smooth half-width `0.5 width_ratio blade_width(t)`, cut by the
@@ -81,6 +83,11 @@ cell is opaque at `LeafAtlas::STEM_UV`, on the stalk, which the twig stems sampl
   in polar coordinates about the base, with parabolic sinuses between them: Runions et
   al. (2017) show that the tips of teeth and lobes and the ends of veins are the same
   points. This is a parametric stand-in for their margin model, not a simulation.
+* **Notch, holes and splits.** A blade with a sinus loses a wedge from the point where its
+  petiole is attached to its base, palmate blades with lobes included. Between two secondary veins,
+  `foliage.fenestration` cuts a hole beside the midrib and a split open to the margin, capsules
+  on the line half-way between the veins that stop before the midrib, drawn at random for each
+  variant ([Houseplants](houseplants.md#leaf-fields)).
 * **Veins.** `pinnate`: a midrib tapering to the tip and secondary veins that run from
   evenly spaced margin points to the midrib, which they meet at about `angle_deg`, the
   constant angle of the attachment rule of Runions et al. (2017); each is a quadratic arc
@@ -94,6 +101,7 @@ cell is opaque at `LeafAtlas::STEM_UV`, on the stalk, which the twig stems sampl
 * **Colour.** Each variant shifts hue and brightness, the blade is mottled and its
   margin paler (`texture_variation`), and veins take the vein colour (`contrast`).
   Heights (veins raised by `relief`, a faint puckering) become the normal map.
+  `foliage.variegation` lays a second colour over the blade in one of five patterns.
 * **Needles.** A needle (`shape = "needle"`) keeps its single triangle; its cell is
   opaque, rounded across with a pale band of stomata.
 * **Needle spray.** The fins of a conifer twig (`twig.fins`) show a spray: the stem along
@@ -131,7 +139,7 @@ bark and foliage tables.
 (`arbrume_texture::textured_species`): a rectangle over the leaf, folded and bent like
 the blade in one segment fewer than the outline would have, which keeps its triangle
 count; the alpha of the texture cuts it to the outline and margin. Needles keep their
-triangle. Bark geometry is unchanged.
+triangle and succulent leaves their body. Bark geometry is unchanged.
 
 ## Species fields
 
@@ -175,6 +183,7 @@ fibrous tree presets repeat every 1.5 m along the axis.
 | `margin.teeth` | 16 | teeth per side (lobes follow the veins) |
 | `margin.depth` | 0.06 | depth of a tooth or sinus over the local half-width (0 to 0.9) |
 | `margin.irregularity` | 0.3 | jitter of the size and place of teeth and lobes |
+| `fenestration`, `variegation`, `blade.sinus_deg` | none | holes and splits, second colour, notch of a heart ([Houseplants](houseplants.md#leaf-fields)) |
 
 Every table rejects unknown keys and every value is validated, like the rest of the
 schema ([Species library](species.md)).

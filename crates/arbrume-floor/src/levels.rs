@@ -13,11 +13,11 @@ use arbrume_texture::{Image, decode_image};
 use glam::{Vec2, Vec3};
 
 use crate::light::Shade;
-use crate::noise3::{bits, hash3};
 use crate::paint::Paint;
 use crate::shell::{Shell, smooth_normals};
 use crate::simplify::Simplifier;
 use crate::unwrap::Flat;
+use arbrume_core::noise3::{bits, hash3};
 
 /// A level of fewer triangles than this is coarse: it has no moss of its own, nor cards.
 pub const COARSE: usize = 1000;

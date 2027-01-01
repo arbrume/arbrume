@@ -1,0 +1,110 @@
+# Moth orchid, Phalaenopsis: a few broad, thick, dark leaves in two rows and one or two
+# arching stalks lined with wide flat flowers. Sizes follow the botanical data in
+# docs/houseplants.md; angles, counts and colours were set by eye.
+
+schema_version = 0
+name = "Moth orchid-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 180.0 }
+
+[growth]
+stems = 2
+stem_spread = 0.012
+stem_scatter = 0.0
+stem_angle = 4.0
+axis_length = 0.4
+shoot_length = 0.64
+length_variation = 0.15
+internode_length = 0.0053
+branch_probability = 0.0
+branching_angle_variation = 3.0
+direction_variation = 0.0
+curvature = 14.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.006
+taper = [[0.0, 1.0], [1.0, 0.7]]
+flare = 0.0
+radial_segments = [4, 5]
+
+[foliage]
+geometry = "outline"
+length = 0.21
+width_ratio = 0.34
+shape = "obovate"
+segments = 8
+retention_cycles = 8
+color = [0.05, 0.14, 0.035]
+roughness = 0.3
+texture_resolution = 256
+inclination_deg = 60.0
+petiole_length = 0.0
+curvature_deg = 40.0
+fold_deg = 14.0
+size_along_axis = [[0.0, 1.0], [0.056, 0.75], [0.06, 0.0], [1.0, 0.0]]
+size_variation = 0.2
+orientation_variation_deg = 14.0
+base_shade = 0.3
+hue_variation = 0.05
+brightness_variation = 0.2
+venation = { kind = "parallel", veins = 3, contrast = 0.15 }
+
+[bark]
+color = [0.13, 0.17, 0.07]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[flowers]
+variants = 4
+size_variation = 0.1
+orientation_variation_deg = 6.0
+buds = 0.15
+roughness = 0.5
+
+[flowers.inflorescence]
+kind = "raceme"
+count = 7
+length = 0.28
+radius = 0.0018
+bend_deg = 75.0
+divergence_deg = 180.0
+pedicel_length = 0.034
+pedicel_angle_deg = 65.0
+one_sided = 0.75
+droop = 0.3
+size_along = [[0.0, 1.0], [0.8, 0.9], [1.0, 0.5]]
+color = [0.13, 0.17, 0.07]
+
+[flowers.flower]
+kind = "open"
+size = 0.038
+petals = 5
+width_ratio = 0.85
+shape = "round"
+opening_deg = 82.0
+curvature_deg = 10.0
+color = [0.6, 0.12, 0.38]
+base_color = [0.7, 0.35, 0.55]
+color_variation = 0.08
+veins = 0.4
+center = { radius = 0.16, color = [0.5, 0.05, 0.2] }
+sepals = 0
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1

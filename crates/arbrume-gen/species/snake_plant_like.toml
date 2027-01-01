@@ -1,0 +1,75 @@
+# Snake plant, Dracaena trifasciata: stiff upright sword leaves straight from a rhizome,
+# slightly twisted and channelled, banded across in grey-green. Sizes follow the botanical
+# data in docs/houseplants.md; angles, counts and colours were set by eye.
+
+schema_version = 0
+name = "Snake plant-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "plagiotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 0.0 }
+
+[growth]
+stems = 15
+stem_spread = 0.055
+stem_scatter = 1.0
+stem_angle = 9.0
+axis_length = 0.01
+shoot_length = 0.016
+length_variation = 0.0
+internode_length = 0.01
+branch_probability = 0.0
+branching_angle_variation = 5.0
+direction_variation = 0.0
+curvature = 0.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.1
+taper = [[0.0, 1.0], [1.0, 1.0]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.7
+width_ratio = 0.085
+shape = "elliptic"
+segments = 8
+retention_cycles = 8
+color = [0.045, 0.11, 0.04]
+roughness = 0.4
+texture_resolution = 512
+inclination_deg = 0.0
+petiole_length = 0.0
+curvature_deg = -4.0
+twist_deg = 25.0
+fold_deg = 20.0
+size_variation = 0.4
+orientation_variation_deg = 4.0
+hue_variation = 0.05
+brightness_variation = 0.2
+venation = { kind = "parallel", veins = 5 }
+variegation = { kind = "bands", color = [0.21, 0.29, 0.17], amount = 0.42, count = 22, strength = 0.8 }
+
+[bark]
+color = [0.1, 0.21, 0.05]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1
