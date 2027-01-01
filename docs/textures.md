@@ -83,6 +83,11 @@ at that point, and it is opaque at `BladeForm::midrib_uv` instead, just past the
   in polar coordinates about the base, with parabolic sinuses between them: Runions et
   al. (2017) show that the tips of teeth and lobes and the ends of veins are the same
   points. This is a parametric stand-in for their margin model, not a simulation.
+* **Spray.** `margin.kind = "spray"` draws no blade: the outline is filled by a flat branched
+  spray of scale-leaved shoots, as an arborvitae bears them. Side shoots leave the axis in turn on
+  both sides at about `venation.angle_deg`, bend towards the tip and bear short shoots of their
+  own; each has its shade, paler at its young end. One card of two triangles then stands for more
+  than 100 shoots. Without textures such a leaf is the plain outline.
 * **Notch, holes and splits.** A blade with a sinus loses a wedge from the point where its
   petiole is attached to its base, palmate blades with lobes included. Between two secondary veins,
   `foliage.fenestration` cuts a hole beside the midrib and a split open to the margin, capsules
@@ -179,10 +184,10 @@ fibrous tree presets repeat every 1.5 m along the axis.
 | `venation.relief` | 0.4 | height of the veins in the normal map |
 | `venation.tertiary` | 0.3 | strength of the network of fine veins |
 | `venation.color` | leaf colour lightened | colour of the veins |
-| `margin.kind` | `"entire"` | `entire`, `serrate`, `dentate`, `crenate`, `lobed` |
-| `margin.teeth` | 16 | teeth per side (lobes follow the veins) |
-| `margin.depth` | 0.06 | depth of a tooth or sinus over the local half-width (0 to 0.9) |
-| `margin.irregularity` | 0.3 | jitter of the size and place of teeth and lobes |
+| `margin.kind` | `"entire"` | `entire`, `serrate`, `dentate`, `crenate`, `lobed`, `spray` |
+| `margin.teeth` | 16 | teeth per side (lobes follow the veins), or side shoots per side of a `spray` |
+| `margin.depth` | 0.06 | depth of a tooth or sinus over the local half-width (0 to 0.9); for a `spray`, share of the space between its shoots left open |
+| `margin.irregularity` | 0.3 | jitter of the size and place of teeth and lobes, unevenness of the side shoots of a `spray` |
 | `fenestration`, `variegation`, `blade.sinus_deg` | none | holes and splits, second colour, notch of a heart ([Houseplants](houseplants.md#leaf-fields)) |
 
 Every table rejects unknown keys and every value is validated, like the rest of the

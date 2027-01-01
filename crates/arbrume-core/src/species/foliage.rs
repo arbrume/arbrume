@@ -306,6 +306,10 @@ pub struct Foliage {
     /// Largest random rotation of an individual leaf away from the attitude of its
     /// organ site, in degrees, about each of its three axes; at most 45.
     pub orientation_variation_deg: f32,
+    /// How far each leaf is turned about its own direction until its blade stands in a
+    /// vertical plane, in `[0, 1]`: 0 leaves it as its site holds it, 1 puts every blade on
+    /// edge, like the sprays of an arborvitae. A leaf that points straight up stays as it is.
+    pub on_edge: f32,
     /// How unlike one another the ends of the branches are, in `[0, 1]`: each leaf or twig
     /// strays from the even spacing around its node and from `inclination_deg`, some stay
     /// short, some are missing, and the last one of an axis continues it. The side shoots
@@ -317,6 +321,10 @@ pub struct Foliage {
     /// Variation of leaf brightness in `[0, 1]`: a leaf is darkened by up to this
     /// fraction.
     pub brightness_variation: f32,
+    /// How much the foliage of one plant differs from that of the next, in `[0, 1]`, drawn from
+    /// its seed: all its leaves are darker by up to half this fraction, their red and blue are
+    /// scaled in opposite directions by up to a fifth of it, and `winter` is less by up to all of it.
+    pub plant_variation: f32,
     /// Strength of the clumping of the leaves, in `[0, 1]`: 0 spreads them evenly over
     /// the crown; above 0 a smooth random field of cells about `clump_size` across thins
     /// them out between clumps, and at 1 leaves no leaf in the emptiest cells.
@@ -333,6 +341,12 @@ pub struct Foliage {
     /// on: below 1 in green and blue it turns the tips yellow or brown. 1 leaves them as
     /// they are.
     pub tip_tint: [f32; 3],
+    /// Share of the way from `color` to `winter_color` that the most exposed leaves have
+    /// gone, in `[0, 1]`: 0 in summer. Leaves deeper in the crown change less, down to a
+    /// third of it at the centre.
+    pub winter: f32,
+    /// Linear RGB colour of the exposed leaves of an evergreen in the cold season.
+    pub winter_color: [f32; 3],
     /// Whether the leaves have fallen: every twig keeps its stem, bears a side shoot where
     /// each lateral leaf was (`twig.spur_length`) and loses its leaves and fins; a
     /// species without twig stems shows nothing. The plant grows the same.
@@ -389,14 +403,18 @@ impl Default for Foliage {
             leaflet_angle_deg: 55.0,
             size_variation: 0.15,
             orientation_variation_deg: 12.0,
+            on_edge: 0.0,
             irregularity: 0.0,
             hue_variation: 0.08,
             brightness_variation: 0.25,
+            plant_variation: 0.0,
             clumping: 0.0,
             clump_size: 1.0,
             inner_shade: 0.0,
             base_shade: 0.0,
             tip_tint: [1.0; 3],
+            winter: 0.0,
+            winter_color: [0.16, 0.1, 0.03],
             bare: false,
             texture_resolution: 512,
             texture_variants: 4,
@@ -445,6 +463,21 @@ impl Foliage {
         let high = ((t - 0.5) / 0.5).clamp(0.0, 1.0);
         self.tip_tint
             .map(|tip| shade * (1.0 - (1.0 - tip) * high * high))
+    }
+
+    /// Largest value per channel of the colours the leaves take between summer and `winter`:
+    /// `color` itself in summer. The colour of a leaf is a factor of at most 1 on it.
+    #[must_use]
+    pub fn peak_color(&self) -> [f32; 3] {
+        let cold = self.winter_color_at(self.winter);
+        std::array::from_fn(|channel| self.color[channel].max(cold[channel]))
+    }
+
+    /// Colour of a leaf that has gone the share `amount` of the way to `winter_color`.
+    #[must_use]
+    pub fn winter_color_at(&self, amount: f32) -> [f32; 3] {
+        let (from, to) = (self.color, self.winter_color);
+        std::array::from_fn(|channel| (to[channel] - from[channel]).mul_add(amount, from[channel]))
     }
 
     /// The `size_with_age` factor of a leaf whose node was born `age` cycles before the
@@ -512,15 +545,19 @@ impl Foliage {
         }
         let turn = self.orientation_variation_deg;
         check_range("foliage.orientation_variation_deg", turn, 0.0, 45.0)?;
+        check_range("foliage.on_edge", self.on_edge, 0.0, 1.0)?;
         check_range("foliage.irregularity", self.irregularity, 0.0, 1.0)?;
         check_range("foliage.hue_variation", self.hue_variation, 0.0, 1.0)?;
         let brightness = self.brightness_variation;
         check_range("foliage.brightness_variation", brightness, 0.0, 1.0)?;
+        check_range("foliage.plant_variation", self.plant_variation, 0.0, 1.0)?;
         check_range("foliage.clumping", self.clumping, 0.0, 1.0)?;
         check_range("foliage.clump_size", self.clump_size, 0.01, f32::MAX)?;
         check_range("foliage.inner_shade", self.inner_shade, 0.0, 1.0)?;
         check_range("foliage.base_shade", self.base_shade, 0.0, 1.0)?;
-        check_color("foliage.tip_tint", self.tip_tint)
+        check_color("foliage.tip_tint", self.tip_tint)?;
+        check_range("foliage.winter", self.winter, 0.0, 1.0)?;
+        check_color("foliage.winter_color", self.winter_color)
     }
 }
 

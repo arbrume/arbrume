@@ -323,6 +323,12 @@ by the largest distance of a leaf in its bin, and its colour is multiplied by
 leaf keeps its shade at every fraction; with `OrphanLeaves::Drop` the leaves of dropped
 axes are left out of the measure and the shade of the others shifts slightly.
 
+**Winter colour.** Cedars, arborvitae and junipers turn yellow-green, bronze or brown in the
+cold season and green again in spring. `winter` moves each leaf from `color` towards
+`winter_color`: by that share on the surface of the crown, down to a third of it at its centre,
+on the depth of the inner shade, since the red pigment of these conifers gathers in leaves exposed to
+the sun. The plant grows the same. `plant_variation` makes some plants of a row browner than others.
+
 ## Flowers
 
 A species with a `[flowers]` table gets one more part, of kind leaf with a material named
@@ -424,11 +430,15 @@ All defaults are starting points for tuning, not measured values.
 | `orientation_variation_deg` | 12 | largest random rotation of a leaf about each of its axes (at most 45) |
 | `hue_variation` | 0.08 | opposite scaling of the red and blue channels of a leaf, in `[0, 1]` |
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
+| `on_edge` | 0 | turn of each leaf about its own direction towards a vertical plane, in `[0, 1]`: at 1 every blade stands on edge, as the sprays of an arborvitae do |
 | `irregularity` | 0 | unevenness of the leaf sites around a node, in `[0, 1]` (see Foliage) |
+| `plant_variation` | 0 | difference between the foliage of one plant and the next, in `[0, 1]`, drawn from the seed: darker by up to half of it, redder or bluer by up to a fifth, less `winter` by up to all |
 | `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
 | `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
 | `base_shade` | 0 | darkening of every leaf at its base, in `[0, 1]`, gone by its middle: the inside of a tuft |
 | `tip_tint` | `[1, 1, 1]` | colour factor reached at the tip of every leaf, in `[0, 1]` per channel: yellow or brown tips |
+| `winter` | 0 | share of the way from `color` to `winter_color` that the most exposed leaves have gone, in `[0, 1]` (see Foliage) |
+| `winter_color` | `[0.16, 0.1, 0.03]` | colour of the exposed leaves of an evergreen in the cold season |
 | `bare` | `false` | the leaves have fallen: twigs keep their stems and bear side shoots (see Foliage) |
 | `roughness` | 0.6 | roughness of the leaf material |
 | `texture_resolution`, `texture_variants`, `texture_variation` | 512, 4, 0.3 | size, leaf variants and colour variation of the leaf atlas ([Textures](textures.md)) |

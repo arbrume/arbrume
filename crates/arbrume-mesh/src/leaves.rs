@@ -88,9 +88,9 @@ pub(crate) struct LeafSet {
     /// to an ancestor of their axis ([`OrphanLeaves::Reattach`]); empty otherwise, every
     /// leaf then being attached at its own node.
     pub mounts: Vec<Mount>,
-    /// Colour factor of the inner shade of each kept leaf, in buffer order; empty without
-    /// inner shade.
-    pub shades: Vec<f32>,
+    /// Colour factor per channel of the inner shade and the winter colour of each kept leaf,
+    /// in buffer order; empty without them.
+    pub shades: Vec<[f32; 3]>,
     /// Scratch of the counting sort: where the next leaf of each bucket goes.
     starts: Vec<u32>,
 }
@@ -205,7 +205,7 @@ pub(crate) fn select_leaves(
         set.organs[starts[key] as usize] = organ as u32;
         starts[key] += 1;
     }
-    set.shades = crown::shades(graph, foliage, &set.organs);
+    set.shades = crown::shades(graph, foliage, options.seed, &set.organs);
     let all = if drop {
         graph
             .organs()
@@ -288,8 +288,24 @@ struct Instancer<'a> {
     mounts: &'a [Mount],
     /// Wind data of each leaf in buffer order, with a zero flutter, or empty.
     wind: &'a [WindVertex],
-    /// Inner shade of each leaf in buffer order, or empty.
-    shades: &'a [f32],
+    /// Colour factor of each leaf from its place in the crown, in buffer order, or empty.
+    shades: &'a [[f32; 3]],
+}
+
+/// Normal of the leaf of `site`, turned about the direction of the leaf by the share `amount`
+/// of the way to a blade that stands in a vertical plane.
+fn on_edge(site: &OrganSite, amount: f32) -> Vec3 {
+    let level = site.direction.cross(Vec3::Y);
+    if amount <= 0.0 || level.length_squared() < 1e-4 {
+        return site.normal;
+    }
+    let level = level.normalize();
+    let near = if level.dot(site.normal) < 0.0 {
+        -level
+    } else {
+        level
+    };
+    (site.normal.lerp(near, amount)).normalize_or(near)
 }
 
 impl Instancer<'_> {
@@ -320,22 +336,23 @@ impl Instancer<'_> {
         let foliage = self.foliage;
         let mut rng = Rng::at(self.seed, organ, Stream::FOLIAGE, 1);
         let size = self.length * site.scale * foliage.size_variation.mul_add(rng.signed(), 1.0);
-        let side = site.normal.cross(site.direction);
+        let normal = on_edge(site, foliage.on_edge);
+        let side = normal.cross(site.direction);
         let yaw = self.turn * rng.signed();
         let pitch = self.turn * rng.signed();
         let roll = self.turn * rng.signed();
-        let forward = (site.direction + side * yaw + site.normal * pitch).normalize();
-        let up = (site.normal + side * roll)
+        let forward = (site.direction + side * yaw + normal * pitch).normalize();
+        let up = (normal + side * roll)
             .reject_from_normalized(forward)
             .normalize();
         let across = up.cross(forward);
-        let shade = self.shades.get(slot).copied().unwrap_or(1.0);
-        let brightness = foliage.brightness_variation.mul_add(-rng.f32(), 1.0) * shade;
+        let shade = self.shades.get(slot).copied().unwrap_or([1.0; 3]);
+        let brightness = foliage.brightness_variation.mul_add(-rng.f32(), 1.0);
         let hue = foliage.hue_variation * rng.signed();
         let color = [
-            (brightness * (1.0 + hue)).min(1.0),
-            brightness,
-            (brightness * (1.0 - hue)).min(1.0),
+            (brightness * shade[0] * (1.0 + hue)).min(1.0),
+            brightness * shade[1],
+            (brightness * shade[2] * (1.0 - hue)).min(1.0),
         ];
         let mount = self.mounts.get(slot);
         let anchor = self.anchor(site, mount);
@@ -566,7 +583,7 @@ pub(crate) fn mesh_leaves(source: &LeafSource, options: &MeshOptions, buffers: &
 
 #[cfg(test)]
 mod tests {
-    use super::LeafSet;
+    use super::{LeafSet, on_edge};
     use crate::MeshOptions;
     use crate::synthetic::{SkeletonParams, skeleton};
     use arbrume_core::graph::PlantGraph;
@@ -604,6 +621,19 @@ mod tests {
         assert_eq!(organs, all);
         assert_ne!(set.organs, all, "leaves are not in site order");
         assert!((set.enlargement - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_leaf_on_edge_stands_in_a_vertical_plane() {
+        let graph = skeleton(&SkeletonParams::small(3));
+        for site in graph.organs() {
+            assert_eq!(on_edge(site, 0.0), site.normal);
+            let normal = on_edge(site, 1.0);
+            assert!((normal.length() - 1.0).abs() < 1e-4);
+            if site.direction.y.abs() < 0.98 {
+                assert!(normal.y.abs() < 1e-4 && normal.dot(site.direction).abs() < 1e-4);
+            }
+        }
     }
 
     #[test]

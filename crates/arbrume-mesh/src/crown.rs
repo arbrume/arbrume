@@ -1,4 +1,5 @@
-//! Clumps and inner shade of the foliage (`foliage.clumping`, `foliage.inner_shade`).
+//! Clumps, inner shade and winter colour of the foliage (`foliage.clumping`,
+//! `foliage.inner_shade`, `foliage.winter`).
 //!
 //! **Clumps.** Real crowns hold their leaves in clumps and layers with gaps between them.
 //! A smooth random field over space, value noise on a cubic lattice of spacing
@@ -14,6 +15,9 @@
 //! centre are binned by azimuth and elevation, and a leaf's distance to the centre is
 //! divided by the largest distance of a leaf in its bin. Its colour is multiplied by
 //! `1 - inner_shade * (1 - that ratio)`.
+//!
+//! **Winter.** The same depth tells how far a leaf has gone from `foliage.color` to
+//! `foliage.winter_color`: by `foliage.winter` on the surface, a third of that at the centre.
 
 use arbrume_core::graph::PlantGraph;
 use arbrume_core::math::DetMath;
@@ -25,9 +29,15 @@ use glam::Vec3;
 const AZIMUTHS: usize = 16;
 const ELEVATIONS: usize = 8;
 
+/// Share of the winter colour that a leaf at the centre of the crown takes.
+const SHELTERED: f32 = 1.0 / 3.0;
+
 /// Counter of the draw that keeps a leaf, far past the draws of `Instancer::place`
 /// (counters 2 to 8 of the same organ stream).
 const KEEP_DRAW: u64 = 1 << 32;
+
+/// Counter of the draws of a whole plant, in the stream of an organ no plant has.
+const PLANT_DRAW: u64 = 1 << 33;
 
 /// Value of the lattice point `cell` of the clump field of `seed`, in `[0, 1)`.
 fn lattice(seed: u64, cell: [i32; 3]) -> f32 {
@@ -84,12 +94,9 @@ fn bin(d: Vec3) -> usize {
     e * AZIMUTHS + a
 }
 
-/// Colour factor of every leaf in `organs`, in that order, for the inner shade of
-/// `foliage`; empty when there is none.
-pub(crate) fn shades(graph: &PlantGraph, foliage: &Foliage, organs: &[u32]) -> Vec<f32> {
-    if foliage.inner_shade <= 0.0 || foliage.bare || organs.is_empty() {
-        return Vec::new();
-    }
+/// Depth of every leaf in `organs` in the crown, in that order: 0 on its surface, 1 at its
+/// centre.
+fn depths(graph: &PlantGraph, organs: &[u32]) -> Vec<f32> {
     let sites = graph.organs();
     let points: Vec<Vec3> = organs
         .iter()
@@ -106,15 +113,57 @@ pub(crate) fn shades(graph: &PlantGraph, foliage: &Foliage, organs: &[u32]) -> V
         .iter()
         .map(|p| {
             let d = *p - centre;
-            let depth = 1.0 - d.length() / reach[bin(d)].max(f32::MIN_POSITIVE);
-            foliage.inner_shade.mul_add(-depth, 1.0)
+            1.0 - d.length() / reach[bin(d)].max(f32::MIN_POSITIVE)
         })
         .collect()
 }
 
+/// What sets the foliage of the plant of `seed` apart (`foliage.plant_variation`): its colour
+/// factor per channel and the share of `foliage.winter` it takes.
+fn individual(foliage: &Foliage, seed: u64) -> ([f32; 3], f32) {
+    let amount = foliage.plant_variation;
+    let mut rng = Rng::at(seed, u32::MAX, Stream::FOLIAGE, PLANT_DRAW);
+    let (dark, hue, late) = (rng.f32(), rng.signed(), rng.f32());
+    let light = 1.0 - 0.5 * amount * dark;
+    // The hue never scales a channel above 1, so that the colours stay within the material.
+    let hue = 0.2 * amount * hue;
+    let most = 1.0 + hue.abs();
+    let color = [1.0 + hue, 1.0, 1.0 - hue].map(|c| light * c / most);
+    (color, 1.0 - amount * late)
+}
+
+/// Colour factor per channel, on [`Foliage::peak_color`], of every leaf in `organs`, in that
+/// order, for the inner shade and the winter colour of `foliage` and for what is particular to
+/// the plant of `seed`; empty when there is none.
+pub(crate) fn shades(
+    graph: &PlantGraph,
+    foliage: &Foliage,
+    seed: u64,
+    organs: &[u32],
+) -> Vec<[f32; 3]> {
+    let plain =
+        foliage.inner_shade <= 0.0 && foliage.winter <= 0.0 && foliage.plant_variation <= 0.0;
+    if plain || foliage.bare || organs.is_empty() {
+        return Vec::new();
+    }
+    let peak = foliage.peak_color();
+    let (own, late) = individual(foliage, seed);
+    let shade_of = |depth: f32| {
+        let shade = foliage.inner_shade.mul_add(-depth, 1.0);
+        if foliage.winter <= 0.0 && foliage.plant_variation <= 0.0 {
+            return [shade; 3];
+        }
+        let exposure = (1.0 - depth).mul_add(1.0 - SHELTERED, SHELTERED);
+        let color = foliage.winter_color_at(foliage.winter * late * exposure);
+        std::array::from_fn(|c| shade * own[c] * color[c] / peak[c].max(1e-6))
+    };
+    depths(graph, organs).into_iter().map(shade_of).collect()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{field, kept};
+    use super::{field, kept, shades};
+    use crate::synthetic::{SkeletonParams, skeleton};
     use arbrume_core::species::Foliage;
     use glam::Vec3;
 
@@ -147,5 +196,41 @@ mod tests {
         let highest = shares.iter().copied().fold(0.0, f32::max);
         assert!(lowest < 0.2 && highest > 0.9, "{shares:?}");
         assert!((0..50).all(|k| kept(&Foliage::default(), 3, k, Vec3::ZERO)));
+    }
+
+    /// Colour factors of the leaves of a small plant of `seed`.
+    fn colors(foliage: &Foliage, seed: u64) -> Vec<[f32; 3]> {
+        let graph = skeleton(&SkeletonParams::small(3));
+        let organs: Vec<u32> = (0..graph.organs().len() as u32).collect();
+        shades(&graph, foliage, seed, &organs)
+    }
+
+    #[test]
+    fn exposed_leaves_take_the_winter_colour_and_sheltered_ones_a_third_of_it() {
+        let foliage = Foliage {
+            color: [0.1, 0.2, 0.05],
+            winter: 1.0,
+            winter_color: [0.4, 0.1, 0.05],
+            ..Foliage::default()
+        };
+        let red: Vec<f32> = colors(&foliage, 1).iter().map(|c| c[0] * 0.4).collect();
+        let highest = red.iter().copied().fold(0.0, f32::max);
+        let lowest = red.iter().copied().fold(1.0, f32::min);
+        assert!((highest - 0.4).abs() < 1e-5, "{highest}");
+        assert!((0.199..0.4).contains(&lowest), "{lowest}");
+        assert_eq!(colors(&Foliage::default(), 1), Vec::<[f32; 3]>::new());
+    }
+
+    #[test]
+    fn plants_of_other_seeds_differ_and_never_exceed_the_material() {
+        let foliage = Foliage {
+            plant_variation: 1.0,
+            ..Foliage::default()
+        };
+        let plants: Vec<[f32; 3]> = (0..50).map(|seed| colors(&foliage, seed)[0]).collect();
+        assert!(plants.iter().flatten().all(|c| (0.0..=1.0).contains(c)));
+        let greens = plants.iter().map(|c| c[1]);
+        let (low, high) = greens.fold((1.0_f32, 0.0_f32), |(l, h), g| (l.min(g), h.max(g)));
+        assert!(low < 0.5 && high > 0.85, "{low} to {high}");
     }
 }

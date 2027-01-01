@@ -183,6 +183,7 @@ fn leaf_cells_are_transparent_at_their_edges_and_opaque_at_the_stem() {
         "twig = { leaves = 6, fins = 2, fin_width = 0.03 }",
         "shape = \"needle\"",
         "blade = { attachment = 0.2, sinus_deg = 60.0 }",
+        "width_ratio = 0.6\nmargin = { kind = \"spray\", teeth = 8, depth = 0.3 }",
     ] {
         let species = Species::from_toml_str(&format!("[foliage]\n{extra}")).unwrap();
         let maps = leaf_maps(&species.foliage, &species.bark, 256, 4);

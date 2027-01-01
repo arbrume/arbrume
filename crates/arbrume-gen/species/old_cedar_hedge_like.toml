@@ -1,0 +1,96 @@
+# White-cedar-like hedge plant, one of a tall old row: a few stems side by side under a slab of
+# sprays that runs into its neighbours, with an uneven face and top and some thin places.
+# Plants of different seeds 0.8 m apart along a line make the hedge; it needs no envelope.
+#
+# Typical size at age 20: about 3.2 m tall, 1.8 m wide.
+#
+# Every value is a starting point chosen by eye, not a measurement. A leaf is one flat
+# spray of scale-leaved shoots, drawn on a card of two triangles.
+
+schema_version = 0
+name = "White-cedar-like old hedge"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "sylleptic"
+max_order = 1
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+length_variation = { by_order = [0.08, 0.12] }
+stems = 5
+stem_spread = 0.32
+stem_angle = 3.0
+stem_unevenness = 0.12
+axis_length = { by_order = [4.8, 0.45] }
+shoot_length = { by_order = [0.155, 0.1] }
+internode_length = { by_order = [0.03, 0.07] }
+branching_angle = { by_order = [0.0, [[0.0, 90.0], [0.15, 72.0], [1.0, 45.0]]] }
+gravitropic_setpoint = { by_order = [0.0, 12.0] }
+tropism_weight = { by_order = [0.1, 0.1] }
+gnarl = { by_order = [3.0, 5.0] }
+direction_variation = { by_order = [1.0, 3.0] }
+branching_angle_variation = 9.0
+branch_probability = 1.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.014
+child_radius_exponent = 1.3
+taper = [[0.0, 1.0], [1.0, 0.06]]
+flare = 0.4
+radial_segments = [3, 10]
+
+[foliage]
+length = 0.13
+width_ratio = 0.62
+shape = "elliptic"
+segments = 2
+petiole_length = 0.05
+fold_deg = 0.0
+curvature_deg = 0.0
+inclination_deg = 42.0
+on_edge = 0.45
+orientation_variation_deg = 40.0
+size_variation = 0.25
+irregularity = 0.8
+retention_cycles = 20
+per_node = 8
+min_order = 1
+color = [0.18, 0.25, 0.055]
+winter_color = [0.37, 0.245, 0.035]
+roughness = 0.85
+hue_variation = 0.1
+brightness_variation = 0.35
+plant_variation = 0.4
+base_shade = 0.75
+inner_shade = 0.6
+clumping = 0.12
+clump_size = 0.45
+texture_resolution = 1024
+texture_variants = 4
+venation = { angle_deg = 42.0, relief = 0.5 }
+margin = { kind = "spray", teeth = 7, depth = 0.3, irregularity = 0.8 }
+
+[bark]
+color = [0.17, 0.115, 0.085]
+young_color = [0.14, 0.085, 0.045]
+young_radius = 0.01
+color_variation = 0.12
+texture_size = [0.3, 0.9]
+texture_resolution = 256
+pattern = { kind = "fibrous", feature_size = 0.015, stretch = 8.0, relief = 0.4, coverage = 0.45, contrast = 0.35 }
+
+[variation]
+age = [7, 24]
+weight = 0.0
+scale = [0.9, 1.1]
+
+[variation.jitter]
+"growth.shoot_length" = 0.08
+"growth.branching_angle" = 0.1
+"foliage.length" = 0.08
+"foliage.color" = 0.08
+"bark.color" = 0.08
