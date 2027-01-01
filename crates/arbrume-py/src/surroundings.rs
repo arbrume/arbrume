@@ -182,11 +182,15 @@ fn from_dict(dict: &Bound<'_, PyDict>) -> PyResult<Surroundings> {
                 }
             }
             "soft_envelope" => surroundings.soft_envelope = value.extract()?,
+            "cut" => {
+                surroundings.cut = serde_json::from_value(py_to_json(&value)?)
+                    .map_err(|error| PyValueError::new_err(format!("surroundings cut: {error}")))?;
+            }
             "water" => surroundings.water = Some(crate::water::parse(&value)?),
             other => {
                 return Err(PyValueError::new_err(format!(
                     "surroundings: unknown key `{other}`, expected `envelope`, \
-                     `soft_envelope`, `occluders` or `water`"
+                     `soft_envelope`, `cut`, `occluders` or `water`"
                 )));
             }
         }

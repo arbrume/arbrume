@@ -73,8 +73,8 @@ pub use bark::{Bark, BarkKind, BarkPattern, MAX_TEXTURE_RESOLUTION, MIN_TEXTURE_
 pub use blade::{BladeForm, Fenestration, Variegation, VariegationKind};
 pub use climbing::{Attachment, Climbing};
 pub use flowers::{
-    Arrangement, Awns, Center, FadedForm, Flower, FlowerCell, FlowerKind, Flowers, Inflorescence,
-    MAX_FLOWER_VARIANTS, MAX_FLOWERS, MAX_PETALS, PetalShape,
+    Arrangement, Awns, Center, FadedForm, Flower, FlowerCell, FlowerKind, FlowerPlace, Flowers,
+    Inflorescence, MAX_FLOWER_VARIANTS, MAX_FLOWERS, MAX_PETALS, PetalShape,
 };
 pub use foliage::{
     BladeShape, Foliage, LeafGeometry, MAX_BLADE_SEGMENTS, MAX_LEAFLET_PAIRS, MAX_TWIG_FINS,
@@ -155,7 +155,7 @@ pub struct Species {
         skip_serializing_if = "Option::is_none"
     )]
     pub roots: Option<Roots>,
-    /// Flowers at the tips of the axes; `None` for a plant without.
+    /// Flowers of the plant; `None` for a plant without.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flowers: Option<Flowers>,
     /// Growth under water; `None` for a land plant.

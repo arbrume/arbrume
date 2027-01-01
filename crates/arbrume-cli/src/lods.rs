@@ -16,8 +16,8 @@ use arbrume_export::{
     LeafInstancing, SkinOptions, WindLayout, write_glb_images, write_glb_levels,
 };
 use arbrume_gen::{
-    BillboardMethod, BillboardOptions, GENERATOR, Generator, ImpostorOptions, LeafInstances,
-    LodKind, LodMesh, LodOptions, LodSettings, Plant,
+    BillboardMethod, BillboardOptions, GENERATOR, Generator, HollowOptions, ImpostorOptions,
+    LeafInstances, LodKind, LodMesh, LodOptions, LodSettings, Plant,
 };
 use clap::{Args, ValueEnum};
 use glam::{Mat3, Quat, Vec3};
@@ -59,6 +59,9 @@ pub struct LodFile {
     /// Frames per side of an octahedral impostor, when one is wanted.
     #[serde(default)]
     impostor: Option<u32>,
+    /// Depth in meters of the core of hollow plants, when wanted.
+    #[serde(default)]
+    hollow: Option<f32>,
 }
 
 impl LodFile {
@@ -71,6 +74,7 @@ impl LodFile {
             skin: self.skin && self.wind.is_some(),
             instance_leaves: self.instance_leaves && self.file,
             impostor: self.impostor,
+            hollow: self.hollow,
             images: ImageStorage::Embed,
         }
     }
@@ -99,6 +103,10 @@ pub struct LodArgs {
     /// last level (docs/lod.md).
     #[arg(long, value_name = "FRAMES", num_args = 0..=1, default_missing_value = "8")]
     impostor: Option<u32>,
+    /// Leave out what cannot be seen from outside a dense plant, and put an opaque core
+    /// DEPTH meters under its surface (docs/lod.md).
+    #[arg(long, value_name = "DEPTH", num_args = 0..=1, default_missing_value = "0.3")]
+    hollow: Option<f32>,
 }
 
 impl LodArgs {
@@ -111,13 +119,14 @@ impl LodArgs {
             skin: self.skin || config.skin,
             instance_leaves: self.instance_leaves || config.instance_leaves,
             impostor: self.impostor.or(config.impostor),
+            hollow: self.hollow.or(config.hollow),
             images: config.images,
         }
     }
 }
 
 /// The level-of-detail settings of a batch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct LodConfig {
     /// Wind data, when asked.
     pub wind: Option<WindChoice>,
@@ -125,6 +134,8 @@ pub struct LodConfig {
     pub billboard: Option<BillboardChoice>,
     /// Frames per side of an octahedral impostor as the last level, when asked.
     pub impostor: Option<u32>,
+    /// Depth in meters of the core of hollow plants, when asked.
+    pub hollow: Option<f32>,
     /// All levels in one file.
     pub single_file: bool,
     /// A skeleton with skin weights (needs wind data).
@@ -139,7 +150,11 @@ impl LodConfig {
     /// The chain settings, `None` when the plant is written as before: one level, no
     /// wind, no billboard.
     fn settings(self, lods: u32) -> Option<LodSettings> {
-        if lods <= 1 && self.wind.is_none() && self.billboard.is_none() && self.impostor.is_none() {
+        let asked = self.wind.is_some()
+            || self.billboard.is_some()
+            || self.impostor.is_some()
+            || self.hollow.is_some();
+        if lods <= 1 && !asked {
             return None;
         }
         let billboard = self.billboard.map(|choice| BillboardOptions {
@@ -161,6 +176,10 @@ impl LodConfig {
                 ..ImpostorOptions::default()
             }),
             wind: self.wind.is_some(),
+            hollow: self.hollow.map(|depth| HollowOptions {
+                depth,
+                ..HollowOptions::default()
+            }),
             leaf_instances: self.instance_leaves && self.single_file,
         })
     }

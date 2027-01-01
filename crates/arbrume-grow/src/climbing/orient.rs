@@ -315,6 +315,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -364,6 +365,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let cx = context(&species);
         let mut stage = Climb::new(Straight, &cx, &surroundings);
@@ -396,6 +398,7 @@ mod tests {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let cx = context(&species);
         let stage = Climb::new(Straight, &cx, &surroundings);

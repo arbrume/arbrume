@@ -3,7 +3,7 @@
 
 use arbrume_core::graph::OrganKind;
 use arbrume_core::mesh::{MeshPart, PartKind, SemanticClass, TreeMesh};
-use arbrume_core::species::{Flowers, Guest, Species};
+use arbrume_core::species::{FlowerPlace, Flowers, Guest, Species};
 use arbrume_gen::{
     GenParams, Generator, LodSettings, Plant, TextureCache, TextureOptions, generate, preset,
     presets,
@@ -125,6 +125,34 @@ fn a_plant_without_the_table_is_the_same_plant_without_its_flowers() {
     let sites = sites.filter(|site| site.kind == OrganKind::Flower).count();
     assert!(sites > 0);
     assert_eq!(a.graph.organs().len() - sites, b.graph.organs().len());
+}
+
+#[test]
+fn flowers_in_the_axils_stand_with_the_leaves() {
+    let mut species = preset("shrub").unwrap();
+    let mut flowers = Flowers {
+        place: FlowerPlace::Leaves,
+        ..Flowers::default()
+    };
+    let mut sites = |share: f32| {
+        flowers.share = share;
+        species.flowers = Some(flowers.clone());
+        let plant = generate(&species, &GenParams::new(3, 5)).unwrap();
+        let organs = plant.graph.organs().to_vec();
+        organs
+            .into_iter()
+            .partition::<Vec<_>, _>(|site| site.kind == OrganKind::Flower)
+    };
+    let (all, foliage) = sites(1.0);
+    assert!(foliage.len() > 100, "{} leaves", foliage.len());
+    assert_eq!(all.len(), foliage.len());
+    for (flower, leaf) in all.iter().zip(&foliage) {
+        assert_eq!((flower.node, flower.direction), (leaf.node, leaf.direction));
+    }
+    let (some, same) = sites(0.3);
+    assert_eq!(same, foliage);
+    let share = some.len() as f32 / foliage.len() as f32;
+    assert!((share - 0.3).abs() < 0.1, "{share}");
 }
 
 #[test]

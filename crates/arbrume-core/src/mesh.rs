@@ -137,11 +137,20 @@ pub struct WindBranch {
 /// Name of the material of the flowers of a plant.
 pub const FLOWER_MATERIAL: &str = "flower";
 
+/// Name of the material of the opaque core of a hollow plant (`arbrume_lod::hollow`).
+pub const CORE_MATERIAL: &str = "core";
+
 impl MeshPart {
     /// Whether the part holds the flowers of the plant rather than its leaves.
     #[must_use]
     pub fn is_flowers(&self) -> bool {
         self.kind == PartKind::Leaf && self.material.name == FLOWER_MATERIAL
+    }
+
+    /// Whether the part is the opaque core of a hollow plant rather than bark.
+    #[must_use]
+    pub fn is_core(&self) -> bool {
+        self.kind == PartKind::Bark && self.material.name == CORE_MATERIAL
     }
 }
 

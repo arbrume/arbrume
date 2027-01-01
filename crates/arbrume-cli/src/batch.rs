@@ -372,6 +372,7 @@ pub fn run(args: &GenArgs) -> Result<(), CliError> {
             "a growth sequence cannot be combined with --lods or --random",
         ));
     }
+    check_hollow(&batch)?;
     let out = args
         .out
         .clone()
@@ -399,6 +400,23 @@ pub fn run(args: &GenArgs) -> Result<(), CliError> {
     fs::create_dir_all(out)
         .map_err(|e| CliError::failed(format!("cannot create {}: {e}", out.display())))?;
     stand::write(&batch, out, options.quiet)
+}
+
+/// Rejects a bad core depth and the options that hollow plants do not support.
+fn check_hollow(batch: &Batch) -> Result<(), CliError> {
+    let Some(depth) = batch.lod.hollow else {
+        return Ok(());
+    };
+    if !(depth.is_finite() && depth >= 0.0) {
+        return Err(CliError::usage("the depth of --hollow must be 0 or more"));
+    }
+    let whole = batch.annotations.any() || batch.growth_frames > 0 || !batch.stand.is_empty();
+    if whole || batch.lod.instance_leaves {
+        return Err(CliError::usage(
+            "--hollow cannot be combined with annotations, a growth sequence, a [[stand]] or --instance-leaves",
+        ));
+    }
+    Ok(())
 }
 
 /// Rejects the options a stand does not support.

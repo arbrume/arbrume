@@ -144,7 +144,7 @@ fn bench_structures(criterion: &mut Criterion) {
     };
     let density = model.marker_density / unit.det_powi(3);
     let envelope = default_envelope(&crown, 1.0);
-    let markers = Markers::scatter(&envelope, 1, density, model.marker_limit);
+    let markers = Markers::scatter(&envelope, 0.0, 1, density, model.marker_limit);
     let buds = grow_in_with(&crown, &params(8), &open, EngineOptions::default());
     let directions = vec![Vec3::Y; buds.node_count()];
     println!(

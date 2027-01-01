@@ -7,7 +7,7 @@ mod common;
 use arbrume_core::graph::PlantGraph;
 use arbrume_core::species::{Allocation, Sensing, Species};
 use arbrume_grow::{
-    Context, EngineOptions, GridStorage, GrowParams, Occluder, Shape, Standing, Surroundings,
+    Context, Cut, EngineOptions, GridStorage, GrowParams, Occluder, Shape, Standing, Surroundings,
     VoxelMask, default_envelope, grow, grow_in, grow_in_with, grow_timeline, grow_together,
     radii_at_cycle, run_cycle, seed_plant, self_organizing_stages,
 };
@@ -239,6 +239,43 @@ fn shoots_leave_a_soft_envelope_by_one_metamer() {
 }
 
 #[test]
+fn a_cut_envelope_holds_the_shoots_and_shortens_leaves_less() {
+    let species = fixture();
+    let crown = Shape::Dome {
+        base: Vec3::Y * 0.3,
+        radius: 1.2,
+        height: 3.0,
+        waist: 0.4,
+        square: 2.5,
+    };
+    let cut = Cut {
+        relief: 0.2,
+        regrowth: 0.3,
+        ..Cut::default()
+    };
+    let grown = |cut: Option<Cut>| {
+        let within = Surroundings {
+            envelope: Some(crown.clone()),
+            cut,
+            ..Surroundings::none()
+        };
+        grow_in(&species, &params(1, 12), &within)
+    };
+    let shortened = |graph: &PlantGraph| graph.organs().iter().filter(|s| s.scale < 0.4).count();
+    let (exact, sheared) = (grown(None), grown(Some(cut)));
+    let (few, many) = (shortened(&sheared), shortened(&exact));
+    assert!(few < many, "{few} and {many} leaves");
+    let above = |&&p: &&Vec3| p.y > 0.5;
+    let points: Vec<Vec3> = sheared.positions().iter().filter(above).copied().collect();
+    assert!(
+        points
+            .iter()
+            .all(|&p| crown.distance(p) <= cut.margin(p) + 1e-3)
+    );
+    assert!(points.iter().any(|&p| crown.distance(p) > 0.0));
+}
+
+#[test]
 fn a_tree_grows_away_from_a_wall() {
     let species = fixture();
     let wall = Shape::Box {
@@ -251,6 +288,7 @@ fn a_tree_grows_away_from_a_wall() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let mut shift = 0.0;
     for seed in 0..4 {
@@ -295,6 +333,7 @@ fn shaded_lower_branches_are_shed() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let shaded = grow_in(&species, &params(3, 14), &under);
     let live_count = |graph: &PlantGraph| graph.flags().iter().filter(|f| !f.is_shed()).count();
@@ -356,6 +395,7 @@ fn an_envelope_is_respected() {
                 water: None,
                 canopy_light: None,
                 soft_envelope: false,
+                cut: None,
             };
             let graph = grow_in(&species, &params(5, 12), &surroundings);
             graph.check_invariants().unwrap();
@@ -376,6 +416,7 @@ fn an_envelope_is_respected() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let graph = grow_in(&fixture(), &params(5, 12), &surroundings);
     let centre = Vec3::new(0.0, 2.0, 0.0);
@@ -505,6 +546,7 @@ fn parametric_species_ignore_their_surroundings() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let params = params(1, 8);
     let plain = grow(&species, &params);
@@ -539,6 +581,7 @@ fn a_crown_leans_away_from_a_shading_wall() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     for (seed, before) in (1..=3).zip(LEAN_FROM_EXPOSURE_ALONE) {
         let open = lean_towards_minus_x(&grow(&species, &params(seed, 14)));
@@ -579,6 +622,7 @@ fn a_trunk_rises_into_a_floating_voxel_envelope_as_into_an_analytic_one() {
             water: None,
             canopy_light: None,
             soft_envelope: false,
+            cut: None,
         };
         let graph = grow_in(&fixture(), &params(5, 16), &surroundings);
         graph.check_invariants().unwrap();

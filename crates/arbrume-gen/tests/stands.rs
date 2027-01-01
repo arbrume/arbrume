@@ -176,6 +176,7 @@ fn the_plants_of_a_stand_share_one_surroundings() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     let params = GenParams::new(1, 6).with_quality(0.4);
     let walled = params.clone().with_surroundings(wall);

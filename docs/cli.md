@@ -78,6 +78,7 @@ configuration or species files.
 | `--water-depth M` | the species' | height of the water surface above the base of each aquatic plant ([Underwater plants](underwater.md)) |
 | `--current X,Z` | still | steady current along X and Z, m/s |
 | `--water-attenuation K` | 0.2 | attenuation of light in the water, per meter |
+| `--hollow [DEPTH]` | 0.3 when given | leave out what cannot be seen from outside a dense plant and put an opaque core `DEPTH` meters under its surface, at every mesh level ([Hollow plants](lod.md#hollow-plants)); excludes annotations, `--growth-frames`, `--instance-leaves` and a `[[stand]]` |
 | `--growth-frames K` | | write each plant as `K` frames of its growth instead of one file; excludes `--lods` above 1, `--wind`, `--billboard` and `--random` |
 | `--out DIR` | | output directory, created if missing |
 | `--jobs J` | all cores | worker threads; without it `RAYON_NUM_THREADS` applies |
@@ -264,7 +265,7 @@ growth_frames = 0               # same as --growth-frames (default 0: one file p
 annotations = "skeleton,labels" # same as --annotations (default: none)
 textures = "files"              # same as --textures (default: files)
 junctions = "tier-b"            # same as --junctions (default: tier-a)
-lod = { wind = "texcoord", billboard = "cloud", file = false, skin = false, instance_leaves = false }
+lod = { wind = "texcoord", billboard = "cloud", file = false, skin = false, instance_leaves = false }  # also impostor = 8, hollow = 0.3
 
 [surroundings]                  # around the plants of the entries that set none
 occluders = [{ shape = "box", min = [1.5, 0.0, -8.0], max = [2.0, 9.0, 8.0] }]

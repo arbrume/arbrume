@@ -211,6 +211,7 @@ fn roots_go_around_a_rock() {
         water: None,
         canopy_light: None,
         soft_envelope: false,
+        cut: None,
     };
     for mode in MODES {
         let species = rooted(RootHabit::Tap, mode);

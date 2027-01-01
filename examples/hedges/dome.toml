@@ -1,0 +1,8 @@
+# A tree clipped by hand to a dome 4.3 m high on a short trunk, as `osmanthus_like` in
+# nursery rows, every year from its fourth, with 6 cm of regrowth since the last cut. Give
+# each tree its own `seed`, so that its lumps differ from the next one. `--hollow` leaves out
+# the inside, which nobody sees:
+#   arbrume gen --species osmanthus_like --age 30 --scale 1 --hollow \
+#       --surroundings examples/hedges/dome.toml --out out/dome
+envelope = { shape = "dome", base = [0.0, 0.45, 0.0], radius = 1.9, height = 4.3, waist = 0.36, square = 3.0 }
+cut = { relief = 0.12, relief_size = 1.3, regrowth = 0.06, seed = 1, trim = { first = 4 } }

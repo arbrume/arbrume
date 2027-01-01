@@ -12,17 +12,21 @@
 //! as it was before.
 //!
 //! The stage also ends the lateral buds that stayed dormant for the `bud_lifespan` of
-//! the species.
+//! the species, and makes the yearly cuts of the surroundings ([`crate::shears`]).
 
 use crate::plant::{Meristem, MeristemState, Plant, SiteKind};
+use crate::shears::Shears;
 use crate::stage::{Context, Shedding};
+use crate::surroundings::Surroundings;
 use arbrume_core::graph::{BudState, NodeId};
+use glam::Vec3;
 
 /// Shedding by exposure. See the [module documentation](self).
 #[derive(Debug, Clone)]
 pub struct ExposureShedding {
     threshold: f32,
     lifespan: u16,
+    shears: Option<Shears>,
     /// Internodes of each meristem at the start of the cycle.
     sizes: Vec<u32>,
     light: Vec<f32>,
@@ -38,6 +42,14 @@ impl ExposureShedding {
         Self::with(model.shedding_threshold, model.bud_lifespan)
     }
 
+    /// The same shedding with the yearly cuts of `surroundings`, if any, for the plant of
+    /// the run `cx` standing at `origin`.
+    #[must_use]
+    pub fn cut_in(mut self, cx: &Context, surroundings: &Surroundings, origin: Vec3) -> Self {
+        self.shears = Shears::new(cx, surroundings, origin);
+        self
+    }
+
     /// Shedding below `threshold` of exposure per internode (0 for none), dormant buds
     /// dying after `lifespan` cycles (0 for never).
     #[must_use]
@@ -45,6 +57,7 @@ impl ExposureShedding {
         Self {
             threshold,
             lifespan,
+            shears: None,
             sizes: Vec::new(),
             light: Vec::new(),
             size: Vec::new(),
@@ -125,8 +138,11 @@ impl Shedding for ExposureShedding {
                 }
             }
         }
+        if let Some(shears) = &self.shears {
+            shears.cut(plant, cycle);
+        }
         self.sizes.clear();
-        self.sizes.extend(meristems.iter().map(|m| m.nodes));
+        self.sizes.extend(plant.meristems.iter().map(|m| m.nodes));
     }
 }
 

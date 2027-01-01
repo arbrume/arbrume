@@ -107,6 +107,48 @@ points, not measured optima. A first version without the reach limit dropped who
 at level 2 and gathered their leaves along the trunk, which turned crowns into columns;
 the limit keeps the crown outline at the cost of a little more bark.
 
+## Hollow plants
+
+Nobody sees the inside of a clipped hedge. `arbrume_lod::hollow` (`LodSettings::hollow`,
+`arbrume gen --hollow`) takes a finished mesh and leaves out what no viewer outside can see:
+
+1. **Core.** The foliage is voxelized, gaps up to `gap` wide are closed, and the volume that
+   cannot be reached from outside, shrunk by `depth` (to within a voxel), becomes one closed opaque surface (surface
+   nets, Gibson 1998). It is inside the plant by construction, like the inner occluders of
+   Silvennoinen et al. (2014). Its colour is the mean colour of the leaves times the share of
+   light the foliage lets through to it.
+2. **Visibility.** The plant and its core are drawn from `views` directions around, down to
+   `lowest_deg`. A leaf, a flower or a piece of bark that shows in fewer than `glimpse` samples
+   over all of them is left out. Gasch et al. (2020) order leaves by what viewpoints around
+   see, and find that foliage empties from the inside out.
+
+The core is a `Bark` part whose material is named `core` (`MeshPart::is_core`). It sways with the
+first stem only, and a game can use it as the collision body of the hedge.
+
+| Plant, level 0 | Whole | Hollow | Of which core | Mean difference |
+|---|---|---|---|---|
+| `osmanthus_like`, dome of `examples/hedges/dome.toml`, age 30 | 2.07 M | 0.74 M | 24 k | 0.6 to 0.9 % of white |
+| `cedar_hedge`, 1.2 m of hedge 1.8 m high, age 14 | 1.26 M | 0.37 M | 1 k | under 0.1 % |
+
+The difference is over the pixels of the plant, from four cameras, two of them close
+(`examples/hollow_look.rs` of `arbrume-lod`). It takes about 5 s on 8 cores.
+
+| `HollowOptions` | Default | Meaning |
+|---|---|---|
+| `core` | true | add the core |
+| `depth` | 0.3 | meters from the surface of the foliage to the core; at 0.15 it shows between the leaves of `osmanthus_like` |
+| `gap` | 0.2 | widest gap between leaves that counts as closed, in meters |
+| `cell` | 0.08 | size of a voxel, in meters |
+| `views` | 96 | directions the plant is seen from |
+| `lowest_deg` | -30 | lowest direction, in degrees above the horizon |
+| `pixel` | 0.005 | size of a sample, in meters; at most 2048 samples a side |
+| `glimpse` | 30 | fewest samples to stay; at 100 flowers go missing |
+
+Use it for crowns closed by their leaves. In an open tree the core would show through the
+openings, and a viewer among the branches would see that they are missing. The leaves that stay
+are not enlarged, a hollow level is lighter than its budget, and leaf instances and annotations
+are not available for it.
+
 ## Billboards
 
 The last level stands for the whole plant with a few textured quads, baked by

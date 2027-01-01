@@ -59,7 +59,7 @@ pub fn climbing_stages<'a>(
         environment: Competition::new(cx, surroundings, options),
         fate: ResourceFate::new(*cx, surroundings),
         orientation: Climb::new(TropismBlend::new(*cx), cx, surroundings),
-        shedding: ExposureShedding::new(cx),
+        shedding: ExposureShedding::new(cx).cut_in(cx, surroundings, Vec3::ZERO),
     }
 }
 
@@ -97,7 +97,7 @@ pub(crate) fn grow_climber_at<'a>(
                 environment: Competition::new(cx, sensed, options).at(origin),
                 fate: ResourceFate::new(*cx, surroundings).at(origin),
                 orientation: climb,
-                shedding: ExposureShedding::new(cx),
+                shedding: ExposureShedding::new(cx).cut_in(cx, surroundings, origin),
             };
             run_cycles(cx, &mut stages)
         }

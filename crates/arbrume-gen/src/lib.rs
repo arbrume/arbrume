@@ -69,7 +69,7 @@ pub use arbrume_grow::{
     GuideReport, Guides, Occluder, Shape, Stroke, StrokeKind, StrokeReport, Surroundings,
     VoxelMask, Water,
 };
-pub use arbrume_lod::{BillboardMethod, BillboardOptions, ImpostorOptions};
+pub use arbrume_lod::{BillboardMethod, BillboardOptions, HollowOptions, ImpostorOptions};
 pub use arbrume_mesh::{Junctions, LeafInstance, LeafInstances, LodOptions};
 pub use arbrume_texture::{SpeciesTextures, TextureCache, TextureOptions, textured_species};
 pub use batch::{Budget, Generator, generate, generate_many, run_batch};

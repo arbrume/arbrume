@@ -150,3 +150,31 @@ fn guests_of_a_leafless_plant_keep_their_leaves_with_instances() {
     let parts = json["meshes"][0]["primitives"].as_array().unwrap();
     assert_eq!(parts.len(), 3, "bark, and the bark and leaves of the guest");
 }
+
+#[test]
+fn a_hollow_plant_is_lighter_and_ends_with_its_core() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().to_str().unwrap();
+    let args = ["gen", "--species", "cedar_hedge", "--age", "6", "--quiet"];
+    let plain = dir.path().join("plain");
+    ok(&[&args[..], &["--out", plain.to_str().unwrap()]].concat());
+    ok(&[&args[..], &["--hollow", "0.1", "--wind", "--out", out]].concat());
+    let triangles = |json: &Value| -> u64 {
+        let primitives = json["meshes"][0]["primitives"].as_array().unwrap();
+        let count = |p: &Value| {
+            json["accessors"][p["indices"].as_u64().unwrap() as usize]["count"].as_u64()
+        };
+        primitives.iter().filter_map(count).sum::<u64>() / 3
+    };
+    let whole = json_of(&plain.join("cedar_hedge_0_0.glb"));
+    let hollow = json_of(&dir.path().join("cedar_hedge_0_0.glb"));
+    assert!(2 * triangles(&hollow) < triangles(&whole));
+    let materials = hollow["materials"].as_array().unwrap();
+    assert_eq!(materials.last().unwrap()["name"], "core");
+    let refused = Command::new(BIN)
+        .args(args)
+        .args(["--hollow", "--growth-frames", "3", "--out", out])
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+}

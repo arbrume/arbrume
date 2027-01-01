@@ -411,13 +411,27 @@ impl Flower {
     }
 }
 
+/// Where the inflorescences of a plant stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FlowerPlace {
+    /// At the tip of every axis that ends in the open.
+    #[default]
+    Tips,
+    /// With every leaf or twig of the foliage and along it, as flowers in the axils of the
+    /// leaves.
+    Leaves,
+}
+
 /// Flower layer of a species. See the [module documentation](self).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Flowers {
-    /// Lowest branching order whose axes end in an inflorescence.
+    /// Where the inflorescences stand.
+    pub place: FlowerPlace,
+    /// Lowest branching order whose axes bear inflorescences.
     pub min_order: u8,
-    /// Share of those axes that bear one, in `[0, 1]`.
+    /// Share of those places that bear one, in `[0, 1]`.
     pub share: f32,
     /// Number of variants of the inflorescence used by one plant, from 1 to
     /// [`MAX_FLOWER_VARIANTS`].
@@ -447,6 +461,7 @@ pub struct Flowers {
 impl Default for Flowers {
     fn default() -> Self {
         Self {
+            place: FlowerPlace::Tips,
             min_order: 0,
             share: 1.0,
             variants: 4,

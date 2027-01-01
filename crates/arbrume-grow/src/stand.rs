@@ -310,6 +310,7 @@ fn marker_surroundings(standing: &Standing, shared: &Surroundings) -> Option<Sur
         water: None,
         canopy_light: shared.canopy_light,
         soft_envelope: false,
+        cut: None,
     })
 }
 
@@ -358,6 +359,19 @@ fn moved(shape: Shape, by: Vec3) -> Shape {
             widths,
             height,
             shoulder,
+        },
+        Shape::Dome {
+            base,
+            radius,
+            height,
+            waist,
+            square,
+        } => Shape::Dome {
+            base: base + by,
+            radius,
+            height,
+            waist,
+            square,
         },
         Shape::Voxels(mask) => Shape::Voxels(mask),
         Shape::Tubes(tubes) => Shape::Tubes(Arc::new(tubes.mapped(|p| p + by))),
@@ -480,7 +494,7 @@ fn start<'a>(
         },
         fate: ResourceFate::new(cx, surroundings).at(standing.position),
         orientation: Confined::new(TropismBlend::new(cx), &cx, surroundings).at(standing.position),
-        shedding: ExposureShedding::new(&cx),
+        shedding: ExposureShedding::new(&cx).cut_in(&cx, surroundings, standing.position),
     };
     let shadow = stages
         .environment
