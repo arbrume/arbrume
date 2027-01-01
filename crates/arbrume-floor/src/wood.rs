@@ -12,9 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::FloorError;
 use crate::levels::{Layer, Mapping, Model};
-use crate::noise3::{Cell3, bits, cells3, fbm3};
 use crate::paint::{Paint, Skin, Skins, WOOD_TILE};
 use crate::shell::Shell;
+use arbrume_core::noise3::{Cell3, bits, cells3, fbm3};
 
 const SHARDS: Stream = Stream::custom(0x63);
 

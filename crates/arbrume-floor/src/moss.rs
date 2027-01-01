@@ -6,9 +6,9 @@ use arbrume_texture::noise::smoothstep;
 use glam::Vec3;
 
 use crate::levels::{COARSE, Card, Carpet, Layer, Mapping, Model, Veil};
-use crate::noise3::{cells3, fbm3};
 use crate::paint::{MOSS_TILE, Skin, Skins, TUFT_CELLS};
 use crate::shell::Shell;
+use arbrume_core::noise3::{cells3, fbm3};
 
 const TUFTS: Stream = Stream::custom(0x61);
 

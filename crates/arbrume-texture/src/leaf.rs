@@ -5,7 +5,9 @@
 //! one) and the stalk: inside a blade when its distance to the axis of the blade is less
 //! than the half-width of the blade there, margin included (`venation::Blade::width`),
 //! with an antialiased edge one texel wide. The stalk (petiole and rachis) always
-//! reaches a little past the base, so that `LeafAtlas::STEM_UV` is opaque.
+//! reaches a little past the base, so that `LeafAtlas::STEM_UV` is opaque. A blade attached
+//! away from its base (`BladeForm::attachment`) has no stalk in its cell, and may have its
+//! notch at that point: `BladeForm::midrib_uv` is opaque instead.
 //!
 //! Veins are segments rasterized into an intensity buffer within their bounding boxes;
 //! a vein thinner than a texel fades instead of aliasing. A network of fine veins comes
@@ -180,6 +182,9 @@ impl<'a> Painter<'a> {
     /// Coverage of the stalk at `p` and its rounded height.
     fn stalk(&self, p: Vec2) -> (f32, f32) {
         let layout = &self.layout;
+        if self.foliage.blade.attachment > 0.0 {
+            return (0.0, 0.0);
+        }
         let end = (layout.petiole + layout.rachis).max(0.04 * (layout.petiole + 1.0));
         let half = 0.012_f32.max(0.8 * self.aa());
         let along = p.x.clamp(0.0, end);
@@ -228,7 +233,9 @@ impl<'a> Painter<'a> {
                 let edge =
                     1.0 - smoothstep(0.0, 0.08 * blade.blade.half, inside / blade.place.scale);
                 let vein = veins[index];
-                let mut color = leaf * (1.0 + 0.3 * variation * mottle);
+                let second = self.second_color(blade, q, seed);
+                let base = leaf.lerp(Vec3::from(foliage.variegation.color), second);
+                let mut color = base * (1.0 + 0.3 * variation * mottle);
                 color = color.lerp(vein_color, 0.5 * variation * edge);
                 color = color.lerp(vein_color, venation.contrast * vein.max(0.5 * tertiary));
                 let mut height = vein + 0.35 * tertiary + 0.1 * mottle;
@@ -246,6 +253,12 @@ impl<'a> Painter<'a> {
         let spacing = [self.texel.x, self.texel.y];
         image.normals = height_normals(&heights, self.width, spacing, amount, false);
         image
+    }
+
+    /// Cover of the second colour of the leaf at the point `q` of the frame of `blade`.
+    fn second_color(&self, blade: &Placed, q: Vec2, seed: u64) -> f32 {
+        let across = q.y / blade.blade.smooth(q.x).max(1e-4);
+        crate::variegation::cover(self.foliage, q, across, seed)
     }
 
     /// Hue and brightness factor of a variant.

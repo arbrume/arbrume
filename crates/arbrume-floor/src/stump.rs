@@ -12,10 +12,10 @@ use crate::FloorError;
 use crate::fungi::Colony;
 use crate::levels::{Levels, Model};
 use crate::moss::{Bed, cover};
-use crate::noise3::fbm3;
 use crate::paint::Skins;
 use crate::shell::Shell;
 use crate::wood::{Cut, End, Timber, bark_loss, peel};
+use arbrume_core::noise3::fbm3;
 
 /// Columns of the dense surface.
 const COLUMNS: usize = 210;

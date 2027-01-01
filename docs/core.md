@@ -13,6 +13,7 @@ the full signatures (`cargo doc -p arbrume-core --open`).
 | `rng` | `Rng` and `Stream`: counter-based random numbers |
 | `grid` | `HashGrid`: radius and cone queries over points |
 | `mesh` | `TreeMesh`, `MeshBuffers`, `Material`: output of the mesher |
+| `noise3` | gradient, fractal and cellular noise in space, and the hashes behind them |
 | `math` | `DetMath`: `sin`, `exp`, `powf` and the like with the same bits on every platform |
 
 Conventions: meters, right-handed, Y up, `f32` geometry (`glam::Vec3`), angles in degrees

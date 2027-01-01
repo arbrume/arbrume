@@ -12,10 +12,10 @@ use crate::FloorError;
 use crate::fungi::Colony;
 use crate::levels::{COARSE, Layer, Levels, Mapping, Model};
 use crate::moss::{Bed, cover};
-use crate::noise3::{bits, cells3, fbm3};
 use crate::paint::{SOIL_TILE, Skin, Skins, WOOD_TILE};
 use crate::shell::Shell;
 use crate::wood::{Cut, End, Timber, aged, bark_loss, peel, sweep};
+use arbrume_core::noise3::{bits, cells3, fbm3};
 
 const SHAPE: Stream = Stream::custom(0x65);
 const LIMBS: Stream = Stream::custom(0x66);

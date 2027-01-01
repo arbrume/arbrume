@@ -182,6 +182,7 @@ fn leaf_cells_are_transparent_at_their_edges_and_opaque_at_the_stem() {
         "",
         "twig = { leaves = 6, fins = 2, fin_width = 0.03 }",
         "shape = \"needle\"",
+        "blade = { attachment = 0.2, sinus_deg = 60.0 }",
     ] {
         let species = Species::from_toml_str(&format!("[foliage]\n{extra}")).unwrap();
         let maps = leaf_maps(&species.foliage, &species.bark, 256, 4);
@@ -193,10 +194,13 @@ fn leaf_cells_are_transparent_at_their_edges_and_opaque_at_the_stem() {
             maps.albedo.texel(x, y).w
         };
         for cell in 0..atlas.leaf_cells {
-            assert!(
-                alpha(atlas.map(cell, LeafAtlas::STEM_UV)) > 0.9,
-                "{extra}: stem"
-            );
+            let form = &species.foliage.blade;
+            let stem = if form.attachment > 0.0 {
+                form.midrib_uv()
+            } else {
+                LeafAtlas::STEM_UV
+            };
+            assert!(alpha(atlas.map(cell, stem)) > 0.9, "{extra}: stem");
         }
         let [u0, v0, u1, v1] = atlas.cell_rect(0);
         let pad = 0.5 * LeafAtlas::PADDING * (u1 - u0).min(v1 - v0);

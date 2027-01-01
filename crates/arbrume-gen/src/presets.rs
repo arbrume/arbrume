@@ -10,11 +10,17 @@ use arbrume_core::species::Species;
 /// Name and TOML text of every preset, sorted by name.
 const PRESETS: &[(&str, &str)] = &[
     ("acacia_like", include_str!("../species/acacia_like.toml")),
+    ("aloe_like", include_str!("../species/aloe_like.toml")),
+    (
+        "areca_palm_like",
+        include_str!("../species/areca_palm_like.toml"),
+    ),
     (
         "ascending_spruce_like",
         include_str!("../species/ascending_spruce_like.toml"),
     ),
     ("bamboo_like", include_str!("../species/bamboo_like.toml")),
+    ("banana_like", include_str!("../species/banana_like.toml")),
     (
         "barrel_sponge_like",
         include_str!("../species/barrel_sponge_like.toml"),
@@ -33,8 +39,16 @@ const PRESETS: &[(&str, &str)] = &[
     ),
     ("birch_like", include_str!("../species/birch_like.toml")),
     (
+        "bird_of_paradise_like",
+        include_str!("../species/bird_of_paradise_like.toml"),
+    ),
+    (
         "bluebell_like",
         include_str!("../species/bluebell_like.toml"),
+    ),
+    (
+        "boston_fern_like",
+        include_str!("../species/boston_fern_like.toml"),
     ),
     ("broadleaf", include_str!("../species/broadleaf.toml")),
     (
@@ -45,12 +59,20 @@ const PRESETS: &[(&str, &str)] = &[
         "buttercup_like",
         include_str!("../species/buttercup_like.toml"),
     ),
+    (
+        "calathea_like",
+        include_str!("../species/calathea_like.toml"),
+    ),
     ("cedar_hedge", include_str!("../species/cedar_hedge.toml")),
     (
         "clump_grass_like",
         include_str!("../species/clump_grass_like.toml"),
     ),
     ("conifer", include_str!("../species/conifer.toml")),
+    (
+        "corn_plant_like",
+        include_str!("../species/corn_plant_like.toml"),
+    ),
     (
         "cotton_grass_like",
         include_str!("../species/cotton_grass_like.toml"),
@@ -64,6 +86,22 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "dandelion_like",
         include_str!("../species/dandelion_like.toml"),
+    ),
+    (
+        "dragon_tree_like",
+        include_str!("../species/dragon_tree_like.toml"),
+    ),
+    (
+        "dumb_cane_like",
+        include_str!("../species/dumb_cane_like.toml"),
+    ),
+    (
+        "echeveria_like",
+        include_str!("../species/echeveria_like.toml"),
+    ),
+    (
+        "elephant_ear_like",
+        include_str!("../species/elephant_ear_like.toml"),
     ),
     (
         "envelope_tree",
@@ -83,6 +121,10 @@ const PRESETS: &[(&str, &str)] = &[
     ),
     ("fern_like", include_str!("../species/fern_like.toml")),
     ("fescue_like", include_str!("../species/fescue_like.toml")),
+    (
+        "fiddle_leaf_fig_like",
+        include_str!("../species/fiddle_leaf_fig_like.toml"),
+    ),
     ("fir_broom", include_str!("../species/fir_broom.toml")),
     (
         "fireweed_like",
@@ -107,6 +149,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/heliconia_like.toml"),
     ),
     ("ivy_like", include_str!("../species/ivy_like.toml")),
+    (
+        "jade_plant_like",
+        include_str!("../species/jade_plant_like.toml"),
+    ),
     ("kelp_like", include_str!("../species/kelp_like.toml")),
     ("lantana_like", include_str!("../species/lantana_like.toml")),
     ("larch_like", include_str!("../species/larch_like.toml")),
@@ -135,6 +181,14 @@ const PRESETS: &[(&str, &str)] = &[
         "mistletoe_like",
         include_str!("../species/mistletoe_like.toml"),
     ),
+    (
+        "monstera_like",
+        include_str!("../species/monstera_like.toml"),
+    ),
+    (
+        "moth_orchid_like",
+        include_str!("../species/moth_orchid_like.toml"),
+    ),
     ("oak_like", include_str!("../species/oak_like.toml")),
     (
         "oak_like_rooted",
@@ -154,15 +208,33 @@ const PRESETS: &[(&str, &str)] = &[
         "palm_like_rooted",
         include_str!("../species/palm_like_rooted.toml"),
     ),
+    (
+        "parlor_palm_like",
+        include_str!("../species/parlor_palm_like.toml"),
+    ),
+    (
+        "peace_lily_like",
+        include_str!("../species/peace_lily_like.toml"),
+    ),
+    (
+        "philodendron_like",
+        include_str!("../species/philodendron_like.toml"),
+    ),
+    ("pilea_like", include_str!("../species/pilea_like.toml")),
     ("pine_like", include_str!("../species/pine_like.toml")),
     ("poplar_like", include_str!("../species/poplar_like.toml")),
     ("poppy_like", include_str!("../species/poppy_like.toml")),
+    ("pothos_like", include_str!("../species/pothos_like.toml")),
     ("reed_like", include_str!("../species/reed_like.toml")),
     (
         "ribbon_grass_like",
         include_str!("../species/ribbon_grass_like.toml"),
     ),
     ("rosette_herb", include_str!("../species/rosette_herb.toml")),
+    (
+        "rubber_plant_like",
+        include_str!("../species/rubber_plant_like.toml"),
+    ),
     ("sapling", include_str!("../species/sapling.toml")),
     (
         "sargassum_like",
@@ -181,6 +253,14 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "skirted_spruce_like",
         include_str!("../species/skirted_spruce_like.toml"),
+    ),
+    (
+        "snake_plant_like",
+        include_str!("../species/snake_plant_like.toml"),
+    ),
+    (
+        "spider_plant_like",
+        include_str!("../species/spider_plant_like.toml"),
     ),
     (
         "spreading_decurrent",
@@ -216,6 +296,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/tube_sponge_like.toml"),
     ),
     (
+        "umbrella_plant_like",
+        include_str!("../species/umbrella_plant_like.toml"),
+    ),
+    (
         "upright_shrub",
         include_str!("../species/upright_shrub.toml"),
     ),
@@ -233,6 +317,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/waterweed_like.toml"),
     ),
     (
+        "weeping_fig_like",
+        include_str!("../species/weeping_fig_like.toml"),
+    ),
+    (
         "wild_barley_like",
         include_str!("../species/wild_barley_like.toml"),
     ),
@@ -244,6 +332,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "wood_sedge_like",
         include_str!("../species/wood_sedge_like.toml"),
+    ),
+    (
+        "zz_plant_like",
+        include_str!("../species/zz_plant_like.toml"),
     ),
 ];
 

@@ -1,0 +1,74 @@
+# Fiddle-leaf fig, Ficus lyrata: one or two straight stems, bare below, with a spiral of
+# large leathery leaves, broad above a waist and heavily veined. Sizes follow the botanical
+# data in docs/houseplants.md; angles, counts and colours were set by eye.
+
+schema_version = 0
+name = "Fiddle-leaf fig-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "orthotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+stems = 2
+stem_spread = 0.04
+stem_scatter = 0.0
+stem_angle = 6.0
+axis_length = 1.5
+shoot_length = 2.4
+length_variation = 0.25
+internode_length = 0.042
+branch_probability = 0.0
+branching_angle_variation = 4.0
+direction_variation = 0.0
+curvature = 0.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.0105
+taper = [[0.0, 1.0], [1.0, 0.5]]
+flare = 0.0
+radial_segments = [5, 8]
+
+[foliage]
+geometry = "outline"
+length = 0.32
+width_ratio = 0.68
+shape = "obovate"
+segments = 8
+retention_cycles = 8
+color = [0.055, 0.15, 0.035]
+roughness = 0.35
+texture_resolution = 512
+inclination_deg = 50.0
+petiole_length = 0.12
+curvature_deg = 30.0
+fold_deg = 14.0
+size_along_axis = [[0.0, 0.0], [0.3, 0.0], [0.32, 0.85], [0.7, 1.0], [1.0, 0.6]]
+size_variation = 0.2
+orientation_variation_deg = 14.0
+hue_variation = 0.08
+brightness_variation = 0.25
+venation = { veins = 6, angle_deg = 55.0, contrast = 0.6 }
+blade = { waist = 0.3, waist_position = 0.36 }
+
+[bark]
+color = [0.17, 0.13, 0.09]
+texture_resolution = 128
+pattern = { kind = "smooth", feature_size = 0.02, coverage = 0.2, contrast = 0.2, relief = 0.2 }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1
