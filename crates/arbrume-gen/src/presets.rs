@@ -81,6 +81,10 @@ const PRESETS: &[(&str, &str)] = &[
         "cow_parsley_like",
         include_str!("../species/cow_parsley_like.toml"),
     ),
+    (
+        "crab_apple_like",
+        include_str!("../species/crab_apple_like.toml"),
+    ),
     ("creeper_like", include_str!("../species/creeper_like.toml")),
     ("cypress_like", include_str!("../species/cypress_like.toml")),
     (
@@ -137,6 +141,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "foxglove_like",
         include_str!("../species/foxglove_like.toml"),
+    ),
+    (
+        "garden_maple_like",
+        include_str!("../species/garden_maple_like.toml"),
     ),
     (
         "hair_grass_like",

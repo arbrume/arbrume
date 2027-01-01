@@ -18,6 +18,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 605 k |
 | `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.6 m | 690 k |
 | `low_forked_maple_like` | broadleaf tree | short bole that divides near the ground into up to four leaders sharing one wide crown; silver-maple-like | 45 | 15 m | 15.5 m | 0.8 m | 1.4 M |
+| `garden_maple_like` | broadleaf tree | short clear trunk that parts into rising leaders, full crown of long slim branches that fan out; good without leaves | 45 | 18 m | 15 m | 0.5 m | 1.2 M |
+| `crab_apple_like` | broadleaf tree | small garden tree: many slim branches on all sides from about 1 m up, low round crown as wide as tall | 24 | 6.5 m | 7.5 m | 0.2 m | 370 k |
 | `oak_like` | broadleaf tree | stout trunk forking low into a few heavy crooked limbs that rise and level out, dome wider than tall | 60 | 13 m | 16.5 m | 0.8 m | 720 k |
 | `old_oak_like` | broadleaf tree | stout trunk under a few great limbs, unequal and crooked, with elbows; old open-grown oak | 60 | 13.5 m | 18 m | 0.8 m | 1.5 M |
 | `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 635 k |
@@ -262,6 +264,52 @@ turn their crowns outwards, `length_dominance` makes a few limbs outgrow the oth
 (`geometry.tip_thinning`, `foliage.irregularity`; [Meshing](mesh.md)). Set `growth.stems` from 2 to 5 for
 other clumps. Their `variation.weight` is 0, as is that of `skirted_spruce_like`, so random mixes are unchanged.
 
+## Slim branches: trees that look right without leaves
+
+`garden_maple_like` and `crab_apple_like` are made to be shown bare (`foliage.bare`) as well as in
+leaf. They use no parameter of their own. Four choices make the difference with `maple_like`:
+
+- **Slender wood.** A `pipe_exponent` of 2.3 to 2.5 on a thin tip, instead of 2.65 on a thick one:
+  limbs lose their girth quickly, and a long branch is half as thick.
+- **Branches of every size.** Internodes of 0.1 to 0.24 m on the branches, with a `branch_probability` near 0.5
+  from a tenth of their length on, put side branches along the whole branch, and those bear their own.
+- **Rising, nearly straight branches.** Insertion angles of 30 to 54 degrees, a `gravitropic_setpoint` of 25 to
+  50 degrees that falls towards the tip, and little `gnarl`.
+- **Twigs on young wood only**, one to a node (`per_node = 1`, `density = 1`, `retention_cycles = 5`):
+  each branch is followed by twigs. With a `density` of 1 every tip carries the twig that continues it.
+
+The reference is [TreeML-Data](https://doi.org/10.1038/s41597-023-02873-x) (Yazdi et al. 2024), cylinder models
+of street trees scanned without leaves in Munich: 20 trees per species, with trunks of 25 cm or more. Medians over the
+trees, next to those of four plants of each preset, measured by the same code. An axis goes on with the child
+of largest reach times radius; a path is taken every half metre.
+
+| | Norway maple | sycamore maple | small-leaved linden | ash | `maple_like` (42) | `garden_maple_like` (45) |
+|---|---|---|---|---|---|---|
+| height | 14.5 m | 15.4 m | 16.6 m | 15.3 m | 12.5 m | 17.6 m |
+| trunk diameter | 35 cm | 38 cm | 41 cm | 35 cm | 56 cm | 47 cm |
+| branches over 4 m: number | 28 | 44 | 46 | 22 | 23 | 63 |
+| length over base diameter | 81 | 87 | 78 | 72 | 39 | 87 |
+| base diameter | 6.5 cm | 6.6 cm | 7.1 cm | 7.8 cm | 15 cm | 6.8 cm |
+| angle to the vertical at the base | 52° | 52° | 71° | 48° | 52° | 43° |
+| path over chord | 1.49 | 1.64 | 1.83 | 1.27 | 1.12 | 1.07 |
+| branches of 2 to 4 m: number | 79 | 120 | 150 | 69 | 55 | 347 |
+
+Read them with care: street trees are pruned, the scanner misses and thickens thin wood (branches under 2 m are
+left out of the table for that reason), and its noise lengthens the paths. The real limbs are still more crooked than
+those of the preset, and its branches of 2 to 4 m are more numerous than any the scans show.
+
+No measured branches of a crab apple were found. `crab_apple_like` stays within the sizes given for
+garden crab apples, 10 to 25 feet (3 to 7.5 m) in height and in width
+([Clemson](https://hgic.clemson.edu/factsheet/crabapple/)), and is otherwise set by eye.
+
+The trunk bears no side branch in the band of height where it forks: a branch on the first node of a leader can
+leave an edge shared by more than two triangles in a [Tier B](junctions.md) bark. At ages 9, 12, 15, 18, 24 and
+30 with seeds 1 to 40, each preset still has 2 such plants out of 240. Tier A is not concerned.
+
+One file serves every size: `garden_maple_like` is 5 m tall at 9 years, 9.5 m at 18 and 18 m at 45;
+`crab_apple_like` is 3 m at 8, 4.5 m at 14 and 6.5 m at 24. Their `variation.weight` is 0, so
+random mixes are unchanged.
+
 ## The three spruces
 
 `spruce_like` has boughs that sweep down under hanging branchlets, as Norway spruce does.
@@ -391,7 +439,8 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
 | `ascending_spruce_like` | 12 to 50 | `skirted_spruce_like` | 12 to 50 |
 | `birch_clump_like` | 12 to 40 | `low_forked_maple_like` | 20 to 55 |
-| `old_oak_like` | 35 to 80 | | |
+| `old_oak_like` | 35 to 80 | `garden_maple_like` | 9 to 45 |
+| `crab_apple_like` | 8 to 30 | | |
 
 Below its range a tree is a thin sapling with little foliage, which is why the ranges of
 the spreading trees start late. Node counts need not grow with age: a `bare_base` and a
@@ -436,7 +485,7 @@ broadleaf tree of the library has 13 000 to 39 000 leaf sites (4 000 to 6 000 fo
 and the acacia, 83 000 to 93 000 for the forest-grown tree, whose `clumping` drops most of them),
 each bearing a twig of 8 to 16 leaves unless `clumping` thins it out; a conifer has 10 000 to
 21 000 branchlets (4 000 for the cypress, 11 000 for the excurrent conifer), each with 8 to 18 needles and up to four fins. At full quality
-that is 100 000 to 1 200 000 triangles (1 300 000 with roots), half to two thirds of it at the
+that is 100 000 to 1 200 000 triangles (1 300 000 with roots; 1 000 000 to 1 900 000 for `garden_maple_like`, with up to 50 000 twigs of 7 leaves), half to two thirds of it at the
 middle of the age range;
 `MeshOptions::with_quality` and the
 budget of the random sampler bring a plant to a chosen size by keeping a fraction of the
