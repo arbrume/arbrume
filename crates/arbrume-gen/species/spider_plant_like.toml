@@ -1,0 +1,76 @@
+# Spider plant, Chlorophytum comosum: a fountain of narrow arching leaves from one crown,
+# each with a white stripe along its middle; without the runners that carry its plantlets.
+# Sizes follow the botanical data in docs/houseplants.md; angles, counts and colours were
+# set by eye.
+
+schema_version = 0
+name = "Spider plant-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "plagiotropic"
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 0.0 }
+
+[growth]
+stems = 42
+stem_spread = 0.02
+stem_scatter = 1.0
+stem_angle = 52.0
+axis_length = 0.01
+shoot_length = 0.016
+length_variation = 0.0
+internode_length = 0.01
+branch_probability = 0.0
+branching_angle_variation = 12.0
+direction_variation = 0.0
+curvature = 0.0
+tropism_weight = 0.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.1
+taper = [[0.0, 1.0], [1.0, 1.0]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "ribbon"
+length = 0.38
+width_ratio = 0.05
+shape = "lanceolate"
+segments = 8
+retention_cycles = 8
+color = [0.085, 0.235, 0.045]
+roughness = 0.4
+texture_resolution = 128
+inclination_deg = 0.0
+petiole_length = 0.0
+curvature_deg = 95.0
+twist_deg = 15.0
+size_variation = 0.35
+orientation_variation_deg = 12.0
+base_shade = 0.4
+hue_variation = 0.08
+brightness_variation = 0.25
+venation = { kind = "parallel", veins = 5 }
+variegation = { kind = "center", color = [0.62, 0.66, 0.42], amount = 0.3 }
+
+[bark]
+color = [0.1, 0.21, 0.05]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1

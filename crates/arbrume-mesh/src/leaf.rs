@@ -371,6 +371,12 @@ impl LeafTemplate {
         if foliage.geometry == LeafGeometry::Ribbon {
             return crate::ribbon::template(foliage, tolerance, widening, 1.0);
         }
+        if foliage.fleshy() {
+            let mut body = crate::fleshy::template(foliage, tolerance, widening);
+            crate::hinge::attach(&mut body, foliage, tolerance);
+            body.tint_along(foliage);
+            return body;
+        }
         let layout = Layout::new(foliage);
         let width = foliage.length * foliage.width_ratio * layout.blade;
         let ripple = Ripple::new(foliage);
@@ -403,6 +409,9 @@ impl LeafTemplate {
             builder.outline();
         }
         let mut template = builder.template;
+        if foliage.blade.stalk_apart() {
+            crate::hinge::attach(&mut template, foliage, tolerance);
+        }
         template.tint_along(foliage);
         template
     }
