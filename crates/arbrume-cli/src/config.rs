@@ -57,6 +57,9 @@
 //!
 //! The top-level `quality`, `textures`, `junctions` and `[surroundings]` apply to the
 //! stand; its surroundings are in the frame of the stand.
+//!
+//! `snow = { load = 10.0 }` at the top level puts snow on every plant (docs/snow.md); an
+//! optional `young_modulus` in it is in Pa.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -65,7 +68,7 @@ use std::sync::Arc;
 use arbrume_core::species::Species;
 use arbrume_gen::species_with_overrides;
 use arbrume_gen::{
-    Distribution, GenParams, Guides, Junctions, RandomSampler, Sampler, Surroundings,
+    Distribution, GenParams, Guides, Junctions, RandomSampler, Sampler, Snow, Surroundings,
 };
 use clap::ValueEnum;
 use serde::Deserialize;
@@ -136,6 +139,8 @@ pub struct Batch {
     pub stand: Vec<StandPlant>,
     /// Whether to write the whole stand as one file too.
     pub stand_file: bool,
+    /// Snow on every plant, when the config file or the command line gives some.
+    pub snow: Option<Snow>,
 }
 
 /// What `--junctions` asks for (docs/junctions.md).
@@ -186,6 +191,7 @@ struct ConfigFile {
     stand: Vec<StandFile>,
     #[serde(default)]
     stand_file: bool,
+    snow: Option<Snow>,
 }
 
 /// One `[[stand]]` entry of a config file: a plant of the stand.
@@ -325,6 +331,10 @@ pub fn load(path: &Path) -> Result<Batch, CliError> {
             entry.surroundings.clone_from(&shared);
         }
     }
+    if let Some(snow) = &file.snow {
+        snow.validate()
+            .map_err(|reason| CliError::usage(format!("snow: {reason}")))?;
+    }
     let lods = file.lods.unwrap_or(1);
     check_batch(&entries, lods)?;
     let stand = load_stand(&file.stand, base, defaults.quality, shared.as_ref())?;
@@ -345,6 +355,7 @@ pub fn load(path: &Path) -> Result<Batch, CliError> {
         junctions: file.junctions,
         stand,
         stand_file: file.stand_file,
+        snow: file.snow,
     })
 }
 

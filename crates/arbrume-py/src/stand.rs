@@ -82,7 +82,7 @@ fn pool(threads: Option<i64>) -> PyResult<Option<rayon::ThreadPool>> {
 ///
 /// `plants` is a list of dicts, each with `species` and `position` (three floats in
 /// meters, Y up) and the other keys of a job of `generate_many` (`seed`, `age`,
-/// `scale`, `quality`, `leaves`, `textures`, `junctions`, `overrides`, dotted overrides).
+/// `scale`, `quality`, `leaves`, `textures`, `junctions`, `snow`, `overrides`, dotted overrides).
 /// Keyword options are defaults for every plant; `surroundings` are those of the stand,
 /// in its frame. `textures` on any plant textures every plant. `threads` sets the number of
 /// worker threads (default: the global `rayon` pool). Returns one tree per plant, in

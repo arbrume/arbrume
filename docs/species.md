@@ -25,6 +25,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `sapling` | broadleaf tree | a young whip with a few short side branches and large leaves | 5 | 2.5 m | 1.6 m | 3 cm | 2 k |
 | `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 17 m | 7 m | 0.3 m | 445 k |
 | `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18.5 m | 9.5 m | 0.35 m | 395 k |
+| `ascending_spruce_like` | conifer | whorls that rise and open with age, tips turned up, pointed leader, dense cone clothed to the ground; white-spruce-like | 40 | 19.5 m | 9.5 m | 0.35 m | 625 k |
 | `pine_like` | conifer | cleared trunk, open whorls of upturned limbs, tufts of long needles, rounded top | 45 | 18 m | 12 m | 0.4 m | 700 k |
 | `cypress_like` | conifer | columnar: short upright branches and dense dark sprays in a narrow flame | 30 | 12 m | 3 m | 0.25 m | 100 k |
 | `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18.5 m | 11 m | 0.4 m | 500 k |
@@ -246,6 +247,19 @@ surroundings and the ground. Their `variation.weight` is 0, so the random sample
 draws them: a climber needs a support to be itself, and giving every random plant a wall
 would change the random set. Generated without surroundings they creep as a ground cover.
 
+## The two spruces
+
+`spruce_like` has boughs that sweep down under hanging branchlets, as Norway spruce does.
+`ascending_spruce_like` has the habit of a white or a blue spruce: its boughs rise
+steeply near the top, open to nearly level at the foot as they age (`aging_angle`, with a
+`branch_lifespan` beyond the ages of the species so that none is shed), and bear a second
+order of side shoots. `foliage.size_with_age` gives its new wood short twigs, so that the
+leader stays pointed and one file serves a tree of 14 years (6 m, 60 k triangles) and one
+of 40. Its `variation.weight` is 0: the random sampler leaves it out.
+
+In an envelope that reaches the ground, `growth.bare_base` sets the height of its clear
+trunk, as for any preset ([Growth](growth.md#what-the-gradient-curves-do-in-this-mode)).
+
 ## Rooted presets
 
 `oak_like_rooted`, `maple_like_rooted`, `spruce_like_rooted` and `palm_like_rooted` are
@@ -300,7 +314,7 @@ sampler leaves it out. Without an envelope it is a round bush, 1.5 m high and 2.
 **The parametric presets in the self-organizing mode.** The other presets are
 parametric, and a caller can still grow one in the self-organizing mode with the
 override `growth.mode = "self_organizing"`, so that it follows an envelope, avoids
-obstacles and shares light in a stand without a species file of its own. Twenty-two
+obstacles and shares light in a stand without a species file of its own. Twenty-three
 of them (the trees and shrubs, `oak_like_rooted`, `maple_like_rooted`,
 `spruce_like_rooted`, `bamboo_like`, `fern_like`, `palm_like` and `sapling`) carry a
 `[growth.self_organization]` table for that case, ignored in their own parametric mode:
@@ -356,6 +370,7 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `wall_creeper_like` | 8 to 20 | `cedar_hedge` | 8 to 30 |
 | `oak_like_rooted` | 30 to 70 | `maple_like_rooted` | 18 to 50 |
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
+| `ascending_spruce_like` | 12 to 50 | | |
 
 Below its range a tree is a thin sapling with little foliage, which is why the ranges of
 the spreading trees start late. Node counts need not grow with age: a `bare_base` and a

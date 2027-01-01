@@ -82,6 +82,7 @@ pub mod roots;
 pub mod shadow;
 pub mod shedding;
 mod shoot;
+pub mod snow;
 pub mod stage;
 pub mod stand;
 pub mod surroundings;
@@ -104,6 +105,7 @@ pub use plant::{Meristem, MeristemId, MeristemState, Plant, SiteKind};
 pub use roots::{Ground, HeightField, Resource, Soil, add_roots, grow_rooted};
 pub use shadow::{GridStorage, ShadowGrid, ShadowParams};
 pub use shedding::ExposureShedding;
+pub use snow::{Snow, under_snow};
 pub use stage::{
     BudFate, BudSite, Context, Environment, Flush, HeadingInput, NoEnvironment, NoShedding,
     Shedding, ShootOrientation, Stages, Straight,
@@ -171,7 +173,7 @@ pub fn self_organizing_stages<'a>(
         environment: Competition::new(cx, surroundings, options),
         fate: ResourceFate::new(*cx, surroundings),
         orientation: Confined::new(TropismBlend::new(*cx), cx, surroundings),
-        shedding: ExposureShedding::new(cx),
+        shedding: ExposureShedding::new(cx).within(cx, surroundings),
     }
 }
 

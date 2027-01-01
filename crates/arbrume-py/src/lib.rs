@@ -43,6 +43,7 @@ mod job;
 mod packs;
 mod roots;
 mod size;
+mod snow;
 mod stand;
 mod surroundings;
 mod tree;
@@ -123,7 +124,8 @@ fn run_detached(py: Python<'_>, jobs: &[Job], threads: Option<i64>) -> PyResult<
 /// `density`; replaces the water of `surroundings`, see `docs/underwater.md`), `guides` (strokes and freezes: a dict, JSON text or the
 /// path of a JSON file; read by species in the self-organizing mode), `roots` (a bool, a
 /// habit name or a dict: the root system, see `docs/roots.md`), `soil` (a dict or the path of
-/// a TOML file: ground and resources for the roots), `overrides` (a dict of
+/// a TOML file: ground and resources for the roots), `snow` (kg/m² of snow bending the
+/// branches, or a dict of `load` and `young_modulus`, see `docs/snow.md`), `overrides` (a dict of
 /// dotted species paths to values), and any other keyword is one more override, e.g.
 /// `**{"foliage.length": 0.2}`. Raises `ValueError` for an invalid species or parameter.
 #[pyfunction]

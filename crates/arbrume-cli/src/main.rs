@@ -43,6 +43,7 @@ mod progress;
 mod roots;
 mod scene;
 mod sheet;
+mod snow;
 mod source;
 mod species_cmd;
 mod stand;

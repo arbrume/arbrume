@@ -16,7 +16,7 @@ pub const GENERATOR: &str = concat!("Arbrume ", env!("CARGO_PKG_VERSION"));
 ///
 /// Keys: `generator`, `version`, `species_name`, `seed`, `age`, `scale`, `surroundings`
 /// (null on open ground; a voxel mask is not written out), `guides` (only when the
-/// plant has strokes or freezes), `mesh` (every
+/// plant has strokes or freezes), `snow` (only when the plant carries some), `mesh` (every
 /// field of the mesh options but `parallel`, which does not change the output), `stats`
 /// (see [`Stats`](crate::Stats)) and `species`, the full parameter set of the species.
 /// Deserializing `species` gives back an equal [`Species`]; with the other keys it gives
@@ -56,6 +56,9 @@ pub fn metadata(species: &Species, plant: &Plant) -> Value {
     });
     if let Some(guides) = params.active_guides() {
         value["guides"] = serde_json::to_value(guides).unwrap_or(Value::Null);
+    }
+    if let Some(snow) = &params.snow {
+        value["snow"] = serde_json::to_value(snow).unwrap_or(Value::Null);
     }
     value
 }

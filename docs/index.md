@@ -22,6 +22,7 @@ species
 houseplants
 climbing
 underwater
+snow
 packs
 raster
 cli

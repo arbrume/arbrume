@@ -4,6 +4,7 @@
 
 mod common;
 
+use arbrume_core::curve::OrderCurve;
 use arbrume_core::graph::PlantGraph;
 use arbrume_core::species::{Allocation, Sensing, Species};
 use arbrume_grow::{
@@ -614,4 +615,42 @@ fn with_markers_a_leader_climbs_into_a_floating_envelope_on_a_clear_trunk() {
         });
         assert_eq!(low_laterals.count(), 0, "{sensing:?}");
     }
+}
+
+/// The branches a tree bears on its trunk in an envelope that reaches the ground: none on
+/// the `bare_base`, at any age, and the same as without it when there is no envelope.
+#[test]
+fn the_bare_base_clears_the_trunk_in_an_envelope() {
+    let mut species = fixture();
+    let bare = 0.4;
+    let around = Surroundings {
+        envelope: Some(Shape::Box {
+            min: Vec3::new(-2.0, 0.0, -2.0),
+            max: Vec3::new(2.0, 5.0, 2.0),
+        }),
+        ..Surroundings::none()
+    };
+    let lowest = |graph: &PlantGraph| {
+        let bases = graph.chains().iter().filter(|chain| chain.order == 1);
+        let live = bases.filter(|chain| !graph.is_shed(chain.first));
+        let heights = live.map(|chain| graph.position(chain.attach).y);
+        let trunk = graph.chains().iter().filter(|chain| chain.order == 0);
+        let top = trunk.map(|chain| graph.position(chain.last).y);
+        heights.fold(f32::MAX, f32::min) / top.fold(0.0, f32::max)
+    };
+    let open = grow(&species, &params(4, 14));
+    let low = lowest(&grow_in(&species, &params(4, 14), &around));
+    species.growth.bare_base = OrderCurve::constants(&[bare, 0.0]).unwrap();
+    assert!(low < 0.5 * bare, "{low}");
+    for age in [6, 10, 14] {
+        let graph = grow_in(&species, &params(4, age), &around);
+        graph.check_invariants().unwrap();
+        let cleared = lowest(&graph);
+        assert!(
+            (bare - 0.05..1.0).contains(&cleared),
+            "age {age}: {cleared}"
+        );
+    }
+    let still_open = grow(&species, &params(4, 14));
+    assert_eq!(fingerprint(&open), fingerprint(&still_open));
 }

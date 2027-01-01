@@ -1,6 +1,7 @@
 acacia_like graph=b1beada4f3ee1215 mesh=9544362c78eb856e
 aloe_like graph=866434ab03300c2a mesh=16025888ba56d9f9
 areca_palm_like graph=2a8313ae2ce57092 mesh=4eef147f481aeccf
+ascending_spruce_like graph=f4ebfc1f0d2e4dd3 mesh=a2f8914e26e7e5d4
 bamboo_like graph=04d9fab4aee523e2 mesh=b0965363f67bc01c
 banana_like graph=00c76d7829818b2c mesh=be4906e4a003e215
 barrel_sponge_like graph=18e0e48332d2d8d8 mesh=3c7ff4ab4bdce601

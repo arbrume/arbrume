@@ -97,6 +97,7 @@ pub fn write(batch: &Batch, out: &Path, quiet: bool) -> Result<(), CliError> {
         .map(|plant| {
             let mut params = plant.params.clone();
             params.mesh.junctions = junctions;
+            params.snow = batch.snow;
             (&plant.species, params, plant.position)
         })
         .collect();

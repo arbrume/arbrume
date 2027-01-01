@@ -17,6 +17,7 @@ _Species = str | os.PathLike[str]
 _Float32 = npt.NDArray[np.float32]
 _Surroundings = dict[str, Any] | str | os.PathLike[str]
 _Water = float | dict[str, Any]
+_Snow = float | dict[str, float]
 _Guides = dict[str, Any] | str | os.PathLike[str]
 _Soil = dict[str, Any] | str | os.PathLike[str]
 _Roots = bool | Literal["tap", "heart", "plate", "fibrous"] | dict[str, Any]
@@ -36,6 +37,7 @@ def generate(
     guides: _Guides | None = None,
     roots: _Roots | None = None,
     soil: _Soil | None = None,
+    snow: _Snow | None = None,
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> Tree:
@@ -57,6 +59,7 @@ def generate_many(
     guides: _Guides | None = None,
     roots: _Roots | None = None,
     soil: _Soil | None = None,
+    snow: _Snow | None = None,
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[Tree]:
@@ -74,6 +77,7 @@ def generate_stand(
     junctions: Literal["tier-a", "tier-b"] = "tier-a",
     surroundings: _Surroundings | None = None,
     water: _Water | None = None,
+    snow: _Snow | None = None,
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[Tree]:
@@ -100,6 +104,7 @@ def size_curve(
     leaves: bool = True,
     textures: bool = False,
     surroundings: _Surroundings | None = None,
+    snow: _Snow | None = None,
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[dict[str, Any]]:
@@ -124,6 +129,7 @@ def growth_frames(
     guides: _Guides | None = None,
     roots: _Roots | None = None,
     soil: _Soil | None = None,
+    snow: _Snow | None = None,
     overrides: dict[str, Any] | None = None,
     **dotted_overrides: Any,
 ) -> list[Tree]:
