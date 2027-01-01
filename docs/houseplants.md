@@ -50,7 +50,7 @@ colour and stalk length, was set by eye.
 | `dumb_cane_like` | *Dieffenbachia* | 0.9 to 2.4 m, oblong leaves blotched ivory, stout stem with leaf scars | NC |
 | `echeveria_like` | *Echeveria elegans* | rosette, leaves to 6.4 by 2 cm, pale blue-green | NC |
 | `elephant_ear_like` | *Alocasia* | by eye | |
-| `fiddle_leaf_fig_like` | *Ficus lyrata* | leaves 30 by 13 cm with a waist, prominent veins, scarcely branched | NC |
+| `fiddle_leaf_fig_like` | *Ficus lyrata* | leaves 30 by 13 cm, up to 46 by 30 cm, with a waist, prominent veins, scarcely branched | NC |
 | `jade_plant_like` | *Crassula ovata* | leaves 2.5 to 7.6 by 1.3 to 3.8 cm, opposite, crowded at the branch ends, thick stems | NC |
 | `monstera_like` | *Monstera deliciosa* | heart-shaped leaves of 30 cm and more; holes and splits on grown leaves only | NC |
 | `moth_orchid_like` | *Phalaenopsis amabilis* | leaves 15 to 30 by 4 to 7 cm in two rows; stalk 30 to 75 cm, flowers 5 to 8 cm wide | W |
@@ -81,6 +81,11 @@ nothing.
 | `waist`, `waist_position` | 0, 0.35 | narrowing of the outline and its place along the blade: a fiddle |
 | `thickness` | 0 | thickness over width: above 0 the leaf is a closed body, a succulent leaf |
 
+`attachment`, `hinge_deg` and `thickness` are refused on compound leaves, twigs, ribbons and
+pads. A thick leaf has an entire edge: a notch, holes, splits or another `margin` are refused
+with a `thickness`, because the alpha of the leaf texture draws them and a closed body does not
+use it.
+
 `[foliage.fenestration]`, for pinnate veins:
 
 | Field | Default | Meaning |
@@ -91,14 +96,14 @@ nothing.
 
 In Monstera, patches of cells half-way between two side veins die while the leaf is small, and
 the pinholes stretch with the blade (Gunawardena et al. 2005). Holes and splits therefore
-follow the line half-way between two veins. A few narrow, deep splits also make the leaves
-of a banana torn by the wind.
+follow the line half-way between two veins, and stop before the midrib, however deep the
+splits are. A few narrow, deep splits also make the leaves of a banana torn by the wind.
 
 `[foliage.variegation]`:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `kind` | `"none"` | `margin`, `center` (a stripe), `bands` (across), `blotches` (along the side veins, denser near the midrib), `feathered` (a stroke beside each side vein) |
+| `kind` | `"none"` | `margin`, `center` (a stripe), `bands` (across), `blotches` (along the side veins, denser near the midrib), `feathered` (brush strokes parallel to the secondary veins, about one per vein) |
 | `color` | pale yellow-green | linear RGB of the second colour |
 | `amount` | 0.3 | about the share of the blade it covers |
 | `count` | 12 | number of `bands` |

@@ -6,8 +6,8 @@
 //! `[foliage.fenestration]` and [`Variegation`] is `[foliage.variegation]`. Their defaults
 //! change nothing. The rules behind them are in `docs/houseplants.md`.
 
-use super::leaf_texture::VenationKind;
-use super::{Foliage, SpeciesError, check_color, check_range};
+use super::leaf_texture::{MarginKind, VenationKind};
+use super::{BladeShape, Foliage, LeafGeometry, SpeciesError, check_color, check_range};
 use serde::{Deserialize, Serialize};
 
 /// Half-width, in blade lengths, of the waist of [`BladeForm::waist`].
@@ -32,7 +32,8 @@ pub struct BladeForm {
     /// Position of the waist along the blade.
     pub waist_position: f32,
     /// Largest thickness of the blade divided by its width: above 0 the leaf is a closed
-    /// body with an upper and a lower face, a succulent leaf, and not a card.
+    /// body with an upper and a lower face, a succulent leaf, and not a card. Its edge is
+    /// then entire, without a sinus, holes or splits.
     pub thickness: f32,
 }
 
@@ -50,11 +51,18 @@ impl Default for BladeForm {
 }
 
 impl BladeForm {
-    /// Whether the blade is set on its petiole at an angle or away from its base, so that
-    /// the petiole is a body of its own and not a part of the leaf texture.
+    /// Whether the blade is thick, or set on its petiole at an angle or away from its base,
+    /// so that the petiole is a body of its own and not a part of the leaf texture.
     #[must_use]
-    pub fn hinged(&self) -> bool {
-        self.attachment > 0.0 || self.hinge_deg != 0.0
+    pub fn stalk_apart(&self) -> bool {
+        self.attachment > 0.0 || self.hinge_deg != 0.0 || self.thickness > 0.0
+    }
+
+    /// Point of a leaf cell on the midrib just past the petiole, which the texture keeps
+    /// opaque whatever the notch, the holes and the splits.
+    #[must_use]
+    pub fn midrib_uv(&self) -> [f32; 2] {
+        [0.5, (self.attachment + 0.04).min(0.9)]
     }
 
     /// Factor of the waist on the width of the blade at `t`.
@@ -110,7 +118,7 @@ pub enum VariegationKind {
     Bands,
     /// Irregular patches drawn out along the secondary veins.
     Blotches,
-    /// A brush stroke along each secondary vein.
+    /// Brush strokes parallel to the secondary veins, about one per vein.
     Feathered,
 }
 
@@ -152,14 +160,6 @@ pub(super) fn validate(foliage: &Foliage) -> Result<(), SpeciesError> {
     let waist = form.waist_position;
     check_range("foliage.blade.waist_position", waist, 0.0, 1.0)?;
     check_range("foliage.blade.thickness", form.thickness, 0.0, 1.0)?;
-    let simple = foliage.leaflet_pairs == 0 && !foliage.twig.enabled();
-    if (form.hinged() || form.thickness > 0.0) && !simple {
-        return Err(SpeciesError::Invalid {
-            field: "foliage.blade",
-            reason: "attachment, hinge_deg and thickness are for simple leaves without a twig"
-                .to_owned(),
-        });
-    }
     let cut = &foliage.fenestration;
     check_range("foliage.fenestration.splits", cut.splits, 0.0, 1.0)?;
     let depth = cut.split_depth;
@@ -173,12 +173,44 @@ pub(super) fn validate(foliage: &Foliage) -> Result<(), SpeciesError> {
             reason: "holes and splits need pinnate venation".to_owned(),
         });
     }
+    check_form(foliage)?;
     let paint = &foliage.variegation;
     check_color("foliage.variegation.color", paint.color)?;
     check_range("foliage.variegation.amount", paint.amount, 0.0, 1.0)?;
     let count = paint.count as f32;
     check_range("foliage.variegation.count", count, 1.0, 64.0)?;
     check_range("foliage.variegation.strength", paint.strength, 0.0, 1.0)
+}
+
+/// Refuses the forms of a blade that the kind of leaf of `foliage` cannot show.
+fn check_form(foliage: &Foliage) -> Result<(), SpeciesError> {
+    let form = &foliage.blade;
+    let invalid = |reason: &str| {
+        Err(SpeciesError::Invalid {
+            field: "foliage.blade",
+            reason: reason.to_owned(),
+        })
+    };
+    let simple = foliage.leaflet_pairs == 0 && !foliage.twig.enabled();
+    if form.stalk_apart() && !simple {
+        return invalid("attachment, hinge_deg and thickness are for simple leaves without a twig");
+    }
+    let plain = foliage.geometry == LeafGeometry::Ribbon || foliage.shape == BladeShape::Pad;
+    if form.stalk_apart() && plain {
+        return invalid("attachment, hinge_deg and thickness are not for ribbons and pads");
+    }
+    let cut = &foliage.fenestration;
+    let whole = form.sinus_deg <= 0.0
+        && cut.holes <= 0.0
+        && cut.splits <= 0.0
+        && foliage.margin.kind == MarginKind::Entire;
+    if form.thickness > 0.0 && !whole {
+        return invalid(
+            "a leaf with a thickness cannot have a sinus, holes, splits or a margin that is not \
+             entire",
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -189,7 +221,7 @@ mod tests {
     #[test]
     fn the_defaults_change_nothing() {
         let form = BladeForm::default();
-        assert!(!form.hinged());
+        assert!(!form.stalk_apart());
         assert!((form.waist_factor(form.waist_position) - 1.0).abs() < 1e-6);
     }
 
@@ -214,5 +246,25 @@ mod tests {
         assert!(!check(
             "[foliage]\nvenation = { kind = \"parallel\" }\n[foliage.fenestration]\nholes = 0.5"
         ));
+        let blade =
+            |leaf: &str, form: &str| check(&format!("[foliage]\n{leaf}\n[foliage.blade]\n{form}"));
+        assert!(blade("", "thickness = 0.3\nhinge_deg = 60.0"));
+        assert!(!blade(
+            "",
+            "thickness = 0.3\nattachment = 0.2\nsinus_deg = 40.0"
+        ));
+        for cut in [
+            "fenestration = { holes = 0.5 }",
+            "fenestration = { splits = 0.5 }",
+            "margin = { kind = \"serrate\" }",
+        ] {
+            assert!(blade(cut, "") && !blade(cut, "thickness = 0.3"), "{cut}");
+        }
+        for leaf in ["geometry = \"ribbon\"", "shape = \"pad\""] {
+            assert!(blade(leaf, ""), "{leaf}");
+            for form in ["thickness = 0.3", "hinge_deg = 60.0", "attachment = 0.2"] {
+                assert!(!blade(leaf, form), "{leaf}, {form}");
+            }
+        }
     }
 }

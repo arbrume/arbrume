@@ -1,6 +1,7 @@
-//! Leaves whose blade is set on the petiole at an angle or away from its base
-//! ([`BladeForm::hinged`](arbrume_core::species::BladeForm::hinged)): the leaves of aroids,
-//! which hold the blade across the end of a long stalk, and peltate leaves.
+//! Leaves whose petiole is a body of its own
+//! ([`BladeForm::stalk_apart`](arbrume_core::species::BladeForm::stalk_apart)): the leaves of
+//! aroids, which hold the blade across the end of a long stalk, peltate leaves, and thick
+//! leaves.
 //!
 //! The blade is built alone, its base at the origin, then turned about the point of its
 //! midrib where the petiole ends. The petiole is a prism of three sides, or one triangle
@@ -34,8 +35,7 @@ pub(crate) fn attach(template: &mut LeafTemplate, foliage: &Foliage, tolerance: 
         *normal = pitch(*normal);
     }
     if foliage.petiole_length > 0.0 {
-        let uv = [0.5, (form.attachment + 0.04).min(0.9)];
-        petiole(template, foliage, tolerance, uv);
+        petiole(template, foliage, tolerance, form.midrib_uv());
     }
 }
 

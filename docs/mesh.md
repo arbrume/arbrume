@@ -230,8 +230,10 @@ A simple leaf without a twig can have two more forms ([Houseplants](houseplants.
 With `blade.attachment` or `blade.hinge_deg`, the blade is built alone and turned down about the
 point of its midrib where the petiole ends; the petiole is then a prism of three sides, or one
 triangle when it is thinner than the tolerance, textured with a point of the midrib. With
-`blade.thickness` the leaf is a closed body, open only at its base: elliptic sections of eight
-points along the midrib that meet in a point at the tip.
+`blade.thickness` the leaf is a closed body: elliptic sections of four, six or eight points
+along the midrib that meet in a point at the tip, fewer and with fewer spans as the tolerance
+grows. A body thinner than the tolerance is a flat strip. Its petiole is a body of its own too;
+the base is open when there is none, at the stem, and closed otherwise.
 
 The kinds have texture coordinates over the bounding rectangle of the leaf
 (`LeafLayout`), `v` from base to tip, mapped into a cell of the leaf atlas of the species

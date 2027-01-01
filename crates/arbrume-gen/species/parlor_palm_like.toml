@@ -1,6 +1,7 @@
-# Parlor palm, Chamaedorea elegans: a tuft of short, soft feather fronds with eleven to
-# twenty pairs of leaflets on thin green stalks. Sizes follow the botanical data in
-# docs/houseplants.md; angles, counts and colours were set by eye.
+# Parlor palm, Chamaedorea elegans: a tuft of short, soft feather fronds of narrow
+# leaflets on thin green stalks. The source gives 11 to 20 leaflets per frond; the preset has
+# about 30 to 60, for a fuller plant. Sizes follow the botanical data in docs/houseplants.md;
+# angles, counts and colours were set by eye.
 
 schema_version = 0
 name = "Parlor palm-like plant"

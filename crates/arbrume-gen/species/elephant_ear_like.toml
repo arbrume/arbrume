@@ -1,6 +1,6 @@
 # Elephant ear, Alocasia: thick, long stalks from one point, each holding out a very large
-# arrow-shaped to heart-shaped leaf with strong pale veins. Sizes follow the botanical data
-# in docs/houseplants.md; angles, counts and colours were set by eye.
+# arrow-shaped to heart-shaped leaf with strong pale veins. Sizes, angles, counts and
+# colours were set by eye.
 
 schema_version = 0
 name = "Elephant ear-like plant"

@@ -5,9 +5,10 @@
 //! along the leaf, `FLOAT_WIDTH` of that across, centred on the petiole when the
 //! petiole is long enough to hold it, otherwise just inside the base of the blade. It
 //! is a UV sphere of [`RINGS`] rings of [`SIDES`] sides, sampled at the opaque stalk
-//! texel of its atlas cell (`LeafAtlas::STEM_UV`), and tinted with `aquatic.float_color`
-//! relative to the base colour of the leaf material (at most 1 per channel). Floats
-//! follow their leaf, so they take its wind data and its flutter.
+//! texel of its atlas cell (`LeafAtlas::STEM_UV`, or `BladeForm::midrib_uv` for a blade
+//! attached away from its base, whose notch may be at the stalk texel), and tinted with
+//! `aquatic.float_color` relative to the base colour of the leaf material (at most 1 per
+//! channel). Floats follow their leaf, so they take its wind data and its flutter.
 
 use crate::twig::{TemplateSet, flutter_of};
 use arbrume_core::math::DetMath;
@@ -33,7 +34,7 @@ pub(crate) fn add_blade_floats(set: &mut TemplateSet, species: &Species) {
         return;
     }
     let length = aquatic.blade_float;
-    let petiole = foliage.leaf_layout().petiole;
+    let petiole = foliage.petiole_length;
     let center = Vec3::X * (petiole - 0.5 * length).max(0.5 * length);
     let radii = Vec3::new(
         0.5 * length,
@@ -45,8 +46,13 @@ pub(crate) fn add_blade_floats(set: &mut TemplateSet, species: &Species) {
         (aquatic.float_color[channel] / base).min(1.0)
     });
     let atlas = foliage.atlas();
+    let opaque = if foliage.blade.attachment > 0.0 {
+        foliage.blade.midrib_uv()
+    } else {
+        LeafAtlas::STEM_UV
+    };
     for (cell, variant) in set.variants.iter_mut().enumerate() {
-        let uv = atlas.map(cell as u32 % atlas.leaf_cells.max(1), LeafAtlas::STEM_UV);
+        let uv = atlas.map(cell as u32 % atlas.leaf_cells.max(1), opaque);
         let first = variant.positions.len() as u32;
         for (position, normal) in ellipsoid(center, radii) {
             variant.positions.push(position);
@@ -112,7 +118,9 @@ fn ellipsoid_indices() -> impl Iterator<Item = u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{RINGS, SIDES, ellipsoid, ellipsoid_indices};
+    use super::{RINGS, SIDES, add_blade_floats, ellipsoid, ellipsoid_indices};
+    use crate::twig::TemplateSet;
+    use arbrume_core::species::Species;
     use glam::Vec3;
 
     #[test]
@@ -132,5 +140,19 @@ mod tests {
             }
         }
         assert!(edges.keys().all(|&(a, b)| edges.get(&(b, a)) == Some(&1)));
+    }
+
+    #[test]
+    fn the_float_of_a_notched_blade_samples_past_the_notch() {
+        let text = "[foliage]\n[foliage.blade]\nattachment = 0.2\nsinus_deg = 50.0\n\
+                    [aquatic]\nblade_float = 0.1";
+        let species = Species::from_toml_str(text).unwrap();
+        let mut set = TemplateSet::thinned(&species.foliage, &species.bark, 0.002, 1, 1.0, 1.0);
+        let leaf = set.variants[0].positions.len();
+        add_blade_floats(&mut set, &species);
+        let uvs = &set.variants[0].uvs[leaf..];
+        assert_eq!(uvs.len() as u32, RINGS * SIDES + 2);
+        let apex = species.foliage.atlas().map(0, [0.5, 0.2]);
+        assert!(uvs.iter().all(|uv| uv[1] > apex[1]), "{:?}", uvs[0]);
     }
 }

@@ -1,6 +1,7 @@
 # Round-leaved prayer plant, Goeppertia (Calathea) orbifolia: a clump of thin stalks, each
-# holding out a large round leaf striped in silver between its veins. Sizes follow the
-# botanical data in docs/houseplants.md; angles, counts and colours were set by eye.
+# holding out a large round leaf with silver brush strokes parallel to the secondary veins,
+# about one per vein. Sizes follow the botanical data in docs/houseplants.md; angles, counts
+# and colours were set by eye.
 
 schema_version = 0
 name = "Calathea-like plant"

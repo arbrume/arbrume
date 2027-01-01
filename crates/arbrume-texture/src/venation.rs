@@ -236,23 +236,29 @@ impl<'a> Blade<'a> {
     /// margin included, in blade lengths (an approximation away from the edge).
     pub fn inside(&self, q: Vec2) -> f32 {
         if !self.primaries.is_empty() && self.foliage.margin.kind == MarginKind::Lobed {
-            return self.palmate_inside(q);
+            return self.palmate_inside(q).min(self.sinus(q));
         }
         let side = if q.y < 0.0 { -1.0 } else { 1.0 };
         let across = self.width(q.x.clamp(0.0, 1.0), side) - q.y.abs();
-        let form = &self.foliage.blade;
         let mut inside = across.min(q.x).min(1.0 - q.x);
         if self.foliage.shape == BladeShape::Pad {
             return inside.min(notch(q, 0.5, PAD_NOTCH_HALF_ANGLE));
         }
-        if form.sinus_deg > 0.0 && form.attachment > 0.0 {
-            let half_angle = 0.5 * form.sinus_deg.to_radians();
-            inside = inside.min(notch(q, form.attachment, half_angle));
-        }
+        inside = inside.min(self.sinus(q));
         for cut in &self.cuts {
             inside = inside.min(cut.outside(q));
         }
         inside
+    }
+
+    /// Signed distance from `q` out of the notch between the petiole and the base of the
+    /// blade, infinite for a blade without one.
+    fn sinus(&self, q: Vec2) -> f32 {
+        let form = &self.foliage.blade;
+        if form.sinus_deg <= 0.0 || form.attachment <= 0.0 {
+            return f32::INFINITY;
+        }
+        notch(q, form.attachment, 0.5 * form.sinus_deg.to_radians())
     }
 
     /// [`Blade::inside`] for palmate lobes: in polar coordinates about the base, the

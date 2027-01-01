@@ -333,7 +333,7 @@ card; the leaf texture cuts the same notch out of its alpha.
 
 **Floats.** `aquatic.blade_float` adds to every leaf template (of a species without
 twigs) a closed ellipsoid of 4 rings of 8 sides at the base of the blade, tinted with
-`float_color`, sampled at the opaque stalk texel of the atlas. The large float of
+`float_color`, sampled at an opaque texel of its atlas cell. The large float of
 `tip_float` is part of the bark: the swollen end of the stipe.
 
 **Smooth stems.** The aquatic presets use the `smooth` bark pattern with no lenticels

@@ -5,7 +5,9 @@
 //! one) and the stalk: inside a blade when its distance to the axis of the blade is less
 //! than the half-width of the blade there, margin included (`venation::Blade::width`),
 //! with an antialiased edge one texel wide. The stalk (petiole and rachis) always
-//! reaches a little past the base, so that `LeafAtlas::STEM_UV` is opaque.
+//! reaches a little past the base, so that `LeafAtlas::STEM_UV` is opaque. A blade attached
+//! away from its base (`BladeForm::attachment`) has no stalk in its cell, and may have its
+//! notch at that point: `BladeForm::midrib_uv` is opaque instead.
 //!
 //! Veins are segments rasterized into an intensity buffer within their bounding boxes;
 //! a vein thinner than a texel fades instead of aliasing. A network of fine veins comes

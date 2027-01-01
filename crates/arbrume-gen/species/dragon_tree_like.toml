@@ -1,6 +1,6 @@
 # Madagascar dragon tree, Dracaena marginata: thin, slightly crooked, bare canes, each with
-# a tuft of narrow, stiff, dark leaves edged in red. Sizes follow the botanical data in
-# docs/houseplants.md; angles, counts and colours were set by eye.
+# a tuft of narrow, stiff, dark leaves edged in red. Sizes, angles, counts and
+# colours were set by eye.
 
 schema_version = 0
 name = "Dragon tree-like plant"
