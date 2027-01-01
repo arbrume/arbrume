@@ -17,8 +17,11 @@ Triangles are those of one plant at the stated age and full quality.
 |---|---|---|---|---|---|---|---|
 | `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 605 k |
 | `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.6 m | 690 k |
+| `low_forked_maple_like` | broadleaf tree | short bole that divides near the ground into up to four leaders sharing one wide crown; silver-maple-like | 45 | 15 m | 15.5 m | 0.8 m | 1.4 M |
 | `oak_like` | broadleaf tree | stout trunk forking low into a few heavy crooked limbs that rise and level out, dome wider than tall | 60 | 13 m | 16.5 m | 0.8 m | 720 k |
+| `old_oak_like` | broadleaf tree | stout trunk under a few great limbs, unequal and crooked, with elbows; old open-grown oak | 60 | 13.5 m | 18 m | 0.8 m | 1.5 M |
 | `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 635 k |
+| `birch_clump_like` | broadleaf tree | three trunks that part at the foot, lean outwards and curve up, tan bark; river-birch-like clump | 30 | 14.5 m | 13 m | 0.25 m each | 1.4 M |
 | `poplar_like` | broadleaf tree | columnar: branches rise close to the trunk in a tall spire | 30 | 19 m | 4.5 m | 0.4 m | 540 k |
 | `willow_like` | broadleaf tree | weeping: arching limbs, long branchlets hanging in curtains of narrow leaves | 30 | 12 m | 12.5 m | 0.35 m | 130 k |
 | `acacia_like` | broadleaf tree | umbrella: bare trunk, limbs that rise then flatten into a wide flat top of feathery leaves | 30 | 11 m | 17 m | 0.55 m | 410 k |
@@ -26,6 +29,7 @@ Triangles are those of one plant at the stated age and full quality.
 | `conifer` | conifer | fir-like: regular whorls of level branches with flat sprays, tidy dense cone | 40 | 17 m | 7 m | 0.3 m | 445 k |
 | `spruce_like` | conifer | whorls that sweep down and turn up at the tip, hanging branchlets, narrow cone | 40 | 18.5 m | 9.5 m | 0.35 m | 395 k |
 | `ascending_spruce_like` | conifer | whorls that rise and open with age, tips turned up, pointed leader, dense cone clothed to the ground; white-spruce-like | 40 | 19.5 m | 9.5 m | 0.35 m | 625 k |
+| `skirted_spruce_like` | conifer | as the one above, with closer whorls and long hanging side shoots: full, drooping boughs down to the ground | 40 | 20.5 m | 8.5 m | 0.4 m | 950 k |
 | `pine_like` | conifer | cleared trunk, open whorls of upturned limbs, tufts of long needles, rounded top | 45 | 18 m | 12 m | 0.4 m | 700 k |
 | `cypress_like` | conifer | columnar: short upright branches and dense dark sprays in a narrow flame | 30 | 12 m | 3 m | 0.25 m | 100 k |
 | `larch_like` | conifer | level limbs, thin hanging branchlets in soft light-green tufts, open broad cone | 40 | 18.5 m | 11 m | 0.4 m | 500 k |
@@ -247,7 +251,18 @@ surroundings and the ground. Their `variation.weight` is 0, so the random sample
 draws them: a climber needs a support to be itself, and giving every random plant a wall
 would change the random set. Generated without surroundings they creep as a ground cover.
 
-## The two spruces
+## Clumps, low forks and great limbs
+
+`birch_clump_like`, `low_forked_maple_like` and `old_oak_like` start from `birch_like`,
+`maple_like` and `oak_like` and use the growth parameters for
+[clumps and low forks](growth.md#forks-relays-and-stems) and
+[crooked limbs](growth.md#crooked-limbs): `stem_lean` and `stem_crowding` spread the trunks and
+turn their crowns outwards, `length_dominance` makes a few limbs outgrow the others, and
+`meander_angle` gives them elbows. Their branches thin out into longer, uneven twigs
+(`geometry.tip_thinning`, `foliage.irregularity`; [Meshing](mesh.md)). Set `growth.stems` from 2 to 5 for
+other clumps. Their `variation.weight` is 0, as is that of `skirted_spruce_like`, so random mixes are unchanged.
+
+## The three spruces
 
 `spruce_like` has boughs that sweep down under hanging branchlets, as Norway spruce does.
 `ascending_spruce_like` has the habit of a white or a blue spruce: its boughs rise
@@ -256,6 +271,10 @@ steeply near the top, open to nearly level at the foot as they age (`aging_angle
 order of side shoots. `foliage.size_with_age` gives its new wood short twigs, so that the
 leader stays pointed and one file serves a tree of 14 years (6 m, 60 k triangles) and one
 of 40. Its `variation.weight` is 0: the random sampler leaves it out.
+
+`skirted_spruce_like` is the same tree with six boughs to a whorl instead of five, more and longer side
+shoots that hang (set-point 140 degrees on order 2) and boughs of more even length. They close the gaps
+between the low boughs, for half as many triangles again.
 
 In an envelope that reaches the ground, `growth.bare_base` sets the height of its clear
 trunk, as for any preset ([Growth](growth.md#what-the-gradient-curves-do-in-this-mode)).
@@ -314,7 +333,7 @@ sampler leaves it out. Without an envelope it is a round bush, 1.5 m high and 2.
 **The parametric presets in the self-organizing mode.** The other presets are
 parametric, and a caller can still grow one in the self-organizing mode with the
 override `growth.mode = "self_organizing"`, so that it follows an envelope, avoids
-obstacles and shares light in a stand without a species file of its own. Twenty-three
+obstacles and shares light in a stand without a species file of its own. Twenty-seven
 of them (the trees and shrubs, `oak_like_rooted`, `maple_like_rooted`,
 `spruce_like_rooted`, `bamboo_like`, `fern_like`, `palm_like` and `sapling`) carry a
 `[growth.self_organization]` table for that case, ignored in their own parametric mode:
@@ -370,7 +389,9 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `wall_creeper_like` | 8 to 20 | `cedar_hedge` | 8 to 30 |
 | `oak_like_rooted` | 30 to 70 | `maple_like_rooted` | 18 to 50 |
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
-| `ascending_spruce_like` | 12 to 50 | | |
+| `ascending_spruce_like` | 12 to 50 | `skirted_spruce_like` | 12 to 50 |
+| `birch_clump_like` | 12 to 40 | `low_forked_maple_like` | 20 to 55 |
+| `old_oak_like` | 35 to 80 | | |
 
 Below its range a tree is a thin sapling with little foliage, which is why the ranges of
 the spreading trees start late. Node counts need not grow with age: a `bare_base` and a

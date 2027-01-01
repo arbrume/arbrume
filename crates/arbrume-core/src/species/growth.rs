@@ -279,6 +279,10 @@ pub struct Growth {
     /// Half-width of the uniform random variation of `axis_length`, as a fraction of
     /// it, over the attachment position along the parent.
     pub length_variation: OrderCurve,
+    /// How unequal the laterals of an axis are, in `[0, 1]`, over the attachment position
+    /// along the parent; the order is that of the lateral. Above 0 a few laterals outgrow
+    /// `axis_length` and most stay well below it, which leaves dominant limbs and gaps.
+    pub length_dominance: OrderCurve,
     /// Shortening of lateral axes towards the tip of their parent, in `[0, 1]`: the
     /// length of a lateral attached at relative position `x` is multiplied by
     /// `1 - apical_dominance * x`. 1 gives the conical crown of Weber and Penn (1995).
@@ -324,6 +328,13 @@ pub struct Growth {
     /// over the metamers of that cycle, along the axis. Unlike `direction_variation`
     /// it persists over several metamers, which makes axes crooked.
     pub gnarl: OrderCurve,
+    /// Largest angle in degrees, along the axis, by which an axis strays from its course in
+    /// stretches of about `meander_length` that turn to alternate sides: the elbows of an
+    /// old limb. Unlike `gnarl` the turns do not add up, so the axis never turns back.
+    pub meander_angle: OrderCurve,
+    /// Mean length in meters of the stretches of `meander_angle`, read at the base of the
+    /// axis.
+    pub meander_length: OrderCurve,
     /// Probability in `[0, 1]` that a monopodial axis forks at the end of a growth
     /// cycle, along the axis: a second axis of the same order starts at the tip and
     /// both continue to the same `axis_length` (the stem splits of Weber and Penn).
@@ -350,6 +361,20 @@ pub struct Growth {
     /// Outward lean of each of several stems, in degrees from the vertical. Its random
     /// variation is `branching_angle_variation` of order 0.
     pub stem_angle: f32,
+    /// Part of its starting lean that each of several stems still grows towards, along the
+    /// stem: its lean times this curve is added to the set-point angle of order 0. 0 lets
+    /// stems straighten up at once as `tropism_weight` asks; a curve from 1 to 0 makes them
+    /// part at the foot and curve up. The two leaders of a fork of the trunk keep the
+    /// lean they have after the fork in the same way.
+    pub stem_lean: Curve,
+    /// How much several stems differ, in `[0, 1]`: one stem leads, more upright, and the
+    /// others are up to this fraction times 0.6 shorter and slower, lean by different
+    /// angles and stand at uneven spaces.
+    pub stem_unevenness: f32,
+    /// Shortening in `[0, 1]` of the branches that several stems, or the leaders of a forked
+    /// trunk, send towards the middle of the clump: each crown then grows away from the
+    /// others. In the self-organizing mode the buds compete for that space as well.
+    pub stem_crowding: f32,
     /// Compliance of the wood under its own weight, in 1/m: specific weight divided by
     /// Young's modulus (`rho * g / E`). 0 disables the bending pass.
     pub weight_bending: f32,
@@ -372,6 +397,7 @@ impl Default for Growth {
             tropism_weight: OrderCurve::constant(0.1),
             shoot_length: curve(&[0.5, 0.4, 0.25, 0.15]),
             length_variation: OrderCurve::constant(0.1),
+            length_dominance: OrderCurve::constant(0.0),
             apical_dominance: 0.0,
             parent_length_exponent: 0.0,
             bare_base: OrderCurve::constant(0.0),
@@ -382,6 +408,8 @@ impl Default for Growth {
             phyllotaxis_variation: 0.0,
             curvature: OrderCurve::constant(0.0),
             gnarl: OrderCurve::constant(0.0),
+            meander_angle: OrderCurve::constant(0.0),
+            meander_length: OrderCurve::constant(1.0),
             fork_probability: OrderCurve::constant(0.0),
             fork_limit: u8::MAX,
             fork_angle: OrderCurve::constant(20.0),
@@ -390,6 +418,9 @@ impl Default for Growth {
             stem_spread: 0.0,
             stem_scatter: 0.0,
             stem_angle: 0.0,
+            stem_lean: Curve::constant(0.0),
+            stem_unevenness: 0.0,
+            stem_crowding: 0.0,
             weight_bending: 0.0,
             self_organization: SelfOrganization::default(),
         }
@@ -458,6 +489,8 @@ impl Growth {
         check_curve("growth.shoot_length", &self.shoot_length, tiny, max)?;
         let variation = &self.length_variation;
         check_curve("growth.length_variation", variation, 0.0, 1.0)?;
+        let dominance = &self.length_dominance;
+        check_curve("growth.length_dominance", dominance, 0.0, 1.0)?;
         check_range("growth.apical_dominance", self.apical_dominance, 0.0, 1.0)?;
         let exponent = self.parent_length_exponent;
         check_range("growth.parent_length_exponent", exponent, 0.0, max)?;
@@ -480,6 +513,8 @@ impl Growth {
         check_range("growth.phyllotaxis_variation", jitter, 0.0, 180.0)?;
         check_curve("growth.curvature", &self.curvature, -max, max)?;
         check_curve("growth.gnarl", &self.gnarl, 0.0, 180.0)?;
+        check_curve("growth.meander_angle", &self.meander_angle, 0.0, 90.0)?;
+        check_curve("growth.meander_length", &self.meander_length, 0.01, max)?;
         let forks = &self.fork_probability;
         check_curve("growth.fork_probability", forks, 0.0, 1.0)?;
         check_curve("growth.fork_angle", &self.fork_angle, 0.0, 180.0)?;
@@ -488,6 +523,11 @@ impl Growth {
         check_range("growth.stem_spread", self.stem_spread, 0.0, max)?;
         check_range("growth.stem_scatter", self.stem_scatter, 0.0, 1.0)?;
         check_range("growth.stem_angle", self.stem_angle, 0.0, 180.0)?;
+        let (least, most) = self.stem_lean.bounds();
+        check_range("growth.stem_lean", least, 0.0, 1.0)?;
+        check_range("growth.stem_lean", most, 0.0, 1.0)?;
+        check_range("growth.stem_unevenness", self.stem_unevenness, 0.0, 1.0)?;
+        check_range("growth.stem_crowding", self.stem_crowding, 0.0, 1.0)?;
         check_range("growth.weight_bending", self.weight_bending, 0.0, max)
     }
 }

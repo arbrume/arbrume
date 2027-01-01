@@ -33,6 +33,10 @@ const PRESETS: &[(&str, &str)] = &[
         "bed_perennial_like",
         include_str!("../species/bed_perennial_like.toml"),
     ),
+    (
+        "birch_clump_like",
+        include_str!("../species/birch_clump_like.toml"),
+    ),
     ("birch_like", include_str!("../species/birch_like.toml")),
     (
         "bird_of_paradise_like",
@@ -160,6 +164,10 @@ const PRESETS: &[(&str, &str)] = &[
         "lily_of_the_valley_like",
         include_str!("../species/lily_of_the_valley_like.toml"),
     ),
+    (
+        "low_forked_maple_like",
+        include_str!("../species/low_forked_maple_like.toml"),
+    ),
     ("maple_like", include_str!("../species/maple_like.toml")),
     (
         "maple_like_rooted",
@@ -186,6 +194,7 @@ const PRESETS: &[(&str, &str)] = &[
         "oak_like_rooted",
         include_str!("../species/oak_like_rooted.toml"),
     ),
+    ("old_oak_like", include_str!("../species/old_oak_like.toml")),
     (
         "open_grown_broadleaf",
         include_str!("../species/open_grown_broadleaf.toml"),
@@ -241,6 +250,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/seagrass_like.toml"),
     ),
     ("shrub", include_str!("../species/shrub.toml")),
+    (
+        "skirted_spruce_like",
+        include_str!("../species/skirted_spruce_like.toml"),
+    ),
     (
         "snake_plant_like",
         include_str!("../species/snake_plant_like.toml"),

@@ -466,6 +466,7 @@ mod plant_tests {
             heading: Vec3::Y,
             side: Vec3::X,
             phase: 0.0,
+            lean: 0.0,
             nodes: 0,
             shoots: 0,
             forks: 0,

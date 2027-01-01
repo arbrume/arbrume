@@ -85,6 +85,9 @@ pub struct Meristem {
     pub side: Vec3,
     /// Azimuth in radians of the first leaf of node 0.
     pub phase: f32,
+    /// Starting lean from the vertical in radians of a stem among several, or of a leader
+    /// of a forked trunk; 0 for any other axis.
+    pub lean: f32,
     /// Number of metamers built by this meristem.
     pub nodes: u32,
     /// Number of shoots (cycles with at least one metamer) built by this meristem.

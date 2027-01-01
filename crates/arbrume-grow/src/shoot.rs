@@ -22,6 +22,7 @@
 //! and a counter derived from the index of the metamer, so it does not depend on node
 //! ids, on meristem ids or on the order of processing.
 
+use crate::clump;
 use crate::math::{UP, horizontal_side, perpendicular, radial, tilt};
 use crate::plant::SiteKind;
 use crate::plant::{LeafyNode, Meristem, MeristemId, MeristemState, NodeFrame, Plant};
@@ -37,11 +38,8 @@ use std::f32::consts::TAU;
 
 /// Stream of the fork decisions.
 const FORK: Stream = Stream::custom(0);
-/// Stream of the placement of basal stems.
-const STEM: Stream = Stream::custom(2);
-
-/// Turn between successive stems of a sunflower spiral, in radians.
-const GOLDEN_ANGLE: f32 = 2.399_963_2;
+/// Stream of the irregularity of leaf sites.
+const IRREGULAR: Stream = Stream::custom(4);
 
 /// The shoot being built.
 #[derive(Debug, Clone, Copy)]
@@ -94,26 +92,14 @@ fn node_frame(cx: &Context, meristem: &Meristem) -> NodeFrame {
     }
 }
 
-/// Azimuth and relative distance from the centre of stem `stem` of `stems`, spread over a
-/// disc by `scatter`: a sunflower spiral, which leaves neither gap nor crowd, jittered by
-/// draws of `key` so that the spiral does not show.
-fn scattered(key: u64, (stem, stems): (u32, u32), scatter: f32) -> (f32, f32) {
-    let mut rng = Rng::at(key, 0, STEM, 1 << 32);
-    let share = (stem as f32 + 0.5 + 0.4 * rng.signed()) / stems as f32;
-    let azimuth = GOLDEN_ANGLE * stem as f32 + 0.5 * rng.signed();
-    (azimuth, 1.0 + scatter * (share.max(0.0).sqrt() - 1.0))
-}
-
 /// Creates the resting meristems of the stems that rise from the ground.
 ///
-/// A single stem starts at the origin and points up. Several stems start evenly spaced
-/// on a circle of radius `stem_spread`, the circle being turned by a random angle, and
-/// lean outwards by `stem_angle`. With `stem_scatter` they spread over the disc
-/// ([`scattered`]).
+/// A single stem starts at the origin and points up, several stems as [`clump::start`]
+/// says.
 pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mut F) {
     let growth = &cx.species.growth;
     let stems = u32::from(growth.stems);
-    let turn = Rng::new(cx.seed, u32::MAX, STEM).angle();
+    let turn = clump::turn(cx.seed);
     for stem in 0..stems {
         let key = seed_key(cx.seed, stem);
         let site = BudSite {
@@ -127,29 +113,23 @@ pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mu
             position: 0.0,
             arc: 0.0,
             unit_position: 0.0,
+            inward: 0.0,
             cycle: 0,
         };
         let Some(target) = fate.admit(plant, &site) else {
             continue;
         };
-        let mut rng = Rng::new(key, 0, STEM);
-        let (tip, heading) = if stems > 1 {
-            let (azimuth, reach) = if growth.stem_scatter > 0.0 {
-                scattered(key, (stem, stems), growth.stem_scatter)
-            } else {
-                (TAU * stem as f32 / stems as f32, 1.0)
-            };
-            let azimuth = turn + azimuth;
-            let outward = Vec3::new(azimuth.det_cos(), 0.0, azimuth.det_sin());
-            let variation = growth.branching_angle_variation.eval(0, 0.0);
-            let lean = (growth.stem_angle * reach + variation * rng.signed()).max(0.0);
-            (
-                outward * (growth.stem_spread * reach) * cx.scale,
-                tilt(UP, outward, lean.to_radians()),
-            )
+        let mut rng = clump::stem_rng(key);
+        let start = if stems > 1 {
+            clump::start(cx, stem, key, turn, &mut rng)
         } else {
-            (Vec3::ZERO, UP)
+            clump::Start {
+                tip: Vec3::ZERO,
+                heading: UP,
+                lean: 0.0,
+            }
         };
+        let heading = start.heading;
         plant.meristems.push(Meristem {
             key,
             kind: SiteKind::Seed,
@@ -159,10 +139,11 @@ pub(crate) fn plant_seeds<F: BudFate>(plant: &mut Plant, cx: &Context, fate: &mu
             born: 0,
             bud: BudId::NONE,
             chain: ChainId::NONE,
-            tip,
+            tip: start.tip,
             heading,
             side: perpendicular(heading, Vec3::X),
             phase: rng.angle(),
+            lean: start.lean,
             nodes: 0,
             shoots: 0,
             forks: 0,
@@ -252,6 +233,7 @@ fn add_metamer<O: ShootOrientation>(
         position: meristem.position(),
         internode: unit.internode,
         axis_length: meristem.target,
+        lean: meristem.lean,
         node_index: meristem.nodes,
         unit_metamers: unit.metamers,
         cycle: unit.cycle,
@@ -396,6 +378,73 @@ fn put_shown_first(plant: &mut Plant, lasting: &mut [u16], shown: &[bool]) -> us
     count
 }
 
+/// Direction and size of the leaf at one position of a node.
+struct LeafSite {
+    outward: Vec3,
+    /// Sine and cosine of its angle with the axis.
+    sin: f32,
+    cos: f32,
+    /// Factor on the size of the leaf.
+    size: f32,
+}
+
+/// Leaf `slot` of the `count` of the node of `leaf`, on the axis with key `key`.
+///
+/// With an `irregularity` the leaves of a node leave their even spacing and their common
+/// angle and close up towards the tip of the axis. A few are long and many short; with leaves
+/// on, lengths differ less, because the size of a site also scales its leaves. An axis misses
+/// up to 40 % of its leaves, by its own draw, and the first one of the `last` node continues
+/// the axis. `None` for a missing leaf.
+fn leaf_site(
+    cx: &Context,
+    (key, leaf): (u64, &LeafyNode),
+    (slot, count): (u32, u32),
+    last: bool,
+) -> Option<LeafSite> {
+    let foliage = &cx.species.foliage;
+    let uneven = foliage.irregularity;
+    let angle = foliage.inclination_deg.to_radians();
+    if uneven <= 0.0 {
+        let (sin, cos) = angle.det_sin_cos();
+        let outward = leaf.frame.radial(slot, count);
+        let size = 1.0;
+        return Some(LeafSite {
+            outward,
+            sin,
+            cos,
+            size,
+        });
+    }
+    let missing = 0.4 * uneven * Rng::at(key, 0, IRREGULAR, 0).f32();
+    let draw = (u64::from(leaf.index + 1) << 16) | (u64::from(slot) << 8);
+    let mut rng = Rng::at(key, 0, IRREGULAR, draw);
+    let leads = last && slot == 0;
+    if rng.chance(missing) && !leads {
+        return None;
+    }
+    let turn = uneven * 0.5 * TAU / count as f32 * rng.signed();
+    let azimuth = leaf.frame.azimuth + TAU * slot as f32 / count as f32 + turn;
+    let (opening, length) = (rng.signed(), rng.f32());
+    let bend = if leads {
+        1.0 - uneven * (0.8 + 0.2 * opening)
+    } else {
+        1.0 - uneven * (0.3 - 0.45 * opening)
+    };
+    let spread = if foliage.bare { uneven } else { 0.35 * uneven };
+    let size = if leads {
+        1.0 + 0.5 * spread * length
+    } else {
+        1.0 + spread * (0.45 + 1.2 * length * length - 1.0)
+    };
+    let (sin, cos) = (angle * bend).min(std::f32::consts::PI).det_sin_cos();
+    Some(LeafSite {
+        outward: leaf.frame.radial_at(azimuth),
+        sin,
+        cos,
+        size,
+    })
+}
+
 /// Adds the leaf sites of one node of an axis of `order` to the graph.
 ///
 /// A leaf points away from the axis at the inclination of the species. Its normal lies
@@ -414,8 +463,8 @@ fn add_leaves(plant: &mut Plant, cx: &Context, leaf: &LeafyNode, (node, order): 
     };
     let age = cx.age.saturating_sub(leaf.birth + 1);
     let scale = foliage.size_along_axis.eval(leaf.position) * foliage.age_factor(age);
-    let (sin, cos) = foliage.inclination_deg.to_radians().det_sin_cos();
-    let key = plant.meristem(leaf.meristem).key;
+    let meristem = plant.meristem(leaf.meristem);
+    let (key, last) = (meristem.key, leaf.index + 1 == meristem.nodes);
     for slot in 0..count {
         if foliage.density < 1.0 {
             let draw = (u64::from(leaf.index) << 8) | u64::from(slot);
@@ -423,7 +472,10 @@ fn add_leaves(plant: &mut Plant, cx: &Context, leaf: &LeafyNode, (node, order): 
                 continue;
             }
         }
-        let outward = frame.radial(slot, count);
+        let Some(site) = leaf_site(cx, (key, leaf), (slot, count), last) else {
+            continue;
+        };
+        let (outward, sin, cos) = (site.outward, site.sin, site.cos);
         let direction = (frame.heading * cos + outward * sin).normalize();
         let adaxial = frame.heading * sin - outward * cos;
         let normal = if frame.plagiotropic {
@@ -436,7 +488,7 @@ fn add_leaves(plant: &mut Plant, cx: &Context, leaf: &LeafyNode, (node, order): 
             kind: OrganKind::Leaf,
             direction,
             normal,
-            scale,
+            scale: scale * site.size,
             birth: leaf.birth,
         });
     }
@@ -474,6 +526,7 @@ fn add_lateral_buds<F: BudFate>(
     let count = if whorl >= 1 { whorl } else { leaves };
     let relayed = last && architecture.branching == Branching::Sympodial;
     for slot in u32::from(relayed)..count {
+        let outward = frame.radial(slot, count);
         let site = BudSite {
             id: plant.next_meristem(),
             key: child_key(meristem.key, SiteKind::Lateral, meristem.nodes - 1, slot),
@@ -485,10 +538,10 @@ fn add_lateral_buds<F: BudFate>(
             position,
             arc: meristem.length,
             unit_position: f32::from(index + 1) / f32::from(unit.metamers),
+            inward: clump::inward(cx, &meristem, outward),
             cycle: unit.cycle,
         };
         if let Some(target) = fate.admit(plant, &site) {
-            let outward = frame.radial(slot, count);
             add_lateral(plant, cx, &site, (node, outward), target);
         }
     }
@@ -538,6 +591,7 @@ fn add_lateral(
         heading,
         side: perpendicular(heading, bearing.heading),
         phase,
+        lean: 0.0,
         nodes: 0,
         shoots: 0,
         forks: 0,
@@ -596,8 +650,16 @@ fn end_shoot<F: BudFate>(
         if add_relay(plant, fate, (id, meristem), (heading, phase), cycle) {
             meristem.heading = tilt(meristem.heading, -outward, angle).normalize();
             meristem.side = perpendicular(meristem.heading, meristem.side);
+            if order == 0 && growth.stems < 2 {
+                meristem.lean = lean_of(meristem.heading);
+            }
         }
     }
+}
+
+/// Angle of the unit vector `heading` from the vertical, in radians.
+fn lean_of(heading: Vec3) -> f32 {
+    heading.y.clamp(-1.0, 1.0).det_acos()
 }
 
 /// Stops the apex of `meristem` for good.
@@ -633,6 +695,7 @@ fn add_relay<F: BudFate>(
         position: meristem.position(),
         arc: meristem.length,
         unit_position: 1.0,
+        inward: 0.0,
         cycle,
     };
     let Some(target) = fate.admit(plant, &site) else {
@@ -653,6 +716,11 @@ fn add_relay<F: BudFate>(
         heading,
         side: perpendicular(heading, meristem.side),
         phase,
+        lean: if meristem.order == 0 && meristem.forks > 0 && meristem.lean <= 0.0 {
+            lean_of(heading)
+        } else {
+            meristem.lean
+        },
         nodes: 0,
         shoots: 0,
         forks: meristem.forks,

@@ -1,0 +1,104 @@
+# Silver-maple-like tree: a short bole that divides near the ground into up to four leaders,
+# which part at once, curve up and share one wide crown.
+#
+# Typical size at age 45: about 15 m tall, crown 16 m wide, bole 0.75 m across.
+# Every value is a starting point chosen by eye, not a measurement.
+
+schema_version = 0
+name = "Low-forked maple-like broadleaf"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 3
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+# Scaffold branches are longest in the lower half of the crown and stay long to the top.
+axis_length = { by_order = [
+    14.5,
+    { points = [[0.0, 3.0], [0.3, 5.6], [0.7, 4.6], [1.0, 2.0]], interp = "smooth" },
+    [[0.0, 0.9], [0.3, 2.4], [1.0, 1.4]],
+    [[0.0, 0.5], [1.0, 0.7]],
+] }
+shoot_length = { by_order = [[[0.0, 0.5], [1.0, 0.18]], [[0.0, 0.45], [1.0, 0.2]], 0.3, 0.2] }
+length_variation = 0.2
+internode_length = { by_order = [0.32, 0.4, 0.168, 0.098] }
+branch_probability = { by_order = [0.65, [[0.0, 0.0], [0.15, 0.65], [1.0, 0.75]], 0.8] }
+bare_base = { by_order = [0.2, 0.0] }
+branching_angle = { by_order = [50.0, [[0.0, 50.0], [0.6, 42.0], [1.0, 30.0]], 50.0, 50.0] }
+branching_angle_variation = 10.0
+direction_variation = { by_order = [2.0, 5.0, 8.0, 6.0] }
+gnarl = { by_order = [5.0, 14.0, 16.0, 8.0] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 40.0], [0.5, 50.0], [1.0, 25.0]], 55.0, 70.0] }
+tropism_weight = { by_order = [0.08, 0.05, 0.03, 0.02] }
+fork_probability = { by_order = [[[0.0, 0.0], [0.1, 0.0], [0.11, 1.0], [1.0, 1.0]], 0.0] }
+fork_limit = 2
+fork_angle = 18.0
+stem_lean = [[0.0, 1.0], [1.0, 0.2]]
+stem_crowding = 0.6
+meander_angle = { by_order = [10.0, 22.0, 24.0, 20.0] }
+meander_length = { by_order = [2.0, 1.5, 0.9, 0.5] }
+length_dominance = { by_order = [0.0, 0.5, 0.3, 0.0] }
+
+# Used when the growth mode is overridden to self-organizing: tuned so that the plant
+# grown alone matches the parametric one in triangles, height and width at the middle
+# of the age range (docs/species.md).
+[growth.self_organization]
+resource_coefficient = 40
+axis_bias = 0.45
+shadow_strength = 0.02
+
+[geometry]
+radius_model = "pipe"
+pipe_exponent = 2.65
+tip_radius = 0.019
+tip_thinning = 0.88
+flare = 0.6
+
+[foliage]
+length = 0.105
+width_ratio = 0.95
+shape = "ovate"
+segments = 2
+inclination_deg = 55.0
+retention_cycles = 5
+density = 0.6
+per_node = 3
+color = [0.125, 0.25, 0.063]
+hue_variation = 0.12
+brightness_variation = 0.35
+twig = { leaves = 9, length = 0.36, inclination_deg = 55.0, bend_deg = 20.0, stem_radius = 0.002 }
+venation = { kind = "palmate", veins = 2, angle_deg = 60.0 }
+margin = { kind = "lobed", depth = 0.35 }
+clumping = 0.6
+clump_size = 1.0
+inner_shade = 0.5
+irregularity = 0.8
+
+[bark]
+color = [0.15, 0.125, 0.105]
+young_color = [0.13, 0.085, 0.05]
+young_radius = 0.04
+color_variation = 0.15
+texture_size = [0.5, 1.5]
+pattern = { kind = "furrowed", feature_size = 0.035, stretch = 2.5, coverage = 0.3, relief = 0.5 }
+
+[variation]
+age = [20, 55]
+scale = [0.85, 1.15]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.15
+"growth.internode_length" = 0.08
+"growth.branch_probability" = 0.1
+"growth.branching_angle" = 0.12
+"growth.gravitropic_setpoint" = 0.1
+"growth.gnarl" = 0.3
+"growth.curvature" = 0.25
+"foliage.length" = 0.1
+"foliage.color" = 0.1
+"bark.color" = 0.08

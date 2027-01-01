@@ -269,6 +269,7 @@ mod tests {
             position: 0.0,
             internode: 0.05,
             axis_length: 5.0,
+            lean: 0.0,
             node_index: 0,
             unit_metamers: 1,
             cycle: 0,

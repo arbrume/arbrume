@@ -52,6 +52,9 @@ pub struct BudSite {
     /// Position of the bearing node in the shoot of the current cycle, from just above
     /// 0 for the first node to 1 for the last.
     pub unit_position: f32,
+    /// How much the bud faces the middle of a clump of stems, from 0 to 1: the cosine of
+    /// its angle with the way there. 0 on a plant with one stem.
+    pub inward: f32,
     /// Current growth cycle.
     pub cycle: u16,
 }
@@ -92,6 +95,8 @@ pub struct HeadingInput {
     pub internode: f32,
     /// Length of the full-grown axis, in meters.
     pub axis_length: f32,
+    /// Starting lean of the stem ([`Meristem::lean`](crate::plant::Meristem::lean)).
+    pub lean: f32,
     /// Index of the metamer among those built by the meristem.
     pub node_index: u32,
     /// Number of metamers of the shoot of the current cycle.
