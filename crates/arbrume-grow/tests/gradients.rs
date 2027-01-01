@@ -11,7 +11,7 @@ use arbrume_core::curve::{Curve, OrderCurve};
 use arbrume_core::graph::{Chain, NodeFlags, NodeId, PlantGraph};
 use arbrume_core::math::DetMath;
 use arbrume_core::species::{Branching, BranchingPattern, GrowthRhythm, Phyllotaxis, Species};
-use arbrume_grow::{GrowParams, grow};
+use arbrume_grow::{GrowParams, Surroundings, grow, grow_timeline};
 use glam::Vec3;
 
 const TRUNK: f32 = 10.0;
@@ -476,4 +476,32 @@ fn leaves_sit_on_the_youngest_growth_at_the_inclination_of_the_species() {
 
     species.foliage.retention_cycles = 3;
     assert_eq!(grown(&species, 3, 40).organs().len(), 3 * (10 + 100 * 5));
+}
+
+#[test]
+fn leaves_grow_with_the_age_of_their_node_and_shrink_back_in_the_record() {
+    let mut species = plain();
+    species.foliage.enabled = true;
+    species.foliage.retention_cycles = 5;
+    species.foliage.size_with_age = points(&[[0.0, 0.2], [1.0, 1.0]]);
+    let age = 6;
+    let plant = grown(&species, 3, age);
+    let size = |cycles: u16| 0.2_f32.mul_add(f32::from(cycles), 0.2).min(1.0);
+    for site in plant.organs() {
+        assert!((site.scale - size(age - 1 - site.birth)).abs() < 1e-5);
+    }
+    let params = GrowParams {
+        seed: 3,
+        age,
+        scale: 1.0,
+    };
+    let record = grow_timeline(&species, &params, &Surroundings::none());
+    let past = record.at_cycle(&species, 1.0, 3);
+    let present = past.organs().iter().filter(|site| site.birth <= 3);
+    assert!(present.clone().count() > 0);
+    assert!(
+        present
+            .into_iter()
+            .all(|site| (site.scale - size(3 - site.birth)).abs() < 1e-5)
+    );
 }

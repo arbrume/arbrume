@@ -171,7 +171,7 @@ pub fn self_organizing_stages<'a>(
         environment: Competition::new(cx, surroundings, options),
         fate: ResourceFate::new(*cx, surroundings),
         orientation: Confined::new(TropismBlend::new(*cx), cx, surroundings),
-        shedding: ExposureShedding::new(cx),
+        shedding: ExposureShedding::new(cx).within(cx, surroundings),
     }
 }
 

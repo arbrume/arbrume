@@ -77,7 +77,13 @@ impl GrowthRecord {
         let mut radii = Vec::new();
         radii_at_cycle(&self.graph, species, scale, cycle, &mut radii);
         past.radii_mut().copy_from_slice(&radii);
+        let foliage = &species.foliage;
         for (site, &lasting) in past.organs_mut().iter_mut().zip(&self.lasting) {
+            let grown = foliage.age_factor(self.age.saturating_sub(site.birth + 1));
+            if grown > 0.0 {
+                let then = foliage.age_factor(cycle.saturating_sub(site.birth));
+                site.scale *= then / grown;
+            }
             if lasting <= cycle && site.birth <= cycle {
                 site.birth = cycle;
             }

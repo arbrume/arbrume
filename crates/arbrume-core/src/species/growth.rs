@@ -291,6 +291,7 @@ pub struct Growth {
     /// Fraction of an axis, from its base, that bears no lateral axis, over the
     /// attachment position of that axis along its own parent; the order is that of the
     /// bearing axis. The fraction is of the length the axis has at the age of the plant.
+    /// In the self-organizing mode it acts in an envelope only.
     pub bare_base: OrderCurve,
     /// Number of growth cycles a lateral axis lives before it is shed with all it
     /// bears, over its attachment position along its parent; the order is that of the

@@ -124,7 +124,8 @@ impl Room {
     fn new(graph: &PlantGraph, foliage: &Foliage, max_cycle: Option<u16>) -> Self {
         let twig = &foliage.twig;
         let stem = if twig.enabled() { twig.length } else { 0.0 };
-        let reach = foliage.size_along_axis.bounds().1 * (stem + foliage.length);
+        let largest = foliage.size_along_axis.bounds().1 * foliage.size_with_age.bounds().1;
+        let reach = largest * (stem + foliage.length);
         let bounds = graph.bounds_at_cycle(max_cycle.unwrap_or(u16::MAX));
         let spread = bounds.map_or(Vec3::ZERO, Aabb::size);
         let (height, width) = (spread.y.max(reach), spread.x.max(spread.z).max(reach));
