@@ -60,6 +60,7 @@ mod asset;
 mod atlas;
 mod bark;
 mod flower;
+mod holes;
 mod image;
 mod leaf;
 pub mod mips;
@@ -67,6 +68,7 @@ pub mod noise;
 mod open;
 mod spray;
 pub mod surface;
+mod variegation;
 mod venation;
 
 pub use asset::{TextureError, TextureImages, check_texture_size, decode_image, read_images};
@@ -400,11 +402,12 @@ impl SpeciesTextures {
 /// The species as it is meshed for textured leaves: outline leaves (other than needles)
 /// become cards, folded and bent like the blade (see `arbrume-mesh`), which the alpha
 /// of the leaf texture cuts to the outline and margin. Needles keep their triangle,
-/// which their opaque texture covers. Borrowed when nothing changes.
+/// which their opaque texture covers, and succulent leaves their body. Borrowed when nothing changes.
 #[must_use]
 pub fn textured_species(species: &Species) -> Cow<'_, Species> {
     let foliage = &species.foliage;
-    if foliage.geometry == LeafGeometry::Outline && foliage.shape != BladeShape::Needle {
+    let blade = foliage.geometry == LeafGeometry::Outline && foliage.shape != BladeShape::Needle;
+    if blade && !foliage.fleshy() {
         let mut owned = species.clone();
         owned.foliage.geometry = LeafGeometry::Card;
         Cow::Owned(owned)

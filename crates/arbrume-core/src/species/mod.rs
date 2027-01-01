@@ -50,6 +50,7 @@
 mod aquatic;
 mod architecture;
 mod bark;
+mod blade;
 mod climbing;
 mod flowers;
 mod foliage;
@@ -69,6 +70,7 @@ pub use architecture::{
     GrowthRhythm, Phyllotaxis,
 };
 pub use bark::{Bark, BarkKind, BarkPattern, MAX_TEXTURE_RESOLUTION, MIN_TEXTURE_RESOLUTION};
+pub use blade::{BladeForm, Fenestration, Variegation, VariegationKind};
 pub use climbing::{Attachment, Climbing};
 pub use flowers::{
     Arrangement, Awns, Center, FadedForm, Flower, FlowerCell, FlowerKind, Flowers, Inflorescence,

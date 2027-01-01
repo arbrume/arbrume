@@ -7,6 +7,7 @@
 //! texture looks like (`venation`, `margin`, see the `leaf_texture` module). All
 //! defaults are starting points for tuning, not measured values.
 
+use super::blade::{BladeForm, Fenestration, Variegation};
 use super::leaf_texture::{Margin, Venation, validate_texture};
 use super::{SpeciesError, check_color, check_range};
 use crate::curve::Curve;
@@ -37,6 +38,9 @@ pub enum BladeShape {
     Ovate,
     /// Egg-shaped, widest near the tip.
     Obovate,
+    /// Broad and blunt at the base, tapering to a point: with a sinus, the outline of a
+    /// heart ([`BladeForm::sinus_deg`]).
+    Cordate,
     /// Widest near the base with a long tapering tip.
     Lanceolate,
     /// Nearly parallel sides with a short point at both ends.
@@ -58,6 +62,7 @@ impl BladeShape {
             Self::Elliptic | Self::Pad => (0.5, 0.5),
             Self::Ovate => (0.45, 0.9),
             Self::Obovate => (0.9, 0.45),
+            Self::Cordate => (0.3, 0.75),
             Self::Lanceolate => (0.5, 1.5),
             Self::Needle => (0.15, 0.3),
             Self::Strap => (0.1, 0.2),
@@ -340,6 +345,12 @@ pub struct Foliage {
     pub venation: Venation,
     /// Edge of the blade on the leaf texture.
     pub margin: Margin,
+    /// Attachment, sinus, waist and thickness of the blade.
+    pub blade: BladeForm,
+    /// Holes and splits of the blade on the leaf texture.
+    pub fenestration: Fenestration,
+    /// Second colour of the leaves.
+    pub variegation: Variegation,
 }
 
 impl Default for Foliage {
@@ -386,6 +397,9 @@ impl Default for Foliage {
             texture_variation: 0.3,
             venation: Venation::default(),
             margin: Margin::default(),
+            blade: BladeForm::default(),
+            fenestration: Fenestration::default(),
+            variegation: Variegation::default(),
         }
     }
 }
@@ -400,7 +414,14 @@ impl Foliage {
         let t = t.clamp(0.0, 1.0);
         let widest = a / (a + b);
         let peak = widest.det_powf(a) * (1.0 - widest).det_powf(b);
-        t.det_powf(a) * (1.0 - t).det_powf(b) / peak
+        let outline = t.det_powf(a) * (1.0 - t).det_powf(b) / peak;
+        outline * self.blade.waist_factor(t)
+    }
+
+    /// `true` when leaves are closed bodies with a thickness.
+    #[must_use]
+    pub fn fleshy(&self) -> bool {
+        self.blade.thickness > 0.0
     }
 
     /// `true` when leaves are flat textured cards instead of outline meshes.
@@ -444,6 +465,7 @@ impl Foliage {
         check_range("foliage.density", self.density, f32::MIN_POSITIVE, 1.0)?;
         self.twig.validate()?;
         self.validate_blade()?;
+        super::blade::validate(self)?;
         self.validate_variation()?;
         let normal = self.normal_texture.as_deref();
         super::check_texture_paths("foliage", self.texture.as_deref(), normal)?;
@@ -499,7 +521,8 @@ impl Foliage {
 mod tests {
     use super::{BladeShape, Foliage, LeafGeometry, Twig};
 
-    const SHAPES: [BladeShape; 5] = [
+    const SHAPES: [BladeShape; 6] = [
+        BladeShape::Cordate,
         BladeShape::Elliptic,
         BladeShape::Ovate,
         BladeShape::Obovate,

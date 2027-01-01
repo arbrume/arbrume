@@ -25,7 +25,6 @@ mod levels;
 mod light;
 mod log;
 mod moss;
-mod noise3;
 mod paint;
 mod rock;
 mod shell;

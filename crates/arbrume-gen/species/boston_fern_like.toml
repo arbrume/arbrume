@@ -1,0 +1,77 @@
+# Boston fern, Nephrolepis exaltata: a full mound of arching, sword-shaped fronds that hang
+# over the pot, each with two close ranks of small simple leaflets. Sizes follow the
+# botanical data in docs/houseplants.md; angles, counts and colours were set by eye.
+
+schema_version = 0
+name = "Boston fern-like plant"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "continuous"
+max_order = 0
+
+[[architecture.axes]]
+orientation = "plagiotropic"
+phyllotaxis = { leaves_per_node = 2, divergence_deg = 180.0 }
+
+[growth]
+stems = 56
+stem_spread = 0.05
+stem_scatter = 1.0
+stem_angle = 62.0
+axis_length = 0.62
+shoot_length = 0.992
+length_variation = 0.3
+internode_length = 0.0125
+branch_probability = 0.0
+branching_angle_variation = 14.0
+direction_variation = 0.0
+curvature = 80.0
+tropism_weight = 0.0
+gnarl = 6.0
+
+[geometry]
+radius_model = "tapered"
+radius_ratio = 0.003
+taper = [[0.0, 1.0], [1.0, 0.2]]
+flare = 0.0
+radial_segments = [3, 3]
+
+[foliage]
+geometry = "outline"
+length = 0.05
+width_ratio = 0.27
+shape = "lanceolate"
+segments = 2
+retention_cycles = 8
+color = [0.1, 0.255, 0.045]
+roughness = 0.55
+texture_resolution = 128
+inclination_deg = 78.0
+petiole_length = 0.0
+curvature_deg = 20.0
+fold_deg = 4.0
+size_along_axis = [[0.0, 0.0], [0.1, 0.35], [0.3, 1.0], [0.7, 0.85], [1.0, 0.15]]
+size_variation = 0.12
+orientation_variation_deg = 12.0
+hue_variation = 0.1
+brightness_variation = 0.3
+base_shade = 0.2
+venation = { veins = 6 }
+margin = { kind = "crenate", teeth = 10, depth = 0.15 }
+
+[bark]
+color = [0.14, 0.18, 0.05]
+texture_resolution = 32
+pattern = { kind = "smooth", feature_size = 0.005, coverage = 0.0, relief = 0.05 }
+
+[variation]
+age = [1, 3]
+scale = [0.7, 1.3]
+weight = 0.0
+
+[variation.jitter]
+"growth.stems" = 0.25
+"growth.axis_length" = 0.15
+"foliage.length" = 0.12
+"foliage.color" = 0.1

@@ -240,7 +240,9 @@ impl Foliage {
         mean(SAMPLES, 0.5) / mean(segments, 0.0)
     }
 
-    /// The rectangle of the leaf and the size of its blades, see [`LeafLayout`].
+    /// The rectangle of the leaf and the size of its blades, see [`LeafLayout`]. That of a
+    /// leaf whose petiole is a body of its own ([`super::BladeForm::stalk_apart`]) holds the
+    /// blade alone.
     #[must_use]
     pub fn leaf_layout(&self) -> LeafLayout {
         let pairs = self.leaflet_pairs as f32;
@@ -254,7 +256,11 @@ impl Foliage {
             half_blade.max(blade * sin + half_blade * cos)
         };
         LeafLayout {
-            petiole: self.petiole_length,
+            petiole: if self.blade.stalk_apart() {
+                0.0
+            } else {
+                self.petiole_length
+            },
             rachis: 1.0 - blade,
             blade,
             half_width,
@@ -359,7 +365,9 @@ impl LeafAtlas {
     pub const PADDING: f32 = 1.0 / 32.0;
 
     /// Point of a leaf cell that the texture keeps opaque, on the stalk at the base of
-    /// the leaf: the stem of a twig is textured with it.
+    /// the leaf: the stem of a twig is textured with it. The exception is a blade attached
+    /// away from its base (`BladeForm::attachment`), which has no stalk in its texture and
+    /// may have its notch there; its opaque point is [`super::BladeForm::midrib_uv`].
     pub const STEM_UV: [f32; 2] = [0.5, 0.01];
 
     /// Index of the cell of the needle spray, if any.
