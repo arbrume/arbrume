@@ -286,6 +286,15 @@ to 0.7. At `clumping = 1` the emptiest cells lose all their leaves. Whether a le
 kept depends only on its position, its organ index and the seed, so the level of detail
 below keeps its order.
 
+**Uneven ends.** Leaf sites spread evenly around every node at one angle make the same star
+at the end of every branch, which shows most on bare plants. `foliage.irregularity`, in
+`[0, 1]`, turns each site away from its even place, closes the angles towards the tip by up to
+30 % and spreads them, makes a few twigs long and many short (less so with leaves on, which grow with their twig), leaves out up to 40 % of the sites of an axis
+(each axis draws its own share) and lets the first twig of the last node continue the axis. The side
+shoots of a bare twig get uneven lengths and places. Fewer sites mean fewer triangles:
+11 to 13 % less on `oak_like`, `maple_like` and `birch_like` at 0.8. Ends also look blunt when the last branches are much thicker than
+the twigs: a `geometry.tip_thinning` near 0.88 brings them together, with twigs of 0.3 to 0.4 m.
+
 **Bare plants.** `foliage.bare = true` shows the plant after leaf fall, with the same
 skeleton: every twig keeps its stem, loses its leaves and fins, and bears a side shoot
 where each lateral leaf was, `twig.spur_length` of the twig long and leaving the stem as
@@ -405,6 +414,7 @@ All defaults are starting points for tuning, not measured values.
 | `orientation_variation_deg` | 12 | largest random rotation of a leaf about each of its axes (at most 45) |
 | `hue_variation` | 0.08 | opposite scaling of the red and blue channels of a leaf, in `[0, 1]` |
 | `brightness_variation` | 0.25 | largest darkening of a leaf, in `[0, 1]` |
+| `irregularity` | 0 | unevenness of the leaf sites around a node, in `[0, 1]` (see Foliage) |
 | `clumping`, `clump_size` | 0, 1 | strength in `[0, 1]` and size in meters (at least 0.01) of the clumps and gaps of the leaves (see Foliage) |
 | `inner_shade` | 0 | darkening of the leaves at the centre of the crown, in `[0, 1]` (see Foliage) |
 | `base_shade` | 0 | darkening of every leaf at its base, in `[0, 1]`, gone by its middle: the inside of a tuft |

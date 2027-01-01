@@ -131,7 +131,8 @@ where $T$ makes the angle `gravitropic_setpoint` with the upward vertical in the
 plane of $H$, $\beta$ is `tropism_weight`, $E$ is the direction preferred by the
 environment and $\gamma$ is `environment_weight` (0 without an environment). The heading
 is then turned once by the sum of three small rotations: `curvature`, `gnarl` and
-`direction_variation`.
+`direction_variation`. On an axis with a `meander_angle`, $H$ is the course of the axis, and the
+offset from it is a fourth rotation.
 
 ## Architecture traits used by growth
 
@@ -164,6 +165,7 @@ defaults are starting points for tuning, not measurements.
 | `shoot_length` | curve | along the axis | extension per cycle; with `axis_length` it sets how many cycles an axis takes to mature |
 | `internode_length` | curve | along the axis | internode length, the inverse of node density |
 | `length_variation` | curve | along the parent | half-width of the uniform random variation of `axis_length`, as a fraction |
+| `length_dominance` | curve | along the parent | how unequal laterals are, 0 to 1: at 1 the factor on `axis_length` is `0.15 + 1.2 u²` with `u` uniform in `[0, 1)`, so that half stay below 0.45 and one in six exceeds 1; the smaller ones leave gaps between dominant limbs |
 | `apical_dominance` | number in `[0, 1]` | | shortens laterals towards the tip of their parent by the factor `1 - apical_dominance * x`; 1 gives a conical crown |
 | `parent_length_exponent` | number | | exponent `e` above: 0 makes `axis_length` absolute, 1 makes laterals proportional to their parent |
 
@@ -190,6 +192,8 @@ defaults are starting points for tuning, not measurements.
 | `environment_weight` | number | | weight `gamma` of the direction preferred by the environment |
 | `curvature` | curve | along the axis | systematic bend counted over the whole axis: a metamer of length `l` on an axis of length `L` turns by `curvature * l / L`, downwards when positive; a sign change gives an S shape |
 | `gnarl` | curve | along the axis | half-width of a random bend drawn once per cycle and spread over the metamers of that cycle |
+| `meander_angle` | curve | along the axis | largest angle by which an axis strays from its course, in stretches that turn to alternate sides ([Crooked limbs](#crooked-limbs)) |
+| `meander_length` | curve, read at the base of the axis | | mean length of those stretches, in meters |
 | `direction_variation` | curve | along the axis | half-width of a random deviation drawn at each metamer |
 
 ### Forks, relays and stems
@@ -204,6 +208,44 @@ defaults are starting points for tuning, not measurements.
 | `stem_spread` | number | | radius of the circle on which several stems start |
 | `stem_scatter` | number | | 0 leaves them on that circle, 1 spreads them over the disc, the inner ones leaning less |
 | `stem_angle` | number | | outward lean of each of several stems; its variation is `branching_angle_variation` of order 0 |
+| `stem_lean` | single curve | along the stem | part of its starting lean added to the set-point of order 0: 0 lets stems straighten up at once, a curve from 1 to 0 makes them part at the foot and curve up |
+| `stem_unevenness` | number in `[0, 1]` | | one stem leads, more upright; the others are up to 0.6 times this fraction shorter and slower, lean by different angles and stand at uneven spaces |
+| `stem_crowding` | number in `[0, 1]` | | shortens the laterals of a stem that point to the middle of the clump, by this fraction times the cosine of their angle with the way there |
+
+**Clumps and low forks.** With `tropism_weight` pulling to a set-point of 0, several stems
+that lean at the start stand upright and side by side after a few metres, their crowns
+mixed. `stem_lean` keeps them apart and `stem_crowding` turns each crown outwards. Both also
+act on a single trunk that forks: the lean of each leader is the one it has just after the fork.
+A `fork_probability` that jumps from 0 to 1 at a position divides the trunk there, and a
+`fork_limit` of 2 gives up to four leaders. River birch is often sold as such clumps of two to five
+trunks ([Wisconsin Horticulture](https://hort.extension.wisc.edu/articles/river-birch-betula-nigra/));
+silver maple has a short bole and a quickly branching crown
+([Silvics of North America](https://research.fs.usda.gov/silvics/silver-maple)).
+
+```toml
+[growth]
+stems = 3
+stem_spread = 0.16
+stem_angle = 15.0
+stem_lean = [[0.0, 0.9], [0.5, 0.7], [1.0, 0.1]]
+stem_unevenness = 0.3
+stem_crowding = 0.7
+```
+
+### Crooked limbs
+
+`gnarl` and `direction_variation` add one random bend to another, so a value that makes a
+long limb crooked also lets it turn back on itself. `meander_angle` does not add up: the axis
+runs in stretches of about `meander_length`, each turned away from the course by 0.45 to 1
+times the angle, to roughly the opposite side of the one before, with an elbow at the start
+of each. Tropism, `curvature` and `gnarl` act on the course. A heading at the angle
+`a` from its course makes the path `1 / cos a` times the chord.
+
+Measured on the eight largest limbs of 12 plants: with `gnarl` at 70 degrees, 71 of 96 limbs of
+`oak_like` have a metamer that points against their chord; `old_oak_like`, with a `meander_angle`
+of 14 over the `gnarl` of `oak_like`, has 1 of 96, for a path over chord of 1.11 in the median
+(1.08 for `oak_like`). Around 15 to 20 degrees a limb looks grown; near 30 over a strong `gnarl` it
+shows knots and U-turns, and much `length_dominance` leaves holes in an ordinary crown.
 
 ### Bending under weight
 

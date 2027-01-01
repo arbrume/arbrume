@@ -505,3 +505,134 @@ fn leaves_grow_with_the_age_of_their_node_and_shrink_back_in_the_record() {
             .all(|site| (site.scale - size(3 - site.birth)).abs() < 1e-5)
     );
 }
+
+/// The stems of a clump of the plain plant: bases, and headings at the base and the tip.
+fn stems(graph: &PlantGraph) -> Vec<(Vec3, Vec3, Vec3)> {
+    let trunks = graph.chains().iter().filter(|chain| chain.order == 0);
+    let ends = |chain: &Chain| {
+        let first = graph.position(chain.first);
+        let next = graph.position(NodeId(chain.first.0 + 1));
+        let (last, before) = (chain.last, NodeId(chain.last.0 - 1));
+        let tip = graph.position(last) - graph.position(before);
+        (first, (next - first).normalize(), tip.normalize())
+    };
+    trunks.map(ends).collect()
+}
+
+#[test]
+fn stems_keep_the_lean_that_the_lean_curve_asks() {
+    let mut species = plain();
+    species.architecture.max_order = 0;
+    species.growth.stems = 3;
+    species.growth.stem_spread = 0.2;
+    species.growth.stem_angle = 20.0;
+    species.growth.tropism_weight = OrderCurve::constant(0.2);
+    for (_, base, tip) in stems(&grown(&species, 1, MATURE)) {
+        assert!(angle_deg(base, Vec3::Y) > 10.0 && angle_deg(tip, Vec3::Y) < 0.5);
+    }
+    species.growth.stem_lean = points(&[[0.0, 1.0], [1.0, 0.5]]);
+    for (_, base, tip) in stems(&grown(&species, 1, MATURE)) {
+        let (base, tip) = (angle_deg(base, Vec3::Y), angle_deg(tip, Vec3::Y));
+        assert!((base - 20.0).abs() < 1.0, "{base}");
+        assert!((tip - 10.0).abs() < 1.0, "{tip}");
+    }
+}
+
+#[test]
+fn an_uneven_clump_has_one_leader() {
+    let mut species = plain();
+    species.architecture.max_order = 0;
+    species.growth.stems = 4;
+    species.growth.stem_spread = 0.2;
+    species.growth.stem_angle = 15.0;
+    species.growth.stem_unevenness = 1.0;
+    let graph = grown(&species, 2, MATURE);
+    let trunks: Vec<&Chain> = graph.chains().iter().collect();
+    let lengths: Vec<u32> = trunks.iter().map(|chain| chain.len).collect();
+    assert!(lengths[1..].iter().all(|&other| other < lengths[0]));
+    assert!(lengths[1..].iter().all(|&other| other >= 39), "{lengths:?}");
+    let leans: Vec<f32> = stems(&graph)
+        .iter()
+        .map(|stem| angle_deg(stem.1, Vec3::Y))
+        .collect();
+    assert!((leans[0] - 6.0).abs() < 0.1, "{leans:?}");
+}
+
+#[test]
+fn crowding_shortens_the_laterals_inside_a_clump() {
+    let mut species = plain();
+    species.growth.stems = 2;
+    species.growth.stem_spread = 0.5;
+    species.growth.stem_crowding = 1.0;
+    let graph = grown(&species, 3, MATURE);
+    for chain in laterals(&graph) {
+        let base = graph.position(chain.attach);
+        let outward = direction(&graph, chain.first);
+        let away = Vec3::new(base.x, 0.0, base.z).normalize();
+        let inward = (-away.dot(outward)).max(0.0);
+        let expected = 2.0 * (1.0 - inward);
+        let length = chain.len as f32 * INTERNODE;
+        assert!((length - expected).abs() < INTERNODE, "{length} {expected}");
+    }
+}
+
+#[test]
+fn dominance_makes_a_few_laterals_outgrow_many_short_ones() {
+    let mut species = plain();
+    species.growth.length_dominance = OrderCurve::constant(1.0);
+    let graph = grown(&species, 4, MATURE);
+    let lengths: Vec<f32> = laterals(&graph).map(|chain| reach(&graph, chain)).collect();
+    let share = |keep: &dyn Fn(f32) -> bool| {
+        lengths.iter().filter(|&&length| keep(length)).count() as f32 / lengths.len() as f32
+    };
+    assert!((0.05..0.3).contains(&share(&|length| length > 2.0)));
+    assert!(share(&|length| length < 1.0) > 0.4);
+}
+
+/// The offset from the course is bounded, so a long axis is crooked and never turns back,
+/// and its chord keeps the direction of the insertion.
+#[test]
+fn a_meandering_axis_keeps_its_course() {
+    let mut species = plain();
+    species.growth.axis_length = OrderCurve::constants(&[TRUNK, 8.0]).unwrap();
+    species.growth.meander_angle = OrderCurve::constants(&[0.0, 40.0]).unwrap();
+    species.growth.meander_length = OrderCurve::constant(1.0);
+    let graph = grown(&species, 5, 30);
+    let mut crooked = 0;
+    let long: Vec<&Chain> = laterals(&graph).filter(|chain| chain.len > 70).collect();
+    assert!(long.len() > 20, "{}", long.len());
+    for chain in &long {
+        let base = graph.position(chain.attach);
+        let chord = graph.position(chain.last) - base;
+        let nodes = chain.first.0..=chain.last.0;
+        for node in nodes.clone() {
+            let along = direction(&graph, NodeId(node)).dot(chord.normalize());
+            assert!(along > 0.0, "node {node} points back");
+        }
+        crooked += usize::from(chain.len as f32 * INTERNODE > 1.08 * chord.length());
+    }
+    assert!(2 * crooked > long.len(), "{crooked} of {}", long.len());
+}
+
+#[test]
+fn irregular_ends_differ_and_bear_fewer_leaves() {
+    let mut species = plain();
+    species.foliage.enabled = true;
+    species.foliage.per_node = 3;
+    species.foliage.inclination_deg = 50.0;
+    let even = grown(&species, 6, MATURE);
+    species.foliage.irregularity = 1.0;
+    let uneven = grown(&species, 6, MATURE);
+    assert_eq!(even.positions(), uneven.positions());
+    let (kept, all) = (uneven.organs().len(), even.organs().len());
+    assert!((0.6..0.95).contains(&(kept as f32 / all as f32)));
+    let range = |graph: &PlantGraph| {
+        let scales = graph.organs().iter().map(|site| site.scale);
+        scales.fold((f32::MAX, 0.0_f32), |(l, h), s| (l.min(s), h.max(s)))
+    };
+    let (low, high) = range(&uneven);
+    assert!(low < 0.85 && high > 1.15 && high < 1.25, "{low} {high}");
+    species.foliage.bare = true;
+    let (low, high) = range(&grown(&species, 6, MATURE));
+    assert!(low < 0.5 && high > 1.4, "{low} {high}");
+}

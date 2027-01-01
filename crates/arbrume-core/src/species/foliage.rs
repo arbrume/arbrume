@@ -301,6 +301,11 @@ pub struct Foliage {
     /// Largest random rotation of an individual leaf away from the attitude of its
     /// organ site, in degrees, about each of its three axes; at most 45.
     pub orientation_variation_deg: f32,
+    /// How unlike one another the ends of the branches are, in `[0, 1]`: each leaf or twig
+    /// strays from the even spacing around its node and from `inclination_deg`, some stay
+    /// short, some are missing, and the last one of an axis continues it. The side shoots
+    /// of a bare twig get uneven lengths and places too.
+    pub irregularity: f32,
     /// Variation of leaf hue in `[0, 1]`: the red and blue channels of a leaf are scaled
     /// in opposite directions by up to this fraction.
     pub hue_variation: f32,
@@ -373,6 +378,7 @@ impl Default for Foliage {
             leaflet_angle_deg: 55.0,
             size_variation: 0.15,
             orientation_variation_deg: 12.0,
+            irregularity: 0.0,
             hue_variation: 0.08,
             brightness_variation: 0.25,
             clumping: 0.0,
@@ -484,6 +490,7 @@ impl Foliage {
         }
         let turn = self.orientation_variation_deg;
         check_range("foliage.orientation_variation_deg", turn, 0.0, 45.0)?;
+        check_range("foliage.irregularity", self.irregularity, 0.0, 1.0)?;
         check_range("foliage.hue_variation", self.hue_variation, 0.0, 1.0)?;
         let brightness = self.brightness_variation;
         check_range("foliage.brightness_variation", brightness, 0.0, 1.0)?;

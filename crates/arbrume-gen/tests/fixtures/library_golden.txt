@@ -4,6 +4,7 @@ bamboo_like graph=04d9fab4aee523e2 mesh=b0965363f67bc01c
 barrel_sponge_like graph=18e0e48332d2d8d8 mesh=3c7ff4ab4bdce601
 beach_grass_like graph=b3d0039a877e7a02 mesh=9cbabe9e40573f70
 bed_perennial_like graph=ec0f82591e598a82 mesh=3332ca7c1489b8e5
+birch_clump_like graph=122d10ff50f76086 mesh=6f93bf02c4753379
 birch_like graph=a18a2b94ee601cb5 mesh=45ed6a18e3563fb3
 bluebell_like graph=c21df0fc2ffe68cc mesh=040609e4324546d5
 broadleaf graph=ed6a3e7ee6faf803 mesh=0c651cbfabdecd77
@@ -37,12 +38,14 @@ lantana_like graph=5ee2b26d1263ddd0 mesh=7ae8fc80299b544f
 larch_like graph=b6dd8e2235792ed3 mesh=83d9c29562458911
 lavender_like graph=d35a1c2e63059e00 mesh=79ae707a5d0d72ac
 lily_of_the_valley_like graph=1be12e8d5280ca00 mesh=788ccdcd81947f3b
+low_forked_maple_like graph=4ed77902752140b1 mesh=0aa455d0ed8669d7
 maple_like graph=da8391abc9f85b8f mesh=d45af5813f8ad4e0
 maple_like_rooted graph=c2de7046e3c42e6c mesh=61eee9482136a380
 meadow_grass_like graph=2b14a884142db9d9 mesh=c3748cb8b232b20f
 mistletoe_like graph=485fafaf1d9267d3 mesh=407646e1e2192ea8
 oak_like graph=f8e4b1d66cb23f57 mesh=013dda8adef53321
 oak_like_rooted graph=269e462e63003b20 mesh=70c4acb0351aa9ea
+old_oak_like graph=9c801675afba8607 mesh=d6fbfe6398cdf2fc
 open_grown_broadleaf graph=405434955c99f14a mesh=577b332c1eec0686
 oxeye_daisy_like graph=35d1b53120d3c71f mesh=aa7cdbe36f39f398
 palm_like graph=7cda4696d6250fcc mesh=1c63e147a7f72a7e
@@ -59,6 +62,7 @@ savanna_grass_like graph=8bd5f74d6ab42bad mesh=bab804c7925ed9dd
 sea_fan_like graph=e321af9390d19132 mesh=03c6c7b03bac6370
 seagrass_like graph=c42159522595a8de mesh=756166e1e1ae41ba
 shrub graph=e25461b32967792d mesh=738e4624ca6629ef
+skirted_spruce_like graph=8d6c878bcfc17041 mesh=ab7554561c034638
 spreading_decurrent graph=a1d098ae062977b2 mesh=554a00d885dcc3fa
 spreading_shrub graph=1959d2a7f32b4f7d mesh=aa68482c8509795f
 spruce_like graph=a75d1bbefcabe0f1 mesh=61f28f92de31fc9f

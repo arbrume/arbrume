@@ -41,6 +41,7 @@ pub(crate) fn seed_primaries<F: BudFate>(
             position: 0.0,
             arc: 0.0,
             unit_position: 0.0,
+            inward: 0.0,
             cycle: 0,
         };
         let Some(target) = fate.admit(plant, &site) else {
@@ -66,6 +67,7 @@ pub(crate) fn seed_primaries<F: BudFate>(
             heading,
             side: perpendicular(heading, outward),
             phase: rng.angle(),
+            lean: 0.0,
             nodes: 0,
             shoots: 0,
             forks: 0,

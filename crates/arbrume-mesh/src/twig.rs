@@ -61,6 +61,9 @@ const STEM_BEND: f32 = 0.6;
 /// Fraction by which a fin narrows from the base of the stem to its tip.
 const FIN_TAPER: f32 = 0.25;
 
+/// Stream of the unevenness of the side shoots of a bare twig.
+const SPUR: Stream = Stream::custom(0x500);
+
 /// The variants of the foliage template of one mesh.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct TemplateSet {
@@ -210,7 +213,8 @@ impl TwigBuilder<'_> {
         let span = if terminal > 0 { 0.92 } else { 1.0 };
         for index in 0..laterals {
             let (node, slot) = (index / per_node, index % per_node);
-            let t = span * (node as f32 + 0.5) / nodes as f32;
+            let (shift, reach) = self.uneven_spur(index);
+            let t = span * (node as f32 + 0.5 + shift) / nodes as f32;
             let azimuth = phase
                 + node as f32 * twig.divergence_deg.to_radians()
                 + TAU * slot as f32 / per_node as f32;
@@ -223,13 +227,25 @@ impl TwigBuilder<'_> {
                 let radial = across * cos + frame.up * sin;
                 self.vertex(origin + radial * radius, radial);
             }
-            let reach = self.length * twig.spur_length * frame.scale / self.leaf_scale;
+            let reach = self.length * twig.spur_length * frame.scale / self.leaf_scale * reach;
             let apex = self.vertex(origin + frame.forward * reach, frame.forward);
             for corner in 0..3 {
                 let indices = &mut self.out.indices;
                 indices.extend([base + corner, base + (corner + 1) % 3, apex]);
             }
         }
+    }
+
+    /// Shift along the stem, in node spacings, and factor on the length of side shoot
+    /// `index` of a bare twig, both from the `irregularity` of the foliage.
+    fn uneven_spur(&self, index: u32) -> (f32, f32) {
+        let uneven = self.foliage.irregularity;
+        if uneven <= 0.0 {
+            return (0.0, 1.0);
+        }
+        let mut rng = Rng::new(u64::from(self.variant), index, SPUR);
+        let shift = 0.45 * uneven * rng.signed();
+        (shift, 1.0 + uneven * (1.3 * rng.f32() - 0.7))
     }
 
     /// Number of rings of the stem mesh.
@@ -600,6 +616,26 @@ texture_variants = 3
                 assert!((b - a).cross(c - a).dot((a + b + c) / 3.0 - axis) > 0.0);
             }
         }
+    }
+
+    #[test]
+    fn an_irregular_bare_twig_has_uneven_side_shoots_and_the_same_counts() {
+        let text = "bare = true\norientation_variation_deg = 0.0\nsize_variation = 0.0\n\
+                    twig = { leaves = 5, bend_deg = 0.0 }\n";
+        let even = set(text);
+        let uneven = set(&format!("irregularity = 1.0\n{text}"));
+        assert_eq!(even.instance_counts(), uneven.instance_counts());
+        let lengths = |set: &TemplateSet| -> Vec<f32> {
+            let spur = |index: usize| &set.variants[0].positions[4 + 4 * index..][..4];
+            let length = |p: &[Vec3]| (p[3] - (p[0] + p[1] + p[2]) / 3.0).length();
+            (0..4).map(|index| length(spur(index))).collect()
+        };
+        let spread = |lengths: Vec<f32>| {
+            let most = lengths.iter().copied().fold(0.0, f32::max);
+            most / lengths.iter().copied().fold(f32::MAX, f32::min)
+        };
+        assert!(spread(lengths(&even)) < 1.001);
+        assert!(spread(lengths(&uneven)) > 1.3);
     }
 
     #[test]

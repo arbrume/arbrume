@@ -34,11 +34,12 @@
 //! `direction_variation` of the species.
 
 use crate::math::{UP, perpendicular, radial, reject, tilt, upward_normal};
+use crate::meander::Meander;
 use crate::plant::{Meristem, MeristemId, MeristemState, Plant, SiteKind};
 use crate::stage::{BudFate, BudSite, Context, Flush, HeadingInput, ShootOrientation};
 use arbrume_core::math::DetMath;
 use arbrume_core::rng::{Rng, Stream};
-use arbrume_core::species::{BranchTiming, BranchingPattern, GrowthRhythm};
+use arbrume_core::species::{BranchTiming, BranchingPattern, Growth, GrowthRhythm};
 use glam::Vec3;
 
 /// Stream of the per-cycle bend of an axis.
@@ -50,7 +51,10 @@ pub(crate) fn seed_length(cx: &Context, site: &BudSite) -> Option<f32> {
     let growth = &cx.species.growth;
     let mut rng = Rng::new(site.key, 0, Stream::SHOOT_LENGTH);
     let variation = growth.length_variation.eval(0, 0.0);
-    let length = growth.axis_length.eval(0, 0.0) * variation.mul_add(rng.signed(), 1.0);
+    let mut length = growth.axis_length.eval(0, 0.0) * variation.mul_add(rng.signed(), 1.0);
+    if growth.stem_unevenness > 0.0 && growth.stems > 1 && site.node_index > 0 {
+        length *= 1.0 - 0.6 * growth.stem_unevenness * rng.f32();
+    }
     (length >= 0.5 * growth.internode_length.eval(0, 0.0)).then_some(length)
 }
 
@@ -84,7 +88,18 @@ pub(crate) fn lateral_length(cx: &Context, bearing: &Meristem, site: &BudSite) -
         .length_variation
         .eval(order, x)
         .mul_add(rng.signed(), 1.0);
+    let dominance = growth.length_dominance.eval(order, x);
+    if dominance > 0.0 {
+        length *= 1.0 + dominance * (dominant_share(rng.f32()) - 1.0);
+    }
+    length *= 1.0 - growth.stem_crowding * site.inward;
     (length >= 0.5 * growth.internode_length.eval(order, 0.0)).then_some(length)
+}
+
+/// Length of a lateral of a fully unequal set, as a factor on `axis_length`, for the draw
+/// `u` in `[0, 1)`: half of them stay below 0.45, one in six exceeds 1.
+fn dominant_share(u: f32) -> f32 {
+    0.15 + 1.2 * u * u
 }
 
 /// Growth bookkeeping of one meristem.
@@ -122,7 +137,17 @@ impl<'a> GradientFate<'a> {
             .growth
             .shoot_length
             .eval(order, potential / target);
-        (potential + rate).min(target)
+        (potential + rate * self.pace(order, target)).min(target)
+    }
+
+    /// Factor on the extension of an axis: a stem that lags behind in a clump extends less
+    /// each cycle in proportion to the height it will reach.
+    fn pace(&self, order: u8, target: f32) -> f32 {
+        let growth = &self.cx.species.growth;
+        if order > 0 || growth.stems < 2 || growth.stem_unevenness <= 0.0 {
+            return 1.0;
+        }
+        target / growth.axis_length.eval(0, 0.0)
     }
 
     /// Length an axis of `order` starting to grow in cycle `start` reaches at the age of
@@ -317,10 +342,30 @@ impl<'a> TropismBlend<'a> {
             .try_normalize()
             .or_else(|| reject(input.side, UP).try_normalize())
             .unwrap_or(Vec3::X);
-        let setpoint = growth.gravitropic_setpoint.eval(order, x).to_radians();
+        let mut setpoint = growth.gravitropic_setpoint.eval(order, x).to_radians();
+        if order == 0 {
+            setpoint += input.lean * growth.stem_lean.eval(x);
+        }
         let tropism = tilt(UP, horizontal, setpoint);
         let blended = heading * (1.0 - beta - gamma) + tropism * beta + input.preferred * gamma;
         blended.try_normalize().unwrap_or(heading)
+    }
+}
+
+/// Heading of the axis of `input` without the offset its last metamer got from `meander`.
+/// The first metamer of a chain continues the heading it is given.
+fn course(growth: &Growth, meander: &Meander, input: &HeadingInput) -> Vec3 {
+    if input.node_index == 0 {
+        return input.heading;
+    }
+    let angle = growth.meander_angle.eval(input.order, input.position);
+    let arc = input.position * input.axis_length;
+    let bend = meander.bend(arc, angle.to_radians(), (input.heading, input.side));
+    let turned = bend.length();
+    if turned > 0.0 {
+        tilt(input.heading, -bend / turned, turned).normalize()
+    } else {
+        input.heading
     }
 }
 
@@ -332,9 +377,19 @@ impl ShootOrientation for TropismBlend<'_> {
         let growth = &self.cx.species.growth;
         let (order, x) = (input.order, input.position);
         let metamers = f32::from(input.unit_metamers.max(1));
-        let heading = self.blend(input);
+        let meander = Meander::of(growth, input);
+        let course = meander.map_or(input.heading, |meander| course(growth, &meander, input));
+        let heading = self.blend(&HeadingInput {
+            heading: course,
+            ..*input
+        });
         let side = perpendicular(heading, input.side);
         let mut bend = Vec3::ZERO;
+        if let Some(meander) = meander {
+            let arc = x * input.axis_length + input.internode;
+            let angle = growth.meander_angle.eval(order, x).to_radians();
+            bend += meander.bend(arc, angle, (heading, side));
+        }
         let curvature = growth.curvature.eval(order, x);
         if curvature != 0.0 && input.axis_length > 0.0 {
             let angle = curvature.to_radians() * input.internode / input.axis_length;

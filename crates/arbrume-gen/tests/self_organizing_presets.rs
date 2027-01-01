@@ -8,25 +8,29 @@ use arbrume_grow::{GrowParams, grow};
 
 /// The presets whose `[growth.self_organization]` is tuned against their parametric
 /// growth.
-const TUNED: [&str; 23] = [
+const TUNED: [&str; 27] = [
     "acacia_like",
     "ascending_spruce_like",
     "bamboo_like",
+    "birch_clump_like",
     "birch_like",
     "broadleaf",
     "conifer",
     "cypress_like",
     "fern_like",
     "larch_like",
+    "low_forked_maple_like",
     "maple_like",
     "maple_like_rooted",
     "oak_like",
     "oak_like_rooted",
+    "old_oak_like",
     "palm_like",
     "pine_like",
     "poplar_like",
     "sapling",
     "shrub",
+    "skirted_spruce_like",
     "spreading_shrub",
     "spruce_like",
     "spruce_like_rooted",
