@@ -74,6 +74,11 @@ Triangles are those of one plant at the stated age and full quality.
 | `thicket_shrub` | shrub, self-organizing | several leaning stems, twigs crowded at the lit surface of a rounded bush | 10 | 1.8 m | 1.9 m | 2.5 cm | 60 k |
 | `hedge_shrub` | shrub, self-organizing | dense small-leaved bush that fills and stops at a clip volume | 10 | 1.4 m | 1.4 m | 2.5 cm | 40 k |
 | `cedar_hedge` | conifer, self-organizing | white cedar for clipped rows: flat sprays of scale leaves, green from the ground up; size in the envelope of `examples/hedges/section.toml`, 0.8 m of hedge | 14 | 1.9 m | 1.1 m | 7 cm | 870 k |
+| `white_cedar_like` | conifer | white cedar as a free garden tree: narrow cone of flat sprays, dense to the ground ([White cedars](#white-cedars)) | 15 | 4.2 m | 1.6 m | 11 cm | 10 k |
+| `globe_cedar_like` | conifer | dwarf white cedar: a globe of sprays | 9 | 0.8 m | 0.9 m | not drawn | 8 k |
+| `dome_cedar_like` | conifer | dwarf white cedar: a low, dense cushion, wider than tall | 9 | 0.65 m | 1.2 m | not drawn | 8 k |
+| `old_cedar_hedge_like` | conifer | white cedar in a tall old hedge: a wall with an uneven face and top, 0.8 m of hedge | 18 | 3 m | 1.8 m | 7 cm each | 51 k |
+| `wild_cedar_like` | conifer | old wild white cedar: irregular crown, two trunks, bare below | 45 | 9 m | 7 m | 27 cm each | 38 k |
 | `envelope_tree` | broadleaf tree, self-organizing | crown that fills an envelope, by default an ellipsoid (markers and light) | 25 | 9.5 m | 7.5 m | 0.27 m | 680 k |
 | `excurrent_conifer_broomed` | conifer with guests, self-organizing | `excurrent_conifer` whose swollen branches bear one to three yellow witches' brooms ([Guests](#guests-mistletoe-and-witches-brooms)) | 30 | 17.5 m | 9 m | 0.25 m | 285 k |
 | `fir_broom` | guest | witches' broom: a dense tuft of erect shoots with short yellowish needles | 8 | 0.85 m | 0.75 m | 1 cm | 51 k |
@@ -279,6 +284,44 @@ between the low boughs, for half as many triangles again.
 In an envelope that reaches the ground, `growth.bare_base` sets the height of its clear
 trunk, as for any preset ([Growth](growth.md#what-the-gradient-curves-do-in-this-mode)).
 
+## White cedars
+
+`white_cedar_like`, `globe_cedar_like`, `dome_cedar_like`, `old_cedar_hedge_like` and
+`wild_cedar_like` stand for white cedar (*Thuja occidentalis*) as it is planted around houses and as
+it grows wild. A leaf is a whole flat spray, drawn on a card of two triangles
+(`margin.kind = "spray"`, [Textures](textures.md)) and turned towards a vertical plane
+(`foliage.on_edge`). One order of branches carries them, so a plant costs few triangles.
+
+| Preset | Age | Height |
+|---|---|---|
+| `white_cedar_like` | 5 to 22 | 1.5 to 6 m |
+| `globe_cedar_like` | 5 to 12 | 0.6 to 0.9 m, to 1.2 m at scale 1.3 |
+| `dome_cedar_like` | 4 to 12 | 0.4 to 0.7 m |
+| `old_cedar_hedge_like` | 7 to 24 | 1.4 to 4 m |
+| `wild_cedar_like` | 20 to 60 | 4 to 13 m |
+
+Set `foliage.winter` to 0.9 for the cold season: the exposed sprays turn bronze to golden brown, the
+sheltered ones less. `foliage.plant_variation` sets how much neighbours differ in colour. The `variation.weight`
+of the five presets is 0, so random mixes are unchanged.
+
+**Old hedge.** Unlike `cedar_hedge`, `old_cedar_hedge_like` needs no envelope: its sprays run into those of
+its neighbours. Stand plants of different seeds 0.8 m apart along a line, at one age. The ends of the row are
+round. Use `cedar_hedge` for a freshly clipped hedge with a flat face.
+
+The lowest sprays hang up to about 0.15 m under the base of the plant, so that they meet uneven ground.
+The stems of the globe and of the dome are hidden by the sprays and not drawn (`bark.drawn = false`).
+
+Proportions follow published sizes: the species reaches 12 to 15 m with a narrow, almost columnar crown, its
+trunk often divided, and keeps its branches to the ground in the open ([Fire Effects Information
+System](https://research.fs.usda.gov/feis/species-reviews/thuocc)); hedge and screen cultivars are 3.7 to 4.6 m tall
+and 0.9 to 1.2 m wide ('Smaragd') or 6 to 7.6 m and 2.1 to 2.4 m ('Nigra'), globes 0.9 to 1.2 m ('Hetz Midget') or
+0.3 to 0.6 m ('Danica') both ways ([Iowa State
+University](https://yardandgarden.extension.iastate.edu/article/2004/6-25-2004/arborvitae.html)). The foliage is dull
+yellow-green in flat fan-shaped sprays, the bark red-brown, greying, in long fibrous strips
+([Gymnosperm Database](https://conifers.org/cu/Thuja_occidentalis.php)); in winter it turns yellowish green to
+brown ([University of Connecticut](https://plantdatabase.uconn.edu/detail.php?pid=500)). Spray size, branch angles
+and crown density were set by eye.
+
 ## Rooted presets
 
 `oak_like_rooted`, `maple_like_rooted`, `spruce_like_rooted` and `palm_like_rooted` are
@@ -391,7 +434,9 @@ changes. Each preset states the range of ages it is meant for in `[variation]`:
 | `spruce_like_rooted` | 12 to 50 | `palm_like_rooted` | 6 to 30 |
 | `ascending_spruce_like` | 12 to 50 | `skirted_spruce_like` | 12 to 50 |
 | `birch_clump_like` | 12 to 40 | `low_forked_maple_like` | 20 to 55 |
-| `old_oak_like` | 35 to 80 | | |
+| `old_oak_like` | 35 to 80 | `white_cedar_like` | 5 to 22 |
+| `globe_cedar_like` | 5 to 12 | `dome_cedar_like` | 4 to 12 |
+| `old_cedar_hedge_like` | 7 to 24 | `wild_cedar_like` | 20 to 60 |
 
 Below its range a tree is a thin sapling with little foliage, which is why the ranges of
 the spreading trees start late. Node counts need not grow with age: a `bare_base` and a

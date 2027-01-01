@@ -125,6 +125,9 @@ pub enum MarginKind {
     /// Deep rounded lobes, one at the end of each secondary (or primary) vein, with
     /// sinuses between them.
     Lobed,
+    /// No blade but a flat spray of scale-leaved shoots that fills its outline, as on an
+    /// arborvitae: `teeth` side shoots on each side, `depth` of the space between them open.
+    Spray,
 }
 
 /// Edge of the leaf texture: where its alpha is cut.
@@ -300,9 +303,10 @@ impl Foliage {
     pub fn material_color(&self, bark: &super::Bark) -> [f32; 3] {
         let stem = bark.color_at(0.0);
         let has_stem = self.twig.enabled() && self.twig.stem_radius > 0.0;
+        let leaf = self.peak_color();
         std::array::from_fn(|channel| {
             let other = if has_stem { stem[channel] } else { 0.0 };
-            self.color[channel].max(other).max(1e-6)
+            leaf[channel].max(other).max(1e-6)
         })
     }
 

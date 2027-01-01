@@ -24,7 +24,7 @@ use crate::noise::{random, smoothstep, tiled, worley};
 use crate::surface::height_normals;
 use crate::venation::{Blade, Vein};
 use arbrume_core::math::DetMath;
-use arbrume_core::species::{BladePlacement, BladeShape, Foliage, LeafLayout};
+use arbrume_core::species::{BladePlacement, BladeShape, Foliage, LeafLayout, MarginKind};
 use glam::{Vec2, Vec3};
 
 /// What one atlas cell holds, row-major.
@@ -96,12 +96,12 @@ impl<'a> Painter<'a> {
     }
 
     /// Antialiasing width in leaf lengths.
-    fn aa(&self) -> f32 {
+    pub(crate) fn aa(&self) -> f32 {
         self.texel.max_element()
     }
 
     /// Leaf point at the centre of texel `(x, y)`.
-    fn point(&self, x: usize, y: usize) -> Vec2 {
+    pub(crate) fn point(&self, x: usize, y: usize) -> Vec2 {
         let uv = [
             (x as f32 + 0.5) / self.width as f32,
             (y as f32 + 0.5) / self.height as f32,
@@ -121,6 +121,9 @@ impl<'a> Painter<'a> {
             return self.needle(variant);
         }
         let seed = self.seed ^ u64::from(variant).wrapping_mul(0x9E37_79B9);
+        if self.foliage.margin.kind == MarginKind::Spray {
+            return self.spray(seed);
+        }
         let placed: Vec<Placed> = self
             .foliage
             .blade_placements()
@@ -151,20 +154,46 @@ impl<'a> Painter<'a> {
         self.shade(&placed, &veins, seed)
     }
 
-    /// Rasterizes the segment `ends` of widths `widths` (leaf lengths) into `buffer`.
-    fn stroke(&self, buffer: &mut [f32], ends: [Vec2; 2], widths: [f32; 2]) {
-        let aa = self.aa();
-        let reach = 0.5 * widths[0].max(widths[1]) + aa;
+    /// The rectangle of the leaf.
+    pub(crate) fn layout(&self) -> &LeafLayout {
+        &self.layout
+    }
+
+    /// First texel `[x, y]`, and the one past the last, of those nearer than `reach` to the box
+    /// around the segment `ends`, in leaf lengths.
+    pub(crate) fn texels_around(&self, ends: [Vec2; 2], reach: f32) -> [[usize; 2]; 2] {
         let (ta, tb) = (self.texel_of(ends[0]), self.texel_of(ends[1]));
         let margin = Vec2::new(reach / self.texel.x, reach / self.texel.y);
         let low = (ta.min(tb) - margin).floor().max(Vec2::ZERO);
         let high = (ta.max(tb) + margin)
             .ceil()
             .min(Vec2::new(self.width as f32, self.height as f32));
+        [low, high].map(|corner| [corner.x as usize, corner.y as usize])
+    }
+
+    /// A cell that holds a flat spray of scale-leaved shoots.
+    fn spray(&self, seed: u64) -> CellImage {
+        let frond = crate::frond::frond(self, self.foliage, [self.width, self.height], seed);
+        let leaf = Vec3::from(self.foliage.color) * self.variant_tint(seed);
+        let amount = 0.15 * self.foliage.venation.relief / self.foliage.margin.teeth.max(1) as f32;
+        let spacing = [self.texel.x, self.texel.y];
+        CellImage {
+            width: self.width,
+            normals: height_normals(&frond.heights, self.width, spacing, amount, false),
+            colors: frond.shades.iter().map(|&shade| leaf * shade).collect(),
+            alpha: frond.alpha,
+        }
+    }
+
+    /// Rasterizes the segment `ends` of widths `widths` (leaf lengths) into `buffer`.
+    fn stroke(&self, buffer: &mut [f32], ends: [Vec2; 2], widths: [f32; 2]) {
+        let aa = self.aa();
+        let reach = 0.5 * widths[0].max(widths[1]) + aa;
+        let [low, high] = self.texels_around(ends, reach);
         let segment = ends[1] - ends[0];
         let length = segment.length_squared().max(1e-12);
-        for y in low.y as usize..high.y as usize {
-            for x in low.x as usize..high.x as usize {
+        for y in low[1]..high[1] {
+            for x in low[0]..high[0] {
                 let p = self.point(x, y);
                 let f = ((p - ends[0]).dot(segment) / length).clamp(0.0, 1.0);
                 let distance = p.distance(ends[0] + segment * f);

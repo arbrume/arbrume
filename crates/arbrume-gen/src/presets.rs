@@ -88,6 +88,10 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/dandelion_like.toml"),
     ),
     (
+        "dome_cedar_like",
+        include_str!("../species/dome_cedar_like.toml"),
+    ),
+    (
         "dragon_tree_like",
         include_str!("../species/dragon_tree_like.toml"),
     ),
@@ -137,6 +141,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "foxglove_like",
         include_str!("../species/foxglove_like.toml"),
+    ),
+    (
+        "globe_cedar_like",
+        include_str!("../species/globe_cedar_like.toml"),
     ),
     (
         "hair_grass_like",
@@ -193,6 +201,10 @@ const PRESETS: &[(&str, &str)] = &[
     (
         "oak_like_rooted",
         include_str!("../species/oak_like_rooted.toml"),
+    ),
+    (
+        "old_cedar_hedge_like",
+        include_str!("../species/old_cedar_hedge_like.toml"),
     ),
     ("old_oak_like", include_str!("../species/old_oak_like.toml")),
     (
@@ -321,8 +333,16 @@ const PRESETS: &[(&str, &str)] = &[
         include_str!("../species/weeping_fig_like.toml"),
     ),
     (
+        "white_cedar_like",
+        include_str!("../species/white_cedar_like.toml"),
+    ),
+    (
         "wild_barley_like",
         include_str!("../species/wild_barley_like.toml"),
+    ),
+    (
+        "wild_cedar_like",
+        include_str!("../species/wild_cedar_like.toml"),
     ),
     ("willow_like", include_str!("../species/willow_like.toml")),
     (

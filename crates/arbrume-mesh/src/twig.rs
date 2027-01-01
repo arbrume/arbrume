@@ -397,7 +397,7 @@ impl TemplateSet {
             return Self {
                 flutter: vec![flutter; variants.len()],
                 variants,
-                base_color: foliage.color,
+                base_color: foliage.peak_color(),
                 stem_vertices: 0,
             };
         }
@@ -419,7 +419,7 @@ impl TemplateSet {
                     leaf: &leaf,
                     length: twig.length / foliage.length,
                     bend: twig.bend_deg.to_radians(),
-                    leaf_tint: ratio(foliage.color),
+                    leaf_tint: ratio(foliage.peak_color()),
                     stem_tint: ratio(stem),
                     leaf_scale,
                     leaves,
@@ -471,7 +471,7 @@ impl TemplateSet {
         Self {
             flutter: variants.iter().map(flutter_of).collect(),
             variants,
-            base_color: foliage.color,
+            base_color: foliage.peak_color(),
             stem_vertices: 0,
         }
     }

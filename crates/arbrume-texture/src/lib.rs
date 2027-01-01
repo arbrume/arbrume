@@ -60,6 +60,7 @@ mod asset;
 mod atlas;
 mod bark;
 mod flower;
+mod frond;
 mod holes;
 mod image;
 mod leaf;
