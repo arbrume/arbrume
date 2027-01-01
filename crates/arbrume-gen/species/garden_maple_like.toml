@@ -1,0 +1,106 @@
+# Maple-like tree as it grows in a garden: a short clear trunk that parts into two to four
+# rising leaders, under a full crown of long slim branches, nearly straight, that fan out.
+#
+# Typical size at age 9: 5 m tall; at age 18: 9.5 m; at age 45: about 18 m tall, crown 15 m
+# wide, trunk 0.5 m across. Its branches over 4 m are about as slender as those of
+# laser-scanned street trees (docs/species.md); the rest is chosen by eye.
+
+schema_version = 0
+name = "Garden maple-like broadleaf"
+
+[architecture]
+branching = "monopodial"
+growth_rhythm = "rhythmic"
+branching_pattern = "diffuse"
+branch_timing = "proleptic"
+max_order = 3
+phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
+
+[growth]
+# Branches are longest at a quarter of the height; the lowest ones stay shorter.
+axis_length = { by_order = [
+    17.0,
+    { points = [[0.0, 3.0], [0.12, 4.5], [0.25, 7.5], [0.45, 7.0], [0.75, 4.5], [1.0, 1.6]], interp = "smooth" },
+    [[0.0, 2.0], [0.3, 2.6], [1.0, 1.0]],
+    [[0.0, 0.95], [1.0, 0.5]],
+] }
+shoot_length = { by_order = [[[0.0, 0.62], [0.5, 0.48], [1.0, 0.18]], [[0.0, 0.48], [1.0, 0.2]], 0.28, 0.18] }
+length_variation = { by_order = [0.1, 0.25, 0.4, 0.4] }
+length_dominance = { by_order = [0.0, 0.25, 0.2, 0.0] }
+internode_length = { by_order = [0.18, 0.24, 0.14, 0.1] }
+# Side branches along the whole of each branch; none on the trunk in the band where it forks.
+branch_probability = { by_order = [[[0.0, 0.4], [0.09, 0.4], [0.1, 0.0], [0.15, 0.0], [0.16, 0.37], [0.3, 0.33], [1.0, 0.3]], [[0.0, 0.0], [0.06, 0.0], [0.12, 0.5], [1.0, 0.55]], 0.55] }
+bare_base = { by_order = [0.12, 0.0, 0.0] }
+branching_angle = { by_order = [50.0, [[0.0, 52.0], [0.5, 42.0], [1.0, 30.0]], 42.0, 45.0] }
+branching_angle_variation = 12.0
+direction_variation = { by_order = [1.5, 2.5, 4.0, 5.0] }
+gnarl = { by_order = [4.0, 13.0, 13.0, 10.0] }
+meander_angle = { by_order = [0.0, 9.0, 10.0, 8.0] }
+meander_length = { by_order = [2.5, 1.5, 0.8, 0.4] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 45.0], [0.5, 35.0], [1.0, 25.0]], 40.0, 45.0] }
+tropism_weight = { by_order = [0.08, 0.03, 0.03, 0.03] }
+# The trunk parts near 2 m, and a leader may part again higher up.
+fork_probability = { by_order = [[[0.0, 0.0], [0.09, 0.0], [0.1, 1.0], [0.13, 1.0], [0.14, 0.0], [0.3, 0.0], [0.31, 0.5], [0.5, 0.5], [0.51, 0.0]], 0.0] }
+fork_limit = 2
+fork_angle = 13.0
+stem_lean = [[0.0, 1.0], [1.0, 0.3]]
+stem_crowding = 0.65
+
+# Used when the growth mode is overridden to self-organizing: a plant with as many leaders
+# is then about as leafy, tall and wide. The two modes may draw different numbers of leaders.
+[growth.self_organization]
+resource_coefficient = 40
+axis_bias = 0.45
+shadow_strength = 0.02
+
+[geometry]
+radius_model = "pipe"
+pipe_exponent = 2.3
+tip_radius = 0.006
+tip_thinning = 0.55
+flare = 0.6
+
+[foliage]
+length = 0.105
+width_ratio = 0.95
+shape = "ovate"
+segments = 2
+inclination_deg = 42.0
+# Every node of wood up to five years old bears a twig, as does every tip.
+retention_cycles = 5
+density = 1.0
+per_node = 1
+color = [0.125, 0.25, 0.063]
+hue_variation = 0.12
+brightness_variation = 0.35
+twig = { leaves = 7, length = 0.26, inclination_deg = 45.0, bend_deg = 12.0, stem_radius = 0.0018 }
+venation = { kind = "palmate", veins = 2, angle_deg = 60.0 }
+margin = { kind = "lobed", depth = 0.35 }
+clumping = 0.6
+clump_size = 1.0
+inner_shade = 0.5
+irregularity = 0.8
+
+[bark]
+color = [0.15, 0.125, 0.105]
+young_color = [0.13, 0.085, 0.05]
+young_radius = 0.04
+color_variation = 0.15
+texture_size = [0.5, 1.5]
+pattern = { kind = "furrowed", feature_size = 0.035, stretch = 2.5, coverage = 0.3, relief = 0.5 }
+
+[variation]
+age = [9, 45]
+scale = [0.85, 1.15]
+weight = 0.0
+
+[variation.jitter]
+"growth.axis_length" = 0.12
+"growth.internode_length" = 0.08
+"growth.branch_probability" = 0.1
+"growth.branching_angle" = 0.12
+"growth.gravitropic_setpoint" = 0.1
+"growth.gnarl" = 0.3
+"foliage.length" = 0.1
+"foliage.color" = 0.1
+"bark.color" = 0.08
