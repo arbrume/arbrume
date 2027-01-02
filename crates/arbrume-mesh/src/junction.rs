@@ -526,15 +526,19 @@ pub(crate) fn fit(
         normal: hole.normal,
         binormal: host.tangent.cross(hole.normal),
     };
-    for (k, foot) in feet.iter_mut().enumerate() {
+    let point_of = |k: usize, foot: &Foot| {
         let at = corner(junction.sides, k as u32);
-        let collar = &junction.collar;
-        let point = collar.generator(geometry, at, foot.arc);
+        junction.collar.generator(geometry, at, foot.arc)
+    };
+    let mut moved = false;
+    for (k, foot) in feet.iter_mut().enumerate() {
+        let point = point_of(k, foot);
         let (height, _) = host.place(point);
         let turn = (angle(host, hole.normal, point) - first).rem_euclid(TAU);
         let (turn_low, turn_high) = (inset, span - inset);
         let (height_low, height_high) = (low_arc + inset_rows, high_arc - inset_rows);
         let outside = turn < turn_low || turn > turn_high;
+        foot.param = [turn, height];
         if outside || height < height_low || height > height_high {
             let clamped_turn = if turn > span + 0.5 * (TAU - span) {
                 turn_low
@@ -542,8 +546,46 @@ pub(crate) fn fit(
                 turn.clamp(turn_low, turn_high)
             };
             let clamped_height = height.clamp(height_low, height_high);
+            foot.param = [clamped_turn, clamped_height];
             foot.shift = grid.point(first + clamped_turn, clamped_height) - point;
+            moved = true;
         }
+    }
+    if moved {
+        part(feet, |k, foot| {
+            let [turn, height] = foot.param;
+            foot.shift = grid.point(first + turn, height) - point_of(k, foot);
+        });
+    }
+}
+
+/// Parts the footprint points that share one place in the hole (`param`), as those moved
+/// to the same corner of it do: each run of them is spread over the first half of the way to
+/// the point after the run, which keeps their order around the footprint. `place` is called
+/// for every point whose `param` changed.
+fn part(feet: &mut [Foot], mut place: impl FnMut(usize, &mut Foot)) {
+    let n = feet.len();
+    // Points moved to one corner have equal bits there.
+    let apart = |a: [f32; 2], b: [f32; 2]| a.map(f32::to_bits) != b.map(f32::to_bits);
+    let starts_run = |k: &usize| apart(feet[*k].param, feet[(k + n - 1) % n].param);
+    let Some(start) = (0..n).find(starts_run) else {
+        return;
+    };
+    let mut done = 0;
+    while done < n {
+        let head = (start + done) % n;
+        let from = feet[head].param;
+        let run = (1..n - done)
+            .find(|&j| apart(feet[(head + j) % n].param, from))
+            .unwrap_or(n - done);
+        let to = feet[(head + run) % n].param;
+        for j in 1..run {
+            let way = 0.5 * j as f32 / run as f32;
+            let k = (head + j) % n;
+            feet[k].param = [0, 1].map(|i| from[i] + (to[i] - from[i]) * way);
+            place(k, &mut feet[k]);
+        }
+        done += run;
     }
 }
 
@@ -681,6 +723,9 @@ pub(crate) fn stitch(
     let vertex =
         |side: usize, step: usize| side * lengths[0] + (first[side] + step) % lengths[side];
     let mut steps = [0, 0];
+    // Where the other loop was at the first step of each: a loop that came all the way round
+    // to its first vertex against one vertex of the other would use an edge twice.
+    let mut met = [0, 0];
     while steps[0] < lengths[0] || steps[1] < lengths[1] {
         let next = |side: usize| {
             if steps[side] < lengths[side] {
@@ -689,7 +734,15 @@ pub(crate) fn stitch(
                 f32::INFINITY
             }
         };
-        let side = usize::from(next(0) > next(1));
+        let mut side = usize::from(next(0) > next(1));
+        let other = 1 - side;
+        let closes = steps[side] + 1 == lengths[side] && steps[other] == met[side];
+        if closes && steps[other] < lengths[other] {
+            side = other;
+        }
+        if steps[side] == 0 {
+            met[side] = steps[1 - side];
+        }
         let (rim, foot) = (vertex(0, steps[0]), vertex(1, steps[1]));
         triangle(rim, vertex(side, steps[side] + 1), foot);
         steps[side] += 1;
@@ -1204,7 +1257,7 @@ fn place_one(plan: &mut BarkPlan, start: usize, holes_start: usize, index: usize
 
 #[cfg(test)]
 mod tests {
-    use super::{Hole, stitch};
+    use super::{Foot, Hole, part, stitch};
     use arbrume_core::math::DetMath;
 
     #[test]
@@ -1255,5 +1308,49 @@ mod tests {
             count += 1;
         });
         assert_eq!(count, 13);
+    }
+
+    #[test]
+    fn stitch_uses_no_edge_twice_when_a_footprint_steps_back() {
+        let outer = [[-2.0, -2.0], [2.0, -2.0], [2.0, 2.0], [-2.0, 2.0]];
+        // The second point lies just before the first one around the centre.
+        let inner = [
+            [0.8, 0.0],
+            [1.0, -0.01],
+            [0.0, 1.0],
+            [-1.0, 0.0],
+            [0.0, -1.0],
+        ];
+        let mut edges = std::collections::BTreeMap::new();
+        stitch(&outer, &inner, &mut [Vec::new(), Vec::new()], |a, b, c| {
+            for (from, to) in [(a, b), (b, c), (c, a)] {
+                *edges.entry((from.min(to), from.max(to))).or_insert(0) += 1;
+            }
+        });
+        assert!(edges.values().all(|&uses| uses <= 2), "{edges:?}");
+        let between = edges.keys().filter(|(a, b)| *a < 4 && *b >= 4).count();
+        assert_eq!(between, outer.len() + inner.len());
+    }
+
+    #[test]
+    fn points_in_one_place_are_parted_in_order() {
+        let foot = |x: f32, y: f32| Foot {
+            arc: 0.0,
+            shift: glam::Vec3::ZERO,
+            param: [x, y],
+        };
+        let mut feet = [
+            foot(0.0, 0.0),
+            foot(1.0, 0.0),
+            foot(0.0, 1.0),
+            foot(0.0, 0.0),
+        ];
+        let mut placed = Vec::new();
+        part(&mut feet, |k, _| placed.push(k));
+        assert_eq!(placed, [0]);
+        assert_eq!(
+            feet.map(|f| f.param),
+            [[0.25, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 0.0]]
+        );
     }
 }

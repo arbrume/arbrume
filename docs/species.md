@@ -18,8 +18,8 @@ Triangles are those of one plant at the stated age and full quality.
 | `broadleaf` | broadleaf tree | straight trunk carried into a dense egg-shaped crown that starts low, linden-like | 40 | 15 m | 10 m | 0.45 m | 605 k |
 | `maple_like` | broadleaf tree | short clear trunk, ascending scaffold, wide rounded crown of broad leaves | 40 | 13 m | 12 m | 0.6 m | 690 k |
 | `low_forked_maple_like` | broadleaf tree | short bole that divides near the ground into up to four leaders sharing one wide crown; silver-maple-like | 45 | 15 m | 15.5 m | 0.8 m | 1.4 M |
-| `garden_maple_like` | broadleaf tree | short clear trunk that parts into rising leaders, full crown of long slim branches that fan out; good without leaves | 45 | 18 m | 15 m | 0.5 m | 1.2 M |
-| `crab_apple_like` | broadleaf tree | small garden tree: many slim branches on all sides from about 1 m up, low round crown as wide as tall | 24 | 6.5 m | 7.5 m | 0.2 m | 370 k |
+| `garden_maple_like` | broadleaf tree | short clear trunk that parts into rising leaders, full crown of long slim branches that fan out; good without leaves | 45 | 18.5 m | 16.5 m | 0.55 m | 1.1 M |
+| `crab_apple_like` | broadleaf tree | small garden tree: many slim branches on all sides from about 1 m up, the lowest nearly level, open crown wider than tall | 24 | 6.5 m | 8.3 m | 0.24 m | 300 k |
 | `oak_like` | broadleaf tree | stout trunk forking low into a few heavy crooked limbs that rise and level out, dome wider than tall | 60 | 13 m | 16.5 m | 0.8 m | 720 k |
 | `old_oak_like` | broadleaf tree | stout trunk under a few great limbs, unequal and crooked, with elbows; old open-grown oak | 60 | 13.5 m | 18 m | 0.8 m | 1.5 M |
 | `birch_like` | broadleaf tree | slender white trunk, thin rising branches, fine pendulous twigs, light crown | 30 | 15 m | 7 m | 0.25 m | 635 k |
@@ -267,14 +267,18 @@ other clumps. Their `variation.weight` is 0, as is that of `skirted_spruce_like`
 ## Slim branches: trees that look right without leaves
 
 `garden_maple_like` and `crab_apple_like` are made to be shown bare (`foliage.bare`) as well as in
-leaf. They use no parameter of their own. Four choices make the difference with `maple_like`:
+leaf. They use no parameter of their own. Five choices make the difference with `maple_like`:
 
-- **Slender wood.** A `pipe_exponent` of 2.3 to 2.5 on a thin tip, instead of 2.65 on a thick one:
-  limbs lose their girth quickly, and a long branch is half as thick.
-- **Branches of every size.** Internodes of 0.1 to 0.24 m on the branches, with a `branch_probability` near 0.5
-  from a tenth of their length on, put side branches along the whole branch, and those bear their own.
-- **Rising, nearly straight branches.** Insertion angles of 30 to 54 degrees, a `gravitropic_setpoint` of 25 to
-  50 degrees that falls towards the tip, and little `gnarl`.
+- **Slender wood.** A `pipe_exponent` of 2.2 to 2.3 on a thin tip, instead of 2.65 on a thick one:
+  limbs lose their girth quickly, and a long branch is about a third as thick.
+- **Branches of every size.** Internodes of 0.07 to 0.16 m, with a `branch_probability` of 0.3 to 0.75, put side
+  branches along the whole trunk and the whole of each branch, and those bear their own.
+- **A full crown from the start.** All branches of a young tree are about as long, since they grow at one pace;
+  with `length_dominance` some stop early and the others outgrow them. `branch_lifespan` then sheds the side
+  branches near the base of older branches, which opens the inside of the crown and keeps the old tree light.
+- **Rising, nearly straight branches.** Insertion angles of 30 to 52 degrees on the maple and a
+  `gravitropic_setpoint` of 26 to 52 degrees that falls towards the tip, with little `gnarl`. Those of the crab apple open
+  to 68 and 64 degrees at the foot of the crown: its lowest limbs are nearly level.
 - **Twigs on young wood only**, one to a node (`per_node = 1`, `density = 1`, `retention_cycles = 5`):
   each branch is followed by twigs. With a `density` of 1 every tip carries the twig that continues it.
 
@@ -285,26 +289,23 @@ of largest reach times radius; a path is taken every half metre.
 
 | | Norway maple | sycamore maple | small-leaved linden | ash | `maple_like` (42) | `garden_maple_like` (45) |
 |---|---|---|---|---|---|---|
-| height | 14.5 m | 15.4 m | 16.6 m | 15.3 m | 12.5 m | 17.6 m |
-| trunk diameter | 35 cm | 38 cm | 41 cm | 35 cm | 56 cm | 47 cm |
-| branches over 4 m: number | 28 | 44 | 46 | 22 | 23 | 63 |
-| length over base diameter | 81 | 87 | 78 | 72 | 39 | 87 |
-| base diameter | 6.5 cm | 6.6 cm | 7.1 cm | 7.8 cm | 15 cm | 6.8 cm |
-| angle to the vertical at the base | 52° | 52° | 71° | 48° | 52° | 43° |
-| path over chord | 1.49 | 1.64 | 1.83 | 1.27 | 1.12 | 1.07 |
-| branches of 2 to 4 m: number | 79 | 120 | 150 | 69 | 55 | 347 |
+| height | 14.5 m | 15.4 m | 16.6 m | 15.3 m | 12.5 m | 18.1 m |
+| trunk diameter | 35 cm | 38 cm | 41 cm | 35 cm | 56 cm | 53 cm |
+| branches over 4 m: number | 28 | 44 | 46 | 22 | 23 | 101 |
+| length over base diameter | 81 | 87 | 78 | 72 | 39 | 107 |
+| base diameter | 6.5 cm | 6.6 cm | 7.1 cm | 7.8 cm | 15 cm | 5.6 cm |
+| angle to the vertical at the base | 52° | 52° | 71° | 48° | 52° | 42° |
+| path over chord | 1.49 | 1.64 | 1.83 | 1.27 | 1.12 | 1.09 |
+| branches of 2 to 4 m: number | 79 | 120 | 150 | 69 | 55 | 472 |
 
 Read them with care: street trees are pruned, the scanner misses and thickens thin wood (branches under 2 m are
 left out of the table for that reason), and its noise lengthens the paths. The real limbs are still more crooked than
-those of the preset, and its branches of 2 to 4 m are more numerous than any the scans show.
+those of the preset, and its branches over 2 m are more numerous than any the scans show.
 
-No measured branches of a crab apple were found. `crab_apple_like` stays within the sizes given for
+No measured branches of a crab apple were found. `crab_apple_like` stays within the heights given for
 garden crab apples, 10 to 25 feet (3 to 7.5 m) in height and in width
-([Clemson](https://hgic.clemson.edu/factsheet/crabapple/)), and is otherwise set by eye.
-
-The trunk bears no side branch in the band of height where it forks: a branch on the first node of a leader can
-leave an edge shared by more than two triangles in a [Tier B](junctions.md) bark. At ages 9, 12, 15, 18, 24 and
-30 with seeds 1 to 40, each preset still has 2 such plants out of 240. Tier A is not concerned.
+([Clemson](https://hgic.clemson.edu/factsheet/crabapple/)); its crown passes 7.5 m in width after about 20 years. The
+rest is set by eye.
 
 One file serves every size: `garden_maple_like` is 5 m tall at 9 years, 9.5 m at 18 and 18 m at 45;
 `crab_apple_like` is 3 m at 8, 4.5 m at 14 and 6.5 m at 24. Their `variation.weight` is 0, so

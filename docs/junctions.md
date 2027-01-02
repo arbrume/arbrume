@@ -51,7 +51,9 @@ departs from the smooth one, which the footprint lies on.
 joined by triangles in the order of their angles about the centre of the footprint, in
 the plane unrolled from the parent (`x` around it, `y` along it), stretched along `y` so
 that the bounding box of the footprint is square: the same zip as two rings of different
-side counts, `m + n` triangles for a rim of `m` vertices and a footprint of `n`.
+side counts, `m + n` triangles for a rim of `m` vertices and a footprint of `n`. Neither
+loop goes all the way round against a single vertex of the other, which would use the edge
+between their first vertices twice.
 
 **Copies.** The rim and the footprint are written twice, as texture seams are: once in
 the frame of the parent for the stitch (its texture coordinates, normals and colours),
@@ -64,7 +66,9 @@ the texture seams, which are stored per face corner.
 laterals on neighbouring nodes), the rings under them get twice as many sides, up to 64,
 at most three times; what still overlaps is trimmed from the later hole, and a footprint
 point left outside its hole is moved into it, on the parent surface as meshed; the collar
-fades that shift out towards its first round ring. A hole stays within the round rings
+fades that shift out towards its first round ring. Points moved to the same corner of the
+hole are parted along the way to the next point: two of them in one place would weld into an
+edge shared by more than two triangles. A hole stays within the round rings
 of its parent, after the collar of the parent itself. A child whose hole would pass the
 tip of its parent prolongs the parent straight beyond its tip by what is needed, keeping
 its tip radius. A child whose first round ring would lie beyond its own tip is entirely
