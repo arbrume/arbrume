@@ -293,19 +293,21 @@ struct Instancer<'a> {
 }
 
 /// Normal of the leaf of `site`, turned about the direction of the leaf by the share `amount`
-/// of the way to a blade that stands in a vertical plane.
-fn on_edge(site: &OrganSite, amount: f32) -> Vec3 {
+/// of the way to a blade that stands in a vertical plane. A blade that is `hanging` has its left
+/// edge (`+y` of its template) above the other.
+fn on_edge(site: &OrganSite, amount: f32, hanging: bool) -> Vec3 {
     let level = site.direction.cross(Vec3::Y);
     if amount <= 0.0 || level.length_squared() < 1e-4 {
         return site.normal;
     }
     let level = level.normalize();
-    let near = if level.dot(site.normal) < 0.0 {
-        -level
-    } else {
-        level
-    };
-    (site.normal.lerp(near, amount)).normalize_or(near)
+    let turned = level.dot(site.normal) < 0.0;
+    if hanging {
+        let normal = if turned { -site.normal } else { site.normal };
+        return normal.lerp(level, amount).normalize_or(level);
+    }
+    let near = if turned { -level } else { level };
+    site.normal.lerp(near, amount).normalize_or(near)
 }
 
 impl Instancer<'_> {
@@ -336,7 +338,7 @@ impl Instancer<'_> {
         let foliage = self.foliage;
         let mut rng = Rng::at(self.seed, organ, Stream::FOLIAGE, 1);
         let size = self.length * site.scale * foliage.size_variation.mul_add(rng.signed(), 1.0);
-        let normal = on_edge(site, foliage.on_edge);
+        let normal = on_edge(site, foliage.on_edge, foliage.margin.droop > 0.0);
         let side = normal.cross(site.direction);
         let yaw = self.turn * rng.signed();
         let pitch = self.turn * rng.signed();
@@ -627,11 +629,13 @@ mod tests {
     fn a_leaf_on_edge_stands_in_a_vertical_plane() {
         let graph = skeleton(&SkeletonParams::small(3));
         for site in graph.organs() {
-            assert_eq!(on_edge(site, 0.0), site.normal);
-            let normal = on_edge(site, 1.0);
+            assert_eq!(on_edge(site, 0.0, false), site.normal);
+            let normal = on_edge(site, 1.0, false);
             assert!((normal.length() - 1.0).abs() < 1e-4);
             if site.direction.y.abs() < 0.98 {
                 assert!(normal.y.abs() < 1e-4 && normal.dot(site.direction).abs() < 1e-4);
+                let across = on_edge(site, 1.0, true).cross(site.direction);
+                assert!(across.y > 0.0, "the upper edge is above");
             }
         }
     }

@@ -144,6 +144,9 @@ pub struct Margin {
     pub depth: f32,
     /// Random variation of the size and place of teeth and lobes, in `[0, 1]`.
     pub irregularity: f32,
+    /// How far the shoots of a spray curve towards its lower edge, in `[0, 1]`: 0 for a spray
+    /// that is the same on both sides, 1 for tips that hang. Other kinds ignore it.
+    pub droop: f32,
 }
 
 impl Default for Margin {
@@ -153,6 +156,7 @@ impl Default for Margin {
             teeth: 16,
             depth: 0.06,
             irregularity: 0.3,
+            droop: 0.0,
         }
     }
 }
@@ -162,7 +166,8 @@ impl Margin {
         let teeth = self.teeth as f32;
         check_range("foliage.margin.teeth", teeth, 0.0, MAX_VEINS as f32)?;
         check_range("foliage.margin.depth", self.depth, 0.0, 0.9)?;
-        check_range("foliage.margin.irregularity", self.irregularity, 0.0, 1.0)
+        check_range("foliage.margin.irregularity", self.irregularity, 0.0, 1.0)?;
+        check_range("foliage.margin.droop", self.droop, 0.0, 1.0)
     }
 }
 

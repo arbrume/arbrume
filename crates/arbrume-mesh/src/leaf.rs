@@ -25,7 +25,8 @@
 //! A **card** leaf is a rectangle over the same extent, for an alpha-masked texture:
 //! flat along that chord when the fold and bend stay within the tolerance (two triangles),
 //! otherwise folded and bent like a blade, in one segment fewer than the blade would
-//! have, which gives it the same triangle count. Both kinds have texture coordinates
+//! have, which gives it the same triangle count. The card of a spray (`margin.kind = "spray"`)
+//! without a fold is bent as a strip of two triangles per segment. Both kinds have texture coordinates
 //! over that rectangle (`arbrume_core::species::LeafLayout`), `v` from base to tip, so a
 //! leaf texture fits either.
 //!
@@ -34,7 +35,7 @@
 
 use crate::ripple::Ripple;
 use arbrume_core::math::DetMath;
-use arbrume_core::species::{BladeShape, Foliage, LeafGeometry};
+use arbrume_core::species::{BladeShape, Foliage, LeafGeometry, MarginKind};
 use glam::{Vec2, Vec3};
 use std::f32::consts::PI;
 
@@ -304,6 +305,22 @@ impl Builder<'_> {
         }
     }
 
+    /// Adds a card bent along its axis by `bend`, flat across: two triangles in each of `spans`.
+    fn bent_strip(&mut self, whole: &Placement, half: f32, spans: u32, bend: f32) {
+        for station in 0..=spans {
+            let t = station as f32 / spans as f32;
+            let (point, up) = midrib(t, bend);
+            for side in [-half, half] {
+                let across = Vec3::Y * (side * self.widening);
+                self.vertex(whole, point + across, up, Vec2::new(t, side));
+            }
+        }
+        for low in (0..2 * spans).step_by(2) {
+            let indices = &mut self.template.indices;
+            indices.extend([low, low + 2, low + 3, low, low + 3, low + 1]);
+        }
+    }
+
     /// Adds a card folded about its axis by the fold angle and bent along it by the
     /// curvature angle, in `segments - 1` segments of three vertices across.
     fn folded_card(&mut self) {
@@ -315,6 +332,9 @@ impl Builder<'_> {
         let half = self.layout.half_width / length;
         let wide = half * self.widening;
         let spans = self.segments.saturating_sub(1).max(1);
+        if foliage.margin.kind == MarginKind::Spray && foliage.fold_deg <= 0.0 {
+            return self.bent_strip(&whole, half, spans, bend);
+        }
         for station in 0..=spans {
             let t = station as f32 / spans as f32;
             let (point, up) = midrib(t, bend);
@@ -600,6 +620,20 @@ curvature_deg = 0.0";
         assert_eq!((template.positions.len(), template.indices.len()), (4, 6));
         check(&template);
         assert!(template.positions.iter().all(|p| p.z == 0.0));
+    }
+
+    #[test]
+    fn bent_spray_is_a_strip_of_two_triangles_per_segment() {
+        let text = "geometry = \"card\"
+segments = 3
+fold_deg = 0.0
+curvature_deg = 80.0
+margin = { kind = \"spray\" }";
+        let template = LeafTemplate::new(&foliage(text), 1e-6);
+        assert_eq!((template.positions.len(), template.indices.len()), (6, 12));
+        check(&template);
+        let tip = template.positions[5];
+        assert!(tip.z < -0.1, "the tip bends down");
     }
 
     #[test]
