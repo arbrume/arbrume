@@ -8,6 +8,9 @@
 //! the next side shoot, so that the gaps stay open to the outline. All are rounded
 //! strokes of one width, which leaves `margin.depth` of the space between them open. A side
 //! shoot has its own shade, paler at its young end (`texture_variation`).
+//!
+//! With `margin.droop` every shoot also curves towards the right edge of the cell, which the
+//! mesher turns down, and may leave the outline there, but not the cell.
 
 use crate::leaf::Painter;
 use crate::noise::{random, smoothstep};
@@ -36,6 +39,13 @@ fn heading(angle: f32) -> Vec2 {
     let (sin, cos) = angle.det_sin_cos();
     Vec2::new(cos, sin)
 }
+
+/// Turn in radians towards the lower edge from the base to the tip of a side shoot, at a
+/// `margin.droop` of 1. Chosen by eye.
+const HANG: f32 = 1.5;
+
+/// Share of its width that a shoot has lost at its tip, at a `margin.droop` of 1. Chosen by eye.
+const THINNING: f32 = 0.35;
 
 /// Lays the shoots of one spray out.
 struct Spray<'a> {
@@ -67,6 +77,50 @@ impl Spray<'_> {
         steps.count() as f32 * STEP
     }
 
+    /// Point of the axis of the spray at the distance `along` from its base.
+    fn axis(&self, along: f32) -> Vec2 {
+        let sag = 0.7 * self.half * self.foliage.margin.droop;
+        Vec2::new(along, -sag * (along / (self.petiole + 1.0)).det_powi(2))
+    }
+
+    /// Adds the axis of the spray.
+    fn stem(&mut self) {
+        const PIECES: u32 = 6;
+        let pieces = if self.foliage.margin.droop > 0.0 {
+            PIECES
+        } else {
+            1
+        };
+        let at = |t: f32| self.axis(t * (self.petiole + 0.97));
+        let stem = (0..pieces).map(|piece| {
+            let [from, to] = [piece, piece + 1].map(|p| p as f32 / pieces as f32);
+            Shoot {
+                ends: [at(from), at(to)],
+                width: 1.2 * self.width,
+                shade: [0.7 + 0.3 * from, 0.7 + 0.3 * to],
+            }
+        });
+        let stem: Vec<Shoot> = stem.collect();
+        self.shoots.extend(stem);
+    }
+
+    /// Length, at most `length`, at which a shoot from `start` that heads at `heading_at` of the
+    /// share of its length ends within the cell.
+    fn fitted(&self, start: Vec2, length: f32, heading_at: impl Fn(f32) -> f32) -> f32 {
+        const STEPS: u32 = 8;
+        let margin = 0.5 * self.width;
+        let end = |length: f32| {
+            (0..STEPS).fold(start, |p, step| {
+                let t = (step as f32 + 0.5) / STEPS as f32;
+                p + heading(heading_at(t)) * (length / STEPS as f32)
+            })
+        };
+        let inside = |p: Vec2| p.y.abs() < self.half - margin && p.x < self.petiole + 1.0 - margin;
+        let shorter = |share: u32| length * share as f32 / 20.0;
+        let fits = (4..=20).rev().map(shorter).find(|&l| inside(end(l)));
+        fits.unwrap_or(0.2 * length)
+    }
+
     /// Adds side shoot `index`, the lowest being 0, and the short shoots it bears.
     fn side_shoot(&mut self, index: u32) {
         const PIECES: u32 = 4;
@@ -74,22 +128,29 @@ impl Spray<'_> {
         let side = if index.is_multiple_of(2) { 1.0 } else { -1.0 };
         let half_gap = 0.5 * self.gap;
         let along = half_gap * (index as f32 + 0.6 * self.draw(index, 0xC1));
-        let mut point = Vec2::new(self.petiole + 0.03 + along, 0.0);
+        let mut point = self.axis(self.petiole + 0.03 + along);
         let angle = self.foliage.venation.angle_deg.to_radians();
         let angle = angle * (1.1 - 0.35 * along) * (0.9 + 0.2 * self.draw(index, 0xC2));
         let short = margin.irregularity * 0.6 * self.draw(index, 0xC3).det_powi(2);
         let length = (self.reach(point, 0.85 * side * angle) * (1.0 - short)).max(0.7 * self.gap);
+        let droop = HANG * margin.droop;
+        let heading_at = |t: f32| side * angle * (1.15 - 0.5 * t) - droop * t;
+        let length = if droop > 0.0 {
+            self.fitted(point, length, heading_at)
+        } else {
+            length
+        };
         let variation = self.foliage.texture_variation;
         let base = 1.0 - variation * self.draw(index, 0xC4);
         let shade = |t: f32| base * (1.0 - 0.5 * variation * (1.0 - t));
         for piece in 0..PIECES {
             let t = piece as f32 / PIECES as f32;
             let next = t + 1.0 / PIECES as f32;
-            let turned = side * angle * (1.15 - 0.5 * t);
+            let turned = heading_at(t);
             let end = point + heading(turned) * (length / PIECES as f32);
             self.shoots.push(Shoot {
                 ends: [point, end],
-                width: self.width,
+                width: self.width * (1.0 - THINNING * margin.droop * t),
                 shade: [shade(t), shade(next)],
             });
             let first = index * 64 + piece * 8;
@@ -102,6 +163,9 @@ impl Spray<'_> {
     /// at `angle` and starts at the share `t` of its length.
     fn short_shoots(&mut self, ends: [Vec2; 2], (angle, t): (f32, f32), first: u32, shade: f32) {
         let stretch = ends[1] - ends[0];
+        let droop = self.foliage.margin.droop;
+        let hang = 0.3 * HANG * droop;
+        let fork = 0.6 - 0.3 * droop;
         let count = (stretch.length() / (1.9 * self.width))
             .round()
             .clamp(1.0, 4.0) as u32;
@@ -113,10 +177,19 @@ impl Spray<'_> {
             };
             let start = ends[0] + stretch * ((k as f32 + 0.5) / count as f32);
             let length = self.gap * (0.46 - 0.2 * t) * (0.7 + 0.6 * self.draw(first + k, 0xC5));
+            let length = length * (1.0 + 1.8 * droop * self.draw(first + k, 0xC6));
+            let width = 0.9 * self.width;
+            let middle = start + heading(angle + turn * fork) * (0.5 * length);
+            let tip = middle + heading(angle + turn * fork - 2.0 * hang) * (0.5 * length);
             self.shoots.push(Shoot {
-                ends: [start, start + heading(angle + turn * 0.6) * length],
-                width: 0.9 * self.width,
-                shade: [0.92 * shade, 1.05 * shade],
+                ends: [start, middle],
+                width,
+                shade: [0.92 * shade, 0.985 * shade],
+            });
+            self.shoots.push(Shoot {
+                ends: [middle, tip],
+                width: width * (1.0 - THINNING * droop),
+                shade: [0.985 * shade, 1.05 * shade],
             });
         }
     }
@@ -127,7 +200,6 @@ fn shoots(foliage: &Foliage, layout: &LeafLayout, seed: u64) -> Vec<Shoot> {
     let sides = foliage.margin.teeth.max(1);
     let gap = 0.93 / sides as f32;
     let width = 0.5 * gap * (1.0 - foliage.margin.depth);
-    let tip = Vec2::new(layout.petiole + 0.97, 0.0);
     let mut spray = Spray {
         foliage,
         petiole: layout.petiole,
@@ -135,12 +207,9 @@ fn shoots(foliage: &Foliage, layout: &LeafLayout, seed: u64) -> Vec<Shoot> {
         gap,
         width,
         seed,
-        shoots: vec![Shoot {
-            ends: [Vec2::ZERO, tip],
-            width: 1.2 * width,
-            shade: [0.7, 1.0],
-        }],
+        shoots: Vec::new(),
     };
+    spray.stem();
     for index in 0..2 * sides {
         spray.side_shoot(index);
     }

@@ -5,7 +5,7 @@
 # Typical size at age 20: about 3.2 m tall, 1.8 m wide.
 #
 # Every value is a starting point chosen by eye, not a measurement. A leaf is one flat
-# spray of scale-leaved shoots, drawn on a card of two triangles.
+# spray of scale-leaved shoots, drawn on a card of four triangles.
 
 schema_version = 0
 name = "White-cedar-like old hedge"
@@ -44,35 +44,36 @@ flare = 0.4
 radial_segments = [3, 10]
 
 [foliage]
-length = 0.13
-width_ratio = 0.62
+length = 0.16
+width_ratio = 0.7
 shape = "elliptic"
-segments = 2
+segments = 3
 petiole_length = 0.05
 fold_deg = 0.0
-curvature_deg = 0.0
+curvature_deg = 90.0
 inclination_deg = 42.0
-on_edge = 0.45
+on_edge = 0.7
 orientation_variation_deg = 40.0
 size_variation = 0.25
 irregularity = 0.8
 retention_cycles = 20
-per_node = 8
+per_node = 4
 min_order = 1
-color = [0.18, 0.25, 0.055]
-winter_color = [0.37, 0.245, 0.035]
+color = [0.2, 0.28, 0.06]
+winter_color = [0.5, 0.35, 0.056]
 roughness = 0.85
 hue_variation = 0.1
-brightness_variation = 0.35
+texture_variation = 0.65
+brightness_variation = 0.25
 plant_variation = 0.4
-base_shade = 0.75
-inner_shade = 0.6
+base_shade = 0.2
+inner_shade = 0.3
 clumping = 0.12
 clump_size = 0.45
 texture_resolution = 1024
 texture_variants = 4
 venation = { angle_deg = 42.0, relief = 0.5 }
-margin = { kind = "spray", teeth = 7, depth = 0.3, irregularity = 0.8 }
+margin = { kind = "spray", teeth = 6, depth = 0.45, irregularity = 0.9, droop = 0.9 }
 
 [bark]
 color = [0.17, 0.115, 0.085]

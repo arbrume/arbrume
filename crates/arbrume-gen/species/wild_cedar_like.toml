@@ -4,7 +4,7 @@
 # Typical size at age 45: about 9 m tall, 7 m wide.
 #
 # Every value is a starting point chosen by eye, not a measurement. A leaf is one flat
-# spray of scale-leaved shoots, drawn on a card of two triangles.
+# spray of scale-leaved shoots, drawn on a card of four triangles.
 
 schema_version = 0
 name = "White-cedar-like old tree"
@@ -50,33 +50,34 @@ flare = 0.4
 radial_segments = [3, 10]
 
 [foliage]
-length = 0.26
-width_ratio = 0.62
+length = 0.31
+width_ratio = 0.7
 shape = "elliptic"
-segments = 2
+segments = 3
 petiole_length = 0.05
 fold_deg = 0.0
-curvature_deg = 0.0
+curvature_deg = 90.0
 inclination_deg = 42.0
 on_edge = 0.7
 orientation_variation_deg = 28.0
 size_variation = 0.25
 irregularity = 0.7
 retention_cycles = 5
-per_node = 6
+per_node = 3
 min_order = 0
-color = [0.105, 0.155, 0.03]
-winter_color = [0.25, 0.165, 0.03]
+color = [0.165, 0.24, 0.05]
+winter_color = [0.43, 0.3, 0.048]
 roughness = 0.85
 hue_variation = 0.1
-brightness_variation = 0.35
+texture_variation = 0.5
+brightness_variation = 0.25
 plant_variation = 0.3
-base_shade = 0.6
-inner_shade = 0.6
+base_shade = 0.2
+inner_shade = 0.3
 texture_resolution = 1024
 texture_variants = 4
 venation = { angle_deg = 42.0, relief = 0.5 }
-margin = { kind = "spray", teeth = 7, depth = 0.3, irregularity = 0.8 }
+margin = { kind = "spray", teeth = 7, depth = 0.35, irregularity = 0.9, droop = 0.8 }
 
 [bark]
 color = [0.17, 0.115, 0.085]
