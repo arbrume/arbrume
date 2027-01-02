@@ -22,7 +22,7 @@ conifer graph=52cefc2686a08aaa mesh=c37f31781960a87d
 corn_plant_like graph=c24729a6363c33c7 mesh=0f14e62186e0ad79
 cotton_grass_like graph=ce40d62094b4974f mesh=83b971611c3835ec
 cow_parsley_like graph=69a6ea1cf3353263 mesh=cdcc04da6c4c98b3
-crab_apple_like graph=7ed9271b84e510d3 mesh=a568d9f756c3b7e1
+crab_apple_like graph=30dcf910d01bb044 mesh=5c1c8fe28ef51cb1
 creeper_like graph=ab50b94b928feb5b mesh=3df5cc58c6dc96e0
 cypress_like graph=b59b2810c30df61a mesh=f678e1b495bd8d52
 dandelion_like graph=912ca4c4699cecc7 mesh=5af79d1bc09d9355
@@ -41,7 +41,7 @@ fir_broom graph=bc85b0a1f269d525 mesh=377b7a429afb090f
 fireweed_like graph=1d3a0abd78bfdb2a mesh=6f0b1e5b53d43b97
 forest_grown_broadleaf graph=c6d63cd38dec9b60 mesh=428f16d9446c37e4
 foxglove_like graph=3ccbd732562fec02 mesh=eac67f833f456ee6
-garden_maple_like graph=5c3cd97ad783e3cd mesh=6579b1299d4176a2
+garden_maple_like graph=8483797f8079cf1d mesh=8e32e2cbf7c3f68c
 hair_grass_like graph=472b0e9f3b48c43d mesh=ab11b4a249ffe754
 heather_like graph=c090194bed78366c mesh=e81074bfd1170763
 hedge_shrub graph=9b5bea7fc68e127a mesh=5ce53540b317c14d

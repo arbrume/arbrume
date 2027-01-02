@@ -1,8 +1,9 @@
 # Crab-apple-like small garden tree: a trunk clear for about a metre, then many slim branches
-# on all sides that rise and spread into a low round crown, as wide as it is tall.
+# on all sides, the lowest nearly level and the upper ones rising, in an open crown wider than
+# it is tall.
 #
-# Typical size at age 8: 3 m tall; at age 14: 4.5 m; at age 24: about 6.5 m tall, crown 7 m
-# wide, trunk 0.2 m across. Every value is a starting point chosen by eye, not a measurement.
+# Typical size at age 8: 3 m tall; at age 14: 4.5 m; at age 24: about 6.5 m tall, crown 8.3 m
+# wide, trunk 0.24 m across. Every value is a starting point chosen by eye, not a measurement.
 
 schema_version = 0
 name = "Crab-apple-like small tree"
@@ -16,51 +17,55 @@ max_order = 3
 phyllotaxis = { leaves_per_node = 1, divergence_deg = 137.5 }
 
 [growth]
-# The lowest branches are nearly as long as the trunk is tall.
+# The lowest branches are more than half as long as the trunk is tall.
 axis_length = { by_order = [
-    6.0,
-    { points = [[0.0, 3.0], [0.25, 4.4], [0.5, 3.6], [0.8, 2.2], [1.0, 1.0]], interp = "smooth" },
-    [[0.0, 1.3], [0.3, 1.6], [1.0, 0.7]],
+    6.5,
+    { points = [[0.0, 3.1], [0.2, 4.1], [0.5, 3.9], [0.8, 2.6], [1.0, 1.0]], interp = "smooth" },
+    [[0.0, 1.1], [0.3, 1.6], [1.0, 0.8]],
     [[0.0, 0.6], [1.0, 0.3]],
 ] }
-shoot_length = { by_order = [[[0.0, 0.4], [1.0, 0.14]], [[0.0, 0.34], [1.0, 0.12]], 0.19, 0.12] }
+shoot_length = { by_order = [[[0.0, 0.4], [1.0, 0.14]], [[0.0, 0.36], [1.0, 0.15]], 0.19, 0.12] }
 length_variation = { by_order = [0.1, 0.15, 0.35, 0.4] }
-length_dominance = { by_order = [0.0, 0.3, 0.25, 0.0] }
-internode_length = { by_order = [0.1, 0.15, 0.1, 0.07] }
-# Most branches leave the lower third of the trunk, but none in the band where it forks.
-branch_probability = { by_order = [[[0.0, 0.75], [0.23, 0.75], [0.24, 0.0], [0.33, 0.0], [0.34, 0.4], [1.0, 0.25]], [[0.0, 0.0], [0.06, 0.0], [0.12, 0.5], [1.0, 0.5]], 0.5] }
-bare_base = { by_order = [0.14, 0.0, 0.0] }
-branching_angle = { by_order = [50.0, [[0.0, 54.0], [0.5, 46.0], [1.0, 30.0]], 45.0, 48.0] }
+length_dominance = { by_order = [0.0, [[0.0, 0.45], [0.25, 0.45], [0.3, 0.6], [1.0, 0.5]], 0.3, 0.0] }
+internode_length = { by_order = [[[0.0, 0.07], [0.3, 0.07], [0.4, 0.09], [1.0, 0.09]], 0.14, 0.12, 0.085] }
+# Most branches leave the lower third of the trunk.
+branch_probability = { by_order = [[[0.0, 0.75], [0.3, 0.7], [0.4, 0.45], [1.0, 0.32]], 0.46, 0.43] }
+bare_base = { by_order = [0.16, 0.1, 0.1] }
+# Side branches near the base of an older branch are shed, as in the shade of a crown: a young
+# tree keeps them all, and the inside of an old one is open.
+branch_lifespan = { by_order = [0.0, [[0.0, 9.0], [0.3, 12.0], [0.31, 0.0], [1.0, 0.0]], [[0.0, 7.0], [0.3, 8.0], [0.31, 0.0], [1.0, 0.0]]] }
+branching_angle = { by_order = [50.0, [[0.0, 68.0], [0.25, 58.0], [0.5, 46.0], [1.0, 30.0]], 45.0, 48.0] }
 branching_angle_variation = 12.0
-direction_variation = { by_order = [1.5, 2.5, 4.0, 5.0] }
-gnarl = { by_order = [4.0, 16.0, 14.0, 10.0] }
+direction_variation = { by_order = [1.5, 4.0, 5.0, 5.0] }
+gnarl = { by_order = [6.0, 13.0, 12.0, 10.0] }
 meander_angle = { by_order = [0.0, 12.0, 12.0, 10.0] }
 meander_length = { by_order = [1.0, 0.8, 0.45, 0.25] }
-gravitropic_setpoint = { by_order = [0.0, [[0.0, 46.0], [1.0, 34.0]], 38.0, 42.0] }
-tropism_weight = { by_order = [0.08, 0.04, 0.06, 0.06] }
-fork_probability = { by_order = [[[0.0, 0.0], [0.2, 0.0], [0.21, 1.0], [1.0, 1.0]], 0.0] }
+gravitropic_setpoint = { by_order = [0.0, [[0.0, 64.0], [0.3, 50.0], [1.0, 36.0]], 40.0, 42.0] }
+tropism_weight = { by_order = [0.08, 0.04, 0.08, 0.08] }
+fork_probability = { by_order = [[[0.0, 0.0], [0.2, 0.0], [0.21, 1.0], [0.3, 1.0], [0.301, 0.0], [0.4, 0.0], [0.41, 0.5], [0.6, 0.5], [0.61, 0.0]], 0.0] }
 fork_limit = 2
-fork_angle = 18.0
-stem_lean = [[0.0, 1.0], [1.0, 0.5]]
+fork_angle = 24.0
+stem_lean = [[0.0, 1.0], [0.5, 0.75], [1.0, 0.4]]
 stem_crowding = 0.5
 
 # Used when the growth mode is overridden to self-organizing: tuned so that the plant
 # grown alone matches the parametric one in leaf sites, height and width at the middle
 # of the age range (docs/species.md).
 [growth.self_organization]
-resource_coefficient = 12
+resource_coefficient = 8
 axis_bias = 0.5
-shadow_strength = 0.07
+shadow_strength = 0.14
 
 [geometry]
 radius_model = "pipe"
-pipe_exponent = 2.5
+pipe_exponent = 2.3
 tip_radius = 0.005
 tip_thinning = 0.5
-flare = 0.4
+flare = 0.5
+collar_length = 6.0
 
 [foliage]
-length = 0.07
+length = 0.066
 width_ratio = 0.6
 shape = "ovate"
 segments = 2
