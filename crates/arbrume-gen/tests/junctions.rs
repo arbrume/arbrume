@@ -109,3 +109,21 @@ fn every_preset_is_closed_per_stem() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+/// Branches on the first node of a leader have their footprint pressed into the end of their
+/// hole, several of its points into one corner.
+#[test]
+fn branches_right_above_a_fork_leave_the_bark_closed() {
+    let species = preset("low_forked_maple_like").unwrap();
+    for (age, seed) in [(18, 10), (18, 19), (18, 32), (24, 2), (24, 4), (30, 1)] {
+        let mut params = GenParams::new(seed, age);
+        params.mesh.junctions = Junctions::TierB;
+        let plant = Generator::new().generate(&species, &params).unwrap();
+        let bark = bark(&plant.mesh);
+        let report = check_surface(&bark.positions, &bark.indices, false);
+        assert!(
+            report.is_closed_manifold(),
+            "age {age} seed {seed}: {report:?}"
+        );
+    }
+}
